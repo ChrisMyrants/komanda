@@ -303,6 +303,15 @@ test.describe("starting life", () => {
     await expect(page.getByText("30 life", { exact: true })).toHaveCount(4);
   });
 
+  test("six digits fit in the field", async ({ page }) => {
+    await lifeField(page).fill("888888");
+    const { text, field } = await lifeField(page).evaluate((input) => ({
+      text: input.scrollWidth,
+      field: input.clientWidth,
+    }));
+    expect(text).toBeLessThanOrEqual(field);
+  });
+
   test("a wrong value starts nothing and stays in the field", async ({
     page,
   }) => {
