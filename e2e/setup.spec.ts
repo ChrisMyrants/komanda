@@ -1,0 +1,417 @@
+import { expect, test } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import {
+  addPartner,
+  button,
+  commanderField,
+  expectGoesFirst,
+  expectNames,
+  expectStarted,
+  fillPlayers,
+  lifeField,
+  nameField,
+  removePartner,
+  secondCommanderField,
+} from "./setupPage";
+
+const FOUR = ["Anna", "Marco", "Sara", "Luca"];
+const SIX = [...FOUR, "Giulia", "Paolo"];
+
+const EMPTY_NAME = "Enter a name for this player.";
+const SAME_NAME = "Another player has the same name.";
+const EMPTY_COMMANDER = "Enter the name of the commander.";
+const WRONG_LIFE = "Enter a whole number, 1 or more.";
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+});
+
+async function addPlayers(page: Page, count: number) {
+  for (let i = 0; i < count; i++) await button(page, "+ Add player").tap();
+}
+
+/** Checks that the field shows this message, and that it is linked to it. */
+async function expectProblem(field: Locator, message: string) {
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await expect(field).toHaveAccessibleDescription(message);
+}
+
+async function expectNoProblem(field: Locator) {
+  await expect(field).toHaveAttribute("aria-invalid", "false");
+  await expect(field).toHaveAccessibleDescription("");
+}
+
+test("starts with four empty players, 40 life and player 1 first", async ({
+  page,
+}) => {
+  await expectNames(page, ["", "", "", ""]);
+  await expect(lifeField(page)).toHaveValue("40");
+  await expectGoesFirst(page, 1);
+  await expect(page.locator(".error")).toHaveCount(0);
+});
+
+test("a game with four players, from an empty form to the simple page", async ({
+  page,
+}) => {
+  await fillPlayers(page, FOUR);
+  await button(page, "Player 3 goes first").tap();
+  await button(page, "Start game").tap();
+
+  await expectStarted(page, [
+    "Anna40 life",
+    "Marco40 life",
+    "Sara40 lifeGoes first",
+    "Luca40 life",
+  ]);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+});
+
+test("works with the keyboard only", async ({ page }) => {
+  await button(page, "Lower starting life").focus();
+  await page.keyboard.press("Enter");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+
+  // From one field to the next, past the buttons that stand between them.
+  for (const name of FOUR) {
+    await page.keyboard.type(name);
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+    await page.keyboard.type(`Commander of ${name}`);
+    for (let i = 0; i < 2; i++) await page.keyboard.press("Tab");
+  }
+  // Focus is on "+ Add player". "Random first" stands before "Start game".
+  await expect(button(page, "+ Add player")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Space");
+
+  await expectStarted(page, [
+    "Anna39 lifeGoes first",
+    "Marco39 life",
+    "Sara39 life",
+    "Luca39 life",
+  ]);
+});
+
+test("names stop at 30 characters", async ({ page }) => {
+  await addPartner(page, 1).tap();
+  for (const field of [
+    nameField(page, 1),
+    commanderField(page, 1),
+    secondCommanderField(page, 1),
+  ]) {
+    await field.pressSequentially("x".repeat(31));
+    await expect(field).toHaveValue("x".repeat(30));
+  }
+});
+
+test.describe("number of players", () => {
+  test("goes down to 2, and a game with 2 starts", async ({ page }) => {
+    await fillPlayers(page, FOUR);
+    await button(page, "Remove player 4").tap();
+    await button(page, "Remove player 1").tap();
+
+    await expectNames(page, ["Marco", "Sara"]);
+    await expect(button(page, "Remove player 1")).toBeDisabled();
+    await expect(button(page, "Remove player 2")).toBeDisabled();
+
+    await button(page, "Start game").tap();
+    await expectStarted(page, ["Marco40 lifeGoes first", "Sara40 life"]);
+  });
+
+  test("goes up to 6, and a game with 6 starts", async ({ page }) => {
+    await expect(button(page, "+ Add player")).toBeEnabled();
+    await addPlayers(page, 2);
+    await expect(button(page, "+ Add player")).toBeDisabled();
+
+    await fillPlayers(page, SIX);
+    await button(page, "Start game").tap();
+    await expectStarted(page, [
+      "Anna40 lifeGoes first",
+      "Marco40 life",
+      "Sara40 life",
+      "Luca40 life",
+      "Giulia40 life",
+      "Paolo40 life",
+    ]);
+  });
+
+  test("what was typed stays with its player when one in the middle leaves", async ({
+    page,
+  }) => {
+    await addPlayers(page, 2);
+    await fillPlayers(page, SIX);
+    await addPartner(page, 4).tap();
+    await secondCommanderField(page, 4).fill("Partner of Luca");
+
+    await button(page, "Remove player 3").tap();
+
+    await expectNames(page, ["Anna", "Marco", "Luca", "Giulia", "Paolo"]);
+    await expect(secondCommanderField(page, 3)).toHaveValue("Partner of Luca");
+    await expect(page.getByLabel(/^Second commander/)).toHaveCount(1);
+
+    await addPlayers(page, 1);
+    await expectNames(page, ["Anna", "Marco", "Luca", "Giulia", "Paolo", ""]);
+  });
+});
+
+test("a second commander can be added, removed and used", async ({ page }) => {
+  await fillPlayers(page, FOUR);
+  await addPartner(page, 2).tap();
+  await secondCommanderField(page, 2).fill("Partner of Marco");
+  await expect(commanderField(page, 2)).toHaveValue("Commander of Marco");
+
+  await removePartner(page, 2).tap();
+  await expect(secondCommanderField(page, 2)).toHaveCount(0);
+  await expect(commanderField(page, 2)).toHaveValue("Commander of Marco");
+
+  // Added again it is empty, and it counts: the game does not start without it.
+  await addPartner(page, 2).tap();
+  await expect(secondCommanderField(page, 2)).toHaveValue("");
+  await button(page, "Start game").tap();
+  await expectProblem(secondCommanderField(page, 2), EMPTY_COMMANDER);
+  await expectNoProblem(commanderField(page, 2));
+
+  await secondCommanderField(page, 2).fill("Partner of Marco");
+  await button(page, "Start game").tap();
+  await expectStarted(page, [
+    "Anna40 lifeGoes first",
+    "Marco40 life",
+    "Sara40 life",
+    "Luca40 life",
+  ]);
+});
+
+test.describe("first player", () => {
+  test("is chosen by hand", async ({ page }) => {
+    await button(page, "Player 4 goes first").tap();
+    await expectGoesFirst(page, 4);
+    await button(page, "Player 2 goes first").tap();
+    await expectGoesFirst(page, 2);
+  });
+
+  test("is chosen at random, among all the players", async ({ page }) => {
+    // Each value stands for one of the four equal parts of the range.
+    for (const [value, player] of [
+      [0.9999, 4],
+      [0.5, 3],
+      [0.49, 2],
+      [0, 1],
+    ]) {
+      await page.evaluate((value) => {
+        Math.random = () => value;
+      }, value);
+      await button(page, "Random first").tap();
+      await expectGoesFirst(page, player);
+    }
+  });
+
+  test("is player 1 after the first player is removed", async ({ page }) => {
+    await fillPlayers(page, FOUR);
+    await button(page, "Player 3 goes first").tap();
+    await button(page, "Remove player 3").tap();
+    await expectGoesFirst(page, 1);
+
+    await button(page, "Remove player 1").tap();
+    await expectGoesFirst(page, 1);
+    await button(page, "Start game").tap();
+    await expectStarted(page, ["Marco40 lifeGoes first", "Luca40 life"]);
+  });
+
+  test("stays the same person after another player is removed", async ({
+    page,
+  }) => {
+    await button(page, "Player 3 goes first").tap();
+    await button(page, "Remove player 1").tap();
+    await expectGoesFirst(page, 2);
+  });
+});
+
+test.describe("problems", () => {
+  test("an untouched form shows a message for every name", async ({ page }) => {
+    await button(page, "Start game").tap();
+
+    for (const player of [1, 2, 3, 4]) {
+      await expectProblem(nameField(page, player), EMPTY_NAME);
+      await expectProblem(commanderField(page, player), EMPTY_COMMANDER);
+    }
+    await expect(page.locator(".error")).toHaveCount(8);
+    await expect(nameField(page, 1)).toBeFocused();
+    await expect(button(page, "Start game")).toBeVisible();
+  });
+
+  test("show together, and each goes away once it is fixed", async ({
+    page,
+  }) => {
+    await fillPlayers(page, ["Anna", "Marco", " anna ", "\u200b"]);
+    await commanderField(page, 2).fill("");
+    await lifeField(page).fill("0");
+    await button(page, "Start game").tap();
+
+    await expectProblem(lifeField(page), WRONG_LIFE);
+    await expectProblem(nameField(page, 1), SAME_NAME);
+    await expectProblem(nameField(page, 3), SAME_NAME);
+    await expectProblem(nameField(page, 4), EMPTY_NAME);
+    await expectProblem(commanderField(page, 2), EMPTY_COMMANDER);
+    await expect(page.locator(".error")).toHaveCount(5);
+    await expect(lifeField(page)).toBeFocused();
+
+    // Nothing typed is lost.
+    await expect(nameField(page, 3)).toHaveValue(" anna ");
+    await expect(commanderField(page, 1)).toHaveValue("Commander of Anna");
+
+    await lifeField(page).fill("40");
+    await nameField(page, 3).fill("Sara");
+    await button(page, "Start game").tap();
+    await expectNoProblem(lifeField(page));
+    await expectNoProblem(nameField(page, 1));
+    await expectNoProblem(nameField(page, 3));
+    await expect(page.locator(".error")).toHaveCount(2);
+    await expect(commanderField(page, 2)).toBeFocused();
+
+    await commanderField(page, 2).fill("Commander");
+    await nameField(page, 4).fill("Luca");
+    await button(page, "Start game").tap();
+    await expectStarted(page, [
+      "Anna40 lifeGoes first",
+      "Marco40 life",
+      "Sara40 life",
+      "Luca40 life",
+    ]);
+  });
+});
+
+test.describe("starting life", () => {
+  test("is changed with the buttons", async ({ page }) => {
+    await fillPlayers(page, FOUR);
+    await button(page, "Raise starting life").tap();
+    await expect(lifeField(page)).toHaveValue("41");
+    for (let i = 0; i < 3; i++) await button(page, "Lower starting life").tap();
+    await expect(lifeField(page)).toHaveValue("38");
+
+    await button(page, "Start game").tap();
+    await expect(page.getByText("38 life", { exact: true })).toHaveCount(4);
+  });
+
+  test("is changed by typing", async ({ page }) => {
+    await fillPlayers(page, FOUR);
+    await lifeField(page).fill("30");
+    await button(page, "Start game").tap();
+    await expect(page.getByText("30 life", { exact: true })).toHaveCount(4);
+  });
+
+  test("a wrong value starts nothing and stays in the field", async ({
+    page,
+  }) => {
+    await fillPlayers(page, FOUR);
+    for (const value of ["", "0", "-5", "20.5", "forty"]) {
+      await lifeField(page).fill(value);
+      await button(page, "Start game").tap();
+      await expectProblem(lifeField(page), WRONG_LIFE);
+      await expect(lifeField(page)).toBeFocused();
+      await expect(lifeField(page)).toHaveValue(value);
+    }
+  });
+});
+
+test("'Back to setup' keeps everything", async ({ page }) => {
+  await addPlayers(page, 1);
+  const names = [...FOUR, "Giulia"];
+  await fillPlayers(page, names);
+  await addPartner(page, 5).tap();
+  await secondCommanderField(page, 5).fill("Partner of Giulia");
+  await button(page, "Player 2 goes first").tap();
+  await lifeField(page).fill("25");
+
+  await button(page, "Start game").tap();
+  await button(page, "Back to setup").tap();
+
+  await expectNames(page, names);
+  await expect(secondCommanderField(page, 5)).toHaveValue("Partner of Giulia");
+  await expectGoesFirst(page, 2);
+  await expect(lifeField(page)).toHaveValue("25");
+
+  await button(page, "Start game").tap();
+  await expect(page.getByText("25 life", { exact: true })).toHaveCount(5);
+});
+
+test.describe("on a phone 360 px wide, with 6 players and two commanders each", () => {
+  test.beforeEach(async ({ page }) => {
+    await addPlayers(page, 2);
+    for (const player of [1, 2, 3, 4, 5, 6]) {
+      await addPartner(page, player).tap();
+    }
+  });
+
+  async function expectNoSidewaysScroll(page: Page) {
+    const { content, screen } = await page.evaluate(() => ({
+      content: document.documentElement.scrollWidth,
+      screen: window.innerWidth,
+    }));
+    expect(screen).toBe(360);
+    expect(content).toBeLessThanOrEqual(360);
+  }
+
+  test("nothing scrolls sideways", async ({ page }) => {
+    await expectNoSidewaysScroll(page);
+    await button(page, "Start game").tap();
+    await expect(page.locator(".error")).toHaveCount(18);
+    await expectNoSidewaysScroll(page);
+
+    // The longest names, without a space where the line could break.
+    for (const [index, field] of (
+      await page.getByRole("textbox").all()
+    ).entries()) {
+      if (index > 0) await field.fill(String(index).padEnd(30, "W"));
+    }
+    await expectNoSidewaysScroll(page);
+    await button(page, "Start game").tap();
+    await expect(page.getByRole("listitem")).toHaveCount(6);
+    await expectNoSidewaysScroll(page);
+  });
+
+  test("buttons and fields are large enough", async ({ page }) => {
+    const controls = await page.locator("button, input").all();
+    // 6 x (3 fields + 3 buttons), starting life with 2 buttons, and 3 more.
+    expect(controls).toHaveLength(42);
+    for (const control of controls) {
+      const box = await control.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+    }
+    for (const field of await page.locator("input").all()) {
+      const size = await field.evaluate((el) => getComputedStyle(el).fontSize);
+      expect(parseFloat(size)).toBeGreaterThanOrEqual(16);
+    }
+  });
+
+  test("the page can be zoomed with two fingers", async ({ page }) => {
+    const client = await page.context().newCDPSession(page);
+    await client.send("Input.synthesizePinchGesture", {
+      x: 180,
+      y: 300,
+      scaleFactor: 2,
+    });
+    await expect
+      .poll(() => page.evaluate(() => window.visualViewport?.scale))
+      .toBeGreaterThan(1.5);
+  });
+});
+
+test.describe("when crypto.randomUUID does not exist, as over plain http", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      delete (Crypto.prototype as Partial<Crypto>).randomUUID;
+    });
+    await page.reload();
+  });
+
+  test("a game starts", async ({ page }) => {
+    expect(await page.evaluate(() => "randomUUID" in crypto)).toBe(false);
+    await addPlayers(page, 1);
+    await addPartner(page, 1).tap();
+    await secondCommanderField(page, 1).fill("Partner of Anna");
+    await fillPlayers(page, [...FOUR, "Giulia"]);
+    await button(page, "Start game").tap();
+    await expect(page.getByRole("listitem")).toHaveCount(5);
+  });
+});
