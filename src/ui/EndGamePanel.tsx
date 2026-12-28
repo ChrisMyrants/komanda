@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef } from "react";
+import { useId } from "react";
 import type { Game } from "../game/game";
 import { playersStillIn } from "../game/gameStatus";
 import { ModalDialog } from "./ModalDialog";
@@ -21,16 +21,13 @@ export function EndGamePanel({
   onClose,
 }: EndGamePanelProps) {
   const titleId = useId();
-  const title = useRef<HTMLHeadingElement>(null);
-
-  // The browser gives the focus to the first button, and that one ends the game:
-  // pressing Enter twice would be enough. This runs after the panel has opened,
-  // because React runs the effects of the components inside first.
-  useLayoutEffect(() => title.current?.focus(), []);
 
   return (
     <ModalDialog titleId={titleId} className="panel" onClose={onClose}>
-      <h2 ref={title} id={titleId} tabIndex={-1} className="panel-top">
+      {/* An opened dialog gives the focus to the first thing that can have it. With
+          tabIndex that is this title. Otherwise it would be a button that ends the
+          game, and pressing Enter twice would be enough. */}
+      <h2 id={titleId} tabIndex={-1} className="panel-top">
         End game
       </h2>
 
