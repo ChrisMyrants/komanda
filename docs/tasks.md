@@ -26,7 +26,7 @@ Status: `todo`, `doing`, `review`, `done`.
 | 2.1 | Design of the setup and game screens | done |
 | 2.2 | Setup screen | done |
 | 2.3 | Game screen: life, undo, history | done |
-| 2.4 | Commander damage, poison, elimination | doing |
+| 2.4 | Commander damage, poison, elimination | review |
 | 2.5 | End of game screen | todo |
 
 **Checkpoint:** the owner plays a real game before step 3 begins.

@@ -110,8 +110,10 @@ on minus are one change of -7. The mock-up waits 1.5 seconds after the last tap.
 Each player's taps are grouped on their own, because several people may tap at once. The
 event is added when the group is finished, and undo or opening the history finishes it.
 
-On the life buttons, fingers act when they are lifted (`pointerup`), and mouse, keyboard
-and screen readers on `click`. Other controls act on `click`.
+Damage from each commander and poison are grouped in the same way, each on its own.
+
+On all buttons of the game screen, fingers and pens act when they are lifted (`pointerup`),
+and mouse, keyboard and screen readers on `click`.
 **Why:** browsers send no `click` when two fingers overlap, so taps would be lost when two
 people tap at once.
 
