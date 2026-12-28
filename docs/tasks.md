@@ -15,7 +15,7 @@ Status: `todo`, `doing`, `review`, `done`.
 ## Step 1: Game logic
 | ID | Task | Status |
 |---|---|---|
-| 1.1 | Players, commanders and life changes as events | doing |
+| 1.1 | Players, commanders and life changes as events | review |
 | 1.2 | Commander damage and poison | todo |
 | 1.3 | Undo and event history | todo |
 | 1.4 | Elimination suggestions, conceding, end of game | todo |
@@ -66,8 +66,8 @@ Acceptance criteria:
 4. Names are cleaned with `normalizeName`. Empty player or commander names are refused.
    Two players cannot have the same name, ignoring capitals. Commander names may repeat,
    in the same game or for the same player.
-5. IDs must not be empty. Player and commander IDs are unique within a game, and so are
-   event IDs.
+5. IDs must not be empty. Player and commander IDs share one set and are unique within a
+   game. Event IDs are unique among events. An ID made only of spaces counts as empty.
 6. A life change is an event with a unique ID, a time, a player ID and an amount.
    The amount is a whole number, negative for a loss, and never 0. An unknown player
    is refused.
