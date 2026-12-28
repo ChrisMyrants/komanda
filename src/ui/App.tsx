@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Game } from "../game/game";
 import { GameStartedPage } from "./GameStartedPage";
+import { ignoreTapsForAMoment } from "./ignoreTaps";
 import { createEmptyForm } from "./setupForm";
 import { SetupScreen } from "./SetupScreen";
 
@@ -13,8 +14,14 @@ export function App() {
   const [form, setForm] = useState(createEmptyForm);
   const [game, setGame] = useState<Game>();
 
-  if (game) {
-    return <GameStartedPage game={game} onBack={() => setGame(undefined)} />;
+  /** Opens the page of this game, or the setup screen if there is none. */
+  function changePage(nextGame: Game | undefined) {
+    setGame(nextGame);
+    ignoreTapsForAMoment();
   }
-  return <SetupScreen form={form} onChange={setForm} onStart={setGame} />;
+
+  if (game) {
+    return <GameStartedPage game={game} onBack={() => changePage(undefined)} />;
+  }
+  return <SetupScreen form={form} onChange={setForm} onStart={changePage} />;
 }

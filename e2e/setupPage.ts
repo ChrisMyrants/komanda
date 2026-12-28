@@ -61,6 +61,15 @@ export async function expectGoesFirst(page: Page, player: number) {
   );
 }
 
+/**
+ * Waits like someone who looks at the page before the next tap. The app ignores
+ * taps for half a second after it jumps to a problem or changes page. Call this
+ * after checking that the jump or the change has happened.
+ */
+export async function lookAtPage(page: Page) {
+  await page.waitForTimeout(500);
+}
+
 /** Checks the page after "Start game": every line, in order, and no others. */
 export async function expectStarted(page: Page, lines: string[]) {
   await expect(

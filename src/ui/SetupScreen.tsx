@@ -4,6 +4,7 @@ import { findSetupProblems } from "../game/findSetupProblems";
 import type { SetupProblem } from "../game/findSetupProblems";
 import type { Game } from "../game/game";
 import { createId } from "./createId";
+import { ignoreTapsForAMoment } from "./ignoreTaps";
 import { PlayerCard } from "./PlayerCard";
 import { problemMessages } from "./problemMessages";
 import {
@@ -42,7 +43,11 @@ export function SetupScreen({ form, onChange, onStart }: SetupScreenProps) {
 
     const found = findSetupProblems({ players, startingLife });
     setProblems(found);
-    if (found.length > 0) return;
+    if (found.length > 0) {
+      // The page is about to jump to the first problem.
+      ignoreTapsForAMoment();
+      return;
+    }
 
     const result = createGame({
       id: createId(),

@@ -9,6 +9,7 @@ import {
   expectStarted,
   fillPlayers,
   lifeField,
+  lookAtPage,
   nameField,
   removePartner,
   secondCommanderField,
@@ -172,6 +173,7 @@ test("a second commander can be added, removed and used", async ({ page }) => {
   await expectNoProblem(commanderField(page, 2));
 
   await secondCommanderField(page, 2).fill("Partner of Marco");
+  await lookAtPage(page);
   await button(page, "Start game").tap();
   await expectStarted(page, [
     "Anna40 lifeGoes first",
@@ -261,6 +263,7 @@ test.describe("problems", () => {
 
     await lifeField(page).fill("40");
     await nameField(page, 3).fill("Sara");
+    await lookAtPage(page);
     await button(page, "Start game").tap();
     await expectNoProblem(lifeField(page));
     await expectNoProblem(nameField(page, 1));
@@ -270,6 +273,7 @@ test.describe("problems", () => {
 
     await commanderField(page, 2).fill("Commander");
     await nameField(page, 4).fill("Luca");
+    await lookAtPage(page);
     await button(page, "Start game").tap();
     await expectStarted(page, [
       "Anna40 lifeGoes first",
@@ -309,6 +313,7 @@ test.describe("starting life", () => {
       await expectProblem(lifeField(page), WRONG_LIFE);
       await expect(lifeField(page)).toBeFocused();
       await expect(lifeField(page)).toHaveValue(value);
+      await lookAtPage(page);
     }
   });
 });
@@ -323,6 +328,8 @@ test("'Back to setup' keeps everything", async ({ page }) => {
   await lifeField(page).fill("25");
 
   await button(page, "Start game").tap();
+  await expect(button(page, "Back to setup")).toBeVisible();
+  await lookAtPage(page);
   await button(page, "Back to setup").tap();
 
   await expectNames(page, names);
@@ -330,8 +337,112 @@ test("'Back to setup' keeps everything", async ({ page }) => {
   await expectGoesFirst(page, 2);
   await expect(lifeField(page)).toHaveValue("25");
 
+  await lookAtPage(page);
   await button(page, "Start game").tap();
   await expect(page.getByText("25 life", { exact: true })).toHaveCount(5);
+});
+
+test.describe("a repeated tap on 'Start game'", () => {
+  test.beforeEach(async ({ page }) => {
+    await addPlayers(page, 2);
+    await fillPlayers(page, SIX);
+  });
+
+  /** Scrolls to the very bottom and returns the middle of "Start game". */
+  async function scrollToStart(page: Page) {
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const box = await button(page, "Start game").boundingBox();
+    if (!box) throw new Error("'Start game' is not on the page");
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  }
+
+  /** The control that a tap on this spot presses. */
+  function controlAt(page: Page, x: number, y: number) {
+    return page.evaluate(
+      ([x, y]) => {
+        const control = document.elementFromPoint(x, y)?.closest("button");
+        return control?.getAttribute("aria-label") ?? control?.textContent;
+      },
+      [x, y],
+    );
+  }
+
+  test("does not remove the player that lands under the finger", async ({
+    page,
+  }) => {
+    await commanderField(page, 2).fill("");
+    const { y } = await scrollToStart(page);
+    const x = 325;
+    expect(await controlAt(page, x, y)).toBe("Start game");
+
+    await page.touchscreen.tap(x, y);
+    await expect
+      .poll(() => controlAt(page, x, y), { intervals: [10] })
+      .toMatch(/^Remove player/);
+    await page.touchscreen.tap(x, y);
+
+    await expectProblem(commanderField(page, 2), EMPTY_COMMANDER);
+    await expect(commanderField(page, 2)).toBeFocused();
+    await expect(page.getByLabel(/^Name of player/)).toHaveCount(6);
+    for (const [index, name] of SIX.entries()) {
+      await expect(nameField(page, index + 1)).toHaveValue(name);
+      await expect(commanderField(page, index + 1)).toHaveValue(
+        index === 1 ? "" : `Commander of ${name}`,
+      );
+    }
+    await expectGoesFirst(page, 1);
+
+    // The same spot works again after the pause.
+    await lookAtPage(page);
+    expect(await controlAt(page, x, y)).toMatch(/^Remove player/);
+    await page.touchscreen.tap(x, y);
+    await expect(page.getByLabel(/^Name of player/)).toHaveCount(5);
+  });
+
+  test("does not go back to setup from the started game", async ({ page }) => {
+    const { x, y } = await scrollToStart(page);
+    expect(await controlAt(page, x, y)).toBe("Start game");
+
+    await page.touchscreen.tap(x, y);
+    await expect
+      .poll(() => controlAt(page, x, y), { intervals: [10] })
+      .toBe("Back to setup");
+    await page.touchscreen.tap(x, y);
+
+    // Long enough for a page change to show, and for the pause to end.
+    await lookAtPage(page);
+    await expect(button(page, "Back to setup")).toBeVisible();
+    await expect(page.getByRole("listitem")).toHaveCount(6);
+
+    // The same spot works again after the pause.
+    await page.touchscreen.tap(x, y);
+    await expectNames(page, SIX);
+  });
+
+  test("going back to setup ignores a repeated tap too", async ({ page }) => {
+    await button(page, "Start game").tap();
+    await expect(button(page, "Back to setup")).toBeVisible();
+    await lookAtPage(page);
+    await button(page, "Back to setup").tap();
+    await expect(button(page, "Start game")).toBeVisible();
+
+    await button(page, "Player 3 goes first").tap();
+    await lookAtPage(page);
+    await expectGoesFirst(page, 1);
+
+    await button(page, "Player 3 goes first").tap();
+    await expectGoesFirst(page, 3);
+  });
+
+  test("the keyboard keeps working right after the page changes", async ({
+    page,
+  }) => {
+    await button(page, "Start game").press("Enter");
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expectNames(page, SIX);
+  });
 });
 
 test.describe("on a phone 360 px wide, with 6 players and two commanders each", () => {
@@ -364,6 +475,7 @@ test.describe("on a phone 360 px wide, with 6 players and two commanders each", 
       if (index > 0) await field.fill(String(index).padEnd(30, "W"));
     }
     await expectNoSidewaysScroll(page);
+    await lookAtPage(page);
     await button(page, "Start game").tap();
     await expect(page.getByRole("listitem")).toHaveCount(6);
     await expectNoSidewaysScroll(page);
