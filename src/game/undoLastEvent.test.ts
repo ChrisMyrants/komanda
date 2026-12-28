@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { addEvent } from "./addEvent";
+import { calculateEliminationSuggestions } from "./calculateEliminationSuggestions";
+import { calculateStandings } from "./calculateStandings";
+import { calculateSuggestedWinner } from "./calculateSuggestedWinner";
 import { calculateTotals } from "./calculateTotals";
 import { createGame } from "./createGame";
 import type { Game } from "./game";
@@ -7,9 +10,13 @@ import {
   addAll,
   expectGame,
   sampleCommanderDamage,
+  sampleConcession,
+  sampleDraw,
+  sampleElimination,
   sampleLifeChange,
   sampleNewGame,
   samplePoisonChange,
+  sampleWin,
   shortTotals,
 } from "./testGame";
 import { undoLastEvent } from "./undoLastEvent";
@@ -142,4 +149,63 @@ test("gives the same result after JSON and back", () => {
   const loaded = JSON.parse(JSON.stringify(game)) as Game;
 
   expect(undoLastEvent(loaded)).toStrictEqual(undoLastEvent(game));
+});
+
+describe.each([sampleElimination(), sampleConcession()])(
+  "undo of a $type event",
+  (event) => {
+    const before = addAll(newGame, sampleLifeChange({ amount: -40 }));
+    const after = expectGame(addEvent(before, { ...event, id: "out" }));
+    const lifeChange = sampleLifeChange({ id: "next", amount: 1 });
+
+    test("brings back the player and the suggestion", () => {
+      expect(calculateEliminationSuggestions(after)).toEqual([]);
+
+      const undone = expectGame(undoLastEvent(after));
+
+      expect(undone).toStrictEqual(before);
+      expect(calculateEliminationSuggestions(undone)).toEqual([
+        { playerId: "p1", reasons: [{ type: "life" }] },
+      ]);
+    });
+
+    test("lets the player change again", () => {
+      expect(addEvent(after, lifeChange).ok).toBe(false);
+
+      const undone = expectGame(undoLastEvent(after));
+
+      expect(addEvent(undone, lifeChange).ok).toBe(true);
+    });
+  },
+);
+
+describe.each([
+  { name: "win", event: sampleWin({ id: "end" }) },
+  { name: "draw", event: sampleDraw({ id: "end" }) },
+])("undo of a $name", ({ event }) => {
+  const players = sampleNewGame().players.slice(0, 2);
+  const before = addAll(
+    expectGame(createGame(sampleNewGame({ players }))),
+    sampleElimination({ playerId: "p2" }),
+  );
+  const after = expectGame(addEvent(before, event));
+  const lifeChange = sampleLifeChange({ id: "next", amount: 1 });
+
+  test("brings back the running game and the suggested winner", () => {
+    expect(calculateSuggestedWinner(after)).toBeUndefined();
+
+    const undone = expectGame(undoLastEvent(after));
+
+    expect(undone).toStrictEqual(before);
+    expect(calculateSuggestedWinner(undone)).toBe("p1");
+    expect(calculateStandings(undone)).toBeUndefined();
+  });
+
+  test("lets the game go on", () => {
+    expect(addEvent(after, lifeChange).ok).toBe(false);
+
+    const undone = expectGame(undoLastEvent(after));
+
+    expect(addEvent(undone, lifeChange).ok).toBe(true);
+  });
 });
