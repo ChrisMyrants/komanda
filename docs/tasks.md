@@ -15,7 +15,7 @@ Status: `todo`, `doing`, `review`, `done`.
 ## Step 1: Game logic
 | ID | Task | Status |
 |---|---|---|
-| 1.1 | Players, commanders and life changes as events | review |
+| 1.1 | Players, commanders and life changes as events | doing |
 | 1.2 | Commander damage and poison | todo |
 | 1.3 | Undo and event history | todo |
 | 1.4 | Elimination suggestions, conceding, end of game | todo |
@@ -80,8 +80,11 @@ Acceptance criteria:
 9. IDs and times are passed in. `src/game/` does not create them and uses no clock,
    randomness or browser feature. A game has an ID and a start time too.
 10. A game stays the same after being turned into JSON and back, so it can be saved later.
-11. Every rule above has a Vitest test, including the limits, and each test fails if its
-    rule is broken.
+11. Every rule above has a Vitest test at its limits. Rules about each player are tested in
+    a 6-player game on the first, a middle and the last player, and rules about each
+    commander on the first and the second. Each test fails if its rule is removed or
+    skips one of those positions. Other ways to break a rule that the tests miss are
+    noted, and block the task only if the app itself behaves wrongly.
 12. Lint also refuses, in `src/game/`: React and browser types used without an import
     (`React.ReactNode`, `Window`), `Math.random`, `Date.now()` and `new Date()`.
     Lint refuses importing `src/main.tsx` from `src/game/` and `src/storage/`, checks
@@ -97,6 +100,7 @@ Found in reviews. None blocks other work.
 - Lint: nothing stops `src/ui/` from using IndexedDB directly. Fix with 3.1.
 - `calculateLife` adds every event. In 1.2 it must look at the event type, with a test
   that poison does not change life.
+- Events keep the order in which they were added, even if a time is earlier. Test it in 1.3.
 - Setup screen: limit the length of names, and refuse names made only of invisible
   characters. Do this in 2.2.
 - Zoom and sideways scrolling at 360 px were checked by hand. Add a test with 2.2.
