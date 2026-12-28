@@ -36,11 +36,16 @@ export function calculateEliminationSuggestions(
 ): readonly EliminationSuggestion[] {
   if (findGameEnd(game)) return [];
 
+  // The last player cannot be eliminated, so suggesting it would only lead to a
+  // refusal. That player is the suggested winner instead.
+  const players = playersStillIn(game);
+  if (players.length === 1) return [];
+
   const life = calculateLife(game);
   const damage = calculateCommanderDamage(game);
   const poison = calculatePoison(game);
 
-  return playersStillIn(game)
+  return players
     .map(({ id }) => ({
       playerId: id,
       reasons: [

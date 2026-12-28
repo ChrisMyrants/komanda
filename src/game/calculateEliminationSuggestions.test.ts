@@ -3,6 +3,7 @@ import {
   calculateEliminationSuggestions,
   type EliminationReason,
 } from "./calculateEliminationSuggestions";
+import { calculateSuggestedWinner } from "./calculateSuggestedWinner";
 import { createGame } from "./createGame";
 import type { GameEvent } from "./game";
 import {
@@ -14,10 +15,12 @@ import {
   sampleElimination,
   sampleLifeChange,
   sampleNewGame,
+  samplePlayers,
   samplePlayersWithTwoCommanders,
   samplePoisonChange,
   sampleWin,
 } from "./testGame";
+import { undoLastEvent } from "./undoLastEvent";
 
 /** Six players with two commanders each, and a starting life of 40. */
 const newGame = expectGame(
@@ -164,4 +167,34 @@ describe("a suggestion goes away", () => {
       ).toEqual([]);
     },
   );
+
+  test("when the player is the last one left, until that is undone", () => {
+    const twoPlayers = expectGame(
+      createGame(sampleNewGame({ players: samplePlayers(2) })),
+    );
+    const bothLosing = [
+      sampleLifeChange({ playerId: "p1", amount: -40 }),
+      samplePoisonChange({ playerId: "p2", amount: 10 }),
+    ];
+    const bothSuggested = [
+      { playerId: "p1", reasons: [{ type: "life" }] },
+      { playerId: "p2", reasons: [{ type: "poison" }] },
+    ];
+
+    const twoLeft = addAll(twoPlayers, ...bothLosing);
+    expect(calculateEliminationSuggestions(twoLeft)).toEqual(bothSuggested);
+    expect(calculateSuggestedWinner(twoLeft)).toBeUndefined();
+
+    const oneLeft = addAll(
+      twoPlayers,
+      ...bothLosing,
+      sampleElimination({ playerId: "p1" }),
+    );
+    expect(calculateEliminationSuggestions(oneLeft)).toEqual([]);
+    expect(calculateSuggestedWinner(oneLeft)).toBe("p2");
+
+    const undone = expectGame(undoLastEvent(oneLeft));
+    expect(calculateEliminationSuggestions(undone)).toEqual(bothSuggested);
+    expect(calculateSuggestedWinner(undone)).toBeUndefined();
+  });
 });
