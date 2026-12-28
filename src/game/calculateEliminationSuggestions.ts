@@ -5,7 +5,7 @@ import {
 import { calculateLife } from "./calculateLife";
 import { calculatePoison } from "./calculatePoison";
 import type { Game } from "./game";
-import { findGameEnd, playersStillIn } from "./gameStatus";
+import { canSomeoneGoOut, findGameEnd, isOut } from "./gameStatus";
 
 const LOSING_LIFE = 0;
 const LOSING_COMMANDER_DAMAGE = 21;
@@ -34,18 +34,28 @@ export interface EliminationSuggestion {
 export function calculateEliminationSuggestions(
   game: Game,
 ): readonly EliminationSuggestion[] {
-  if (findGameEnd(game)) return [];
-
   // The last player cannot be eliminated, so suggesting it would only lead to a
   // refusal. That player is the suggested winner instead.
-  const players = playersStillIn(game);
-  if (players.length === 1) return [];
+  if (findGameEnd(game) || !canSomeoneGoOut(game)) return [];
 
+  return calculateLimitsReached(game).filter(
+    ({ playerId }) => !isOut(game, playerId),
+  );
+}
+
+/**
+ * Lists every player who has reached a limit, also those who are out and the
+ * last one in the game. It tells a reason that went away from one that is only
+ * not suggested at the moment.
+ */
+export function calculateLimitsReached(
+  game: Game,
+): readonly EliminationSuggestion[] {
   const life = calculateLife(game);
   const damage = calculateCommanderDamage(game);
   const poison = calculatePoison(game);
 
-  return players
+  return game.players
     .map(({ id }) => ({
       playerId: id,
       reasons: [

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   calculateEliminationSuggestions,
+  calculateLimitsReached,
   type EliminationReason,
 } from "./calculateEliminationSuggestions";
 import { calculateSuggestedWinner } from "./calculateSuggestedWinner";
@@ -197,4 +198,22 @@ describe("a suggestion goes away", () => {
     expect(calculateEliminationSuggestions(undone)).toEqual(bothSuggested);
     expect(calculateSuggestedWinner(undone)).toBeUndefined();
   });
+});
+
+test("a limit stays reached for a player who is out, and for the last one", () => {
+  const twoPlayers = expectGame(
+    createGame(sampleNewGame({ players: samplePlayers(2) })),
+  );
+  const game = addAll(
+    twoPlayers,
+    sampleLifeChange({ playerId: "p1", amount: -40 }),
+    samplePoisonChange({ playerId: "p2", amount: 10 }),
+    sampleElimination({ playerId: "p1" }),
+  );
+
+  expect(calculateEliminationSuggestions(game)).toEqual([]);
+  expect(calculateLimitsReached(game)).toEqual([
+    { playerId: "p1", reasons: [{ type: "life" }] },
+    { playerId: "p2", reasons: [{ type: "poison" }] },
+  ]);
 });
