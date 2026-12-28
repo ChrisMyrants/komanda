@@ -99,7 +99,7 @@ export function PlayerPanel({
       </div>
 
       {/* Away from "Undo" and "Back to the game", because they act at once. */}
-      <div className="line equal">
+      <div className="line equal ways-out">
         <TapButton
           aria-label={`${player.name} is out`}
           disabled={!canGoOut}

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import {
   answer,
   area,
@@ -57,6 +57,65 @@ async function givePoison(page: Page, player: string, amount: number) {
   await openPanel(page, player);
   await pressTimes(inDialog(page, `${player} gets 1 poison`), amount);
   await closePanel(page);
+}
+
+/** Whether a button of the panel is above the part that stays at the bottom. */
+async function isInSight(page: Page, button: Locator) {
+  const box = await button.boundingBox();
+  const bottom = await dialog(page).locator(".panel-bottom").boundingBox();
+  if (!box || !bottom) throw new Error("A part of the panel is missing");
+  return box.y + box.height <= bottom.y;
+}
+
+function scrollToEnd(page: Page) {
+  return dialog(page).evaluate((panel) => {
+    panel.scrollTop = panel.scrollHeight;
+  });
+}
+
+/**
+ * Whether people see the sign that the panel goes on below. It is always there,
+ * but at the end it has the colour of what is under it. So this compares what
+ * the screen looks like with it and without it.
+ */
+async function showsMoreBelow(page: Page) {
+  const withSign = await lookOf(page);
+  const style = await page.addStyleTag({
+    content: ".panel-bottom::before { visibility: hidden }",
+  });
+  const without = await lookOf(page);
+  await style.evaluate((element) => (element as Element).remove());
+  return (await largestDifference(page, withSign, without)) > VISIBLE;
+}
+
+/** Of 255. Rounding alone makes a difference of 1 or 2, which nobody sees. */
+const VISIBLE = 20;
+
+async function lookOf(page: Page): Promise<string> {
+  return (await page.screenshot()).toString("base64");
+}
+
+/** The largest difference in red, green or blue between two screenshots. */
+function largestDifference(page: Page, ...images: [string, string]) {
+  return page.evaluate(async (sources) => {
+    const [one, other] = await Promise.all(
+      sources.map(async (source) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${source}`;
+        await image.decode();
+        const { width, height } = image;
+        const context = new OffscreenCanvas(width, height).getContext("2d");
+        if (!context) throw new Error("The page cannot draw");
+        context.drawImage(image, 0, 0);
+        return context.getImageData(0, 0, width, height).data;
+      }),
+    );
+    return one.reduce(
+      (largest, value, index) =>
+        Math.max(largest, Math.abs(value - other[index])),
+      0,
+    );
+  }, images);
 }
 
 test.describe("the panel", () => {
@@ -215,6 +274,35 @@ test.describe("the panel", () => {
       "Anna takes 1 from Commander of Luca, now at 37",
       "Anna loses 2, now at 38",
     ]);
+  });
+
+  test("shows that it scrolls while something is out of sight", async ({
+    page,
+  }) => {
+    await startGame(page, SIX);
+    await openPanel(page, "Anna");
+    const poison = inDialog(page, "Anna gets 1 poison");
+    // Wherever the bottom cuts the panel: through a line, or between two.
+    for (let height = 640; height > 560; height -= 8) {
+      await page.setViewportSize({ width: 360, height });
+      expect(await isInSight(page, poison)).toBe(false);
+      expect(await showsMoreBelow(page), `${height}px high`).toBe(true);
+    }
+
+    await page.setViewportSize({ width: 360, height: 640 });
+    await scrollToEnd(page);
+    expect(await isInSight(page, poison)).toBe(true);
+    expect(await isInSight(page, inDialog(page, "Anna concedes"))).toBe(true);
+    expect(await showsMoreBelow(page)).toBe(false);
+    await poison.tap();
+    await expectPoison(page, 1);
+  });
+
+  test("shows no sign of more when everything fits", async ({ page }) => {
+    await startGame(page, TWO);
+    await openPanel(page, "Anna");
+    expect(await isInSight(page, inDialog(page, "Anna concedes"))).toBe(true);
+    expect(await showsMoreBelow(page)).toBe(false);
   });
 
   test("a finger that scrolls it presses nothing", async ({ page }) => {

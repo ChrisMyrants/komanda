@@ -460,6 +460,8 @@ dialog::backdrop {
 
 /* Covers the whole screen: the history, or the damage and poison of a player. */
 .panel {
+  --fade: 48px;
+
   width: 100%;
   max-width: none;
   height: 100dvh;
@@ -472,7 +474,7 @@ dialog::backdrop {
   /* The page behind it must not scroll along. */
   overscroll-behavior: contain;
   /* A button reached with the keyboard is not hidden behind the top or bottom. */
-  scroll-padding: 64px 0 120px;
+  scroll-padding: 64px 0 calc(120px + var(--fade));
 }
 
 .panel[open] {
@@ -551,6 +553,25 @@ dialog::backdrop {
   margin: auto -14px 0;
   padding: 10px 14px 14px;
   background: #181818;
+}
+
+/* Shows that the panel scrolls: what goes on below fades out above the bottom. It
+   is higher than any gap between two lines, so there is always something to fade.
+   At the end only the empty space of .ways-out is under it, and that has the same
+   colour, so nothing is seen. Buttons under it still work. */
+.panel-bottom::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: var(--fade);
+  background: linear-gradient(#18181800, #181818e0 60%, #181818);
+  pointer-events: none;
+}
+
+.ways-out {
+  margin-bottom: var(--fade);
 }
 
 .panel-bottom .last-change:not(:empty) {
