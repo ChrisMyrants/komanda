@@ -9,6 +9,7 @@ import {
   sampleLifeChange,
   sampleNewGame,
   samplePlayersWithTwoCommanders,
+  samplePoisonChange,
 } from "./testGame";
 
 /** A new game where every player has two commanders. */
@@ -99,6 +100,10 @@ test.each([20, 21, 22])("can be %i", (total) => {
 });
 
 test("does not count other events", () => {
-  const game = addAll(newGame(6), sampleLifeChange({ amount: -5 }));
+  const game = addAll(
+    newGame(6),
+    sampleLifeChange({ amount: -5 }),
+    samplePoisonChange(),
+  );
   expect(damageIn(game)).toEqual([]);
 });

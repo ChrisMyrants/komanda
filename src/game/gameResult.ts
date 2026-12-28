@@ -13,7 +13,8 @@ export type RefusalReason =
   | "empty-commander-name"
   | "unknown-player"
   | "unknown-commander"
-  | "invalid-amount";
+  | "invalid-amount"
+  | "poison-below-zero";
 
 /**
  * What every function that creates or changes a game returns. TypeScript lets

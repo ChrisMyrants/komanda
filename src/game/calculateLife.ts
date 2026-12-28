@@ -24,6 +24,8 @@ function lifeEffect(event: GameEvent): number {
       return event.amount;
     case "commander-damage":
       return -event.amount;
+    case "poison-change":
+      return 0;
     default:
       return assertNever(event);
   }

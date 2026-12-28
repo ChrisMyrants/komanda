@@ -44,11 +44,20 @@ export interface CommanderDamageEvent extends EventBase {
   readonly amount: number;
 }
 
+/** Poison counters given to a player, or removed. They never change life. */
+export interface PoisonChangeEvent extends EventBase {
+  readonly type: "poison-change";
+  readonly playerId: string;
+  /** Negative when counters are removed. */
+  readonly amount: number;
+}
+
 /**
  * Everything that can happen in a game. `type` tells the events apart: after
  * checking it, TypeScript knows which fields the event has.
  */
-export type GameEvent = LifeChangeEvent | CommanderDamageEvent;
+export type GameEvent =
+  LifeChangeEvent | CommanderDamageEvent | PoisonChangeEvent;
 
 /**
  * Totals, such as the current life, are not here. The `calculate...` functions

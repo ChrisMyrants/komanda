@@ -1,5 +1,6 @@
 import { assertNever } from "./assertNever";
 import { isEmptyId, isValidTime, isWholeNumber } from "./checks";
+import { poisonOf } from "./calculatePoison";
 import type { Game, GameEvent } from "./game";
 import type { GameResult, RefusalReason } from "./gameResult";
 
@@ -48,6 +49,12 @@ function findProblemOfType(
     case "commander-damage":
       if (!hasCommander(game, event.commanderId)) return "unknown-commander";
       return isDamage(event.amount) ? undefined : "invalid-amount";
+
+    case "poison-change":
+      if (!isChange(event.amount)) return "invalid-amount";
+      return poisonOf(game, event.playerId) + event.amount < 0
+        ? "poison-below-zero"
+        : undefined;
 
     default:
       return assertNever(event);

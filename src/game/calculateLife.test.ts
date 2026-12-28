@@ -9,6 +9,7 @@ import {
   sampleCommanderDamage,
   sampleLifeChange,
   sampleNewGame,
+  samplePoisonChange,
 } from "./testGame";
 
 type Change = Pick<LifeChangeEvent, "playerId" | "amount">;
@@ -94,6 +95,26 @@ test("commander damage lowers the life of the player who takes it", () => {
       ["p6", 40],
     ]),
   );
+});
+
+test("poison does not change life", () => {
+  const game = addAll(
+    gameWithChanges(),
+    samplePoisonChange({ playerId: "p1", amount: 4 }),
+    samplePoisonChange({ playerId: "p1", amount: -1 }),
+  );
+  expect(calculateLife(game)).toEqual(calculateLife(gameWithChanges()));
+});
+
+test("all three types of event together give the right life", () => {
+  const game = addAll(
+    gameWithChanges(),
+    sampleLifeChange({ playerId: "p1", amount: -3 }),
+    samplePoisonChange({ playerId: "p1", amount: 6 }),
+    sampleCommanderDamage({ playerId: "p1", amount: 7 }),
+    sampleLifeChange({ playerId: "p1", amount: 5 }),
+  );
+  expect(calculateLife(game).get("p1")).toBe(35);
 });
 
 test("life is the same after the game is turned into JSON and back", () => {

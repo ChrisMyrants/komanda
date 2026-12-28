@@ -6,6 +6,7 @@ import type {
   GameEvent,
   LifeChangeEvent,
   Player,
+  PoisonChangeEvent,
 } from "./game";
 import type { GameResult } from "./gameResult";
 
@@ -73,6 +74,19 @@ export function sampleCommanderDamage(
     commanderId: "p2-c1",
     playerId: "p1",
     amount: 5,
+    ...changes,
+  };
+}
+
+export function samplePoisonChange(
+  changes: Partial<PoisonChangeEvent> = {},
+): PoisonChangeEvent {
+  return {
+    type: "poison-change",
+    id: "event-1",
+    time: 1_800_000_060_000,
+    playerId: "p1",
+    amount: 2,
     ...changes,
   };
 }
