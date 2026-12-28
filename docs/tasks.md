@@ -15,7 +15,7 @@ Status: `todo`, `doing`, `review`, `done`.
 ## Step 1: Game logic
 | ID | Task | Status |
 |---|---|---|
-| 1.1 | Players, commanders and life changes as events | review |
+| 1.1 | Players, commanders and life changes as events | doing |
 | 1.2 | Commander damage and poison | todo |
 | 1.3 | Undo and event history | todo |
 | 1.4 | Elimination suggestions, conceding, end of game | todo |
@@ -65,7 +65,8 @@ Acceptance criteria:
 3. The game records which player goes first. An ID that is not in the game is refused.
 4. Names are cleaned with `normalizeName`. Empty player or commander names are refused.
    Two players cannot have the same name, ignoring capitals. Commander names may repeat,
-   in the same game or for the same player.
+   in the same game or for the same player. Two Unicode forms of the same text, such as
+   the two ways to write "é", count as the same name.
 5. IDs must not be empty. Player and commander IDs share one set and are unique within a
    game. Event IDs are unique among events. An ID made only of spaces counts as empty.
 6. A life change is an event with a unique ID, a time, a player ID and an amount.
@@ -92,8 +93,12 @@ choosing the first player at random, storage, screens and new packages.
 
 ## Small follow-ups
 
-Found in the reviews of 0.3 and 0.5. None blocks other work.
+Found in reviews. None blocks other work.
 - Lint: nothing stops `src/ui/` from using IndexedDB directly. Fix with 3.1.
+- `calculateLife` adds every event. In 1.2 it must look at the event type, with a test
+  that poison does not change life.
+- Setup screen: limit the length of names, and refuse names made only of invisible
+  characters. Do this in 2.2.
 - Zoom and sideways scrolling at 360 px were checked by hand. Add a test with 2.2.
 
 ## Task template
