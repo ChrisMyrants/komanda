@@ -7,7 +7,7 @@ Status: `todo`, `doing`, `review`, `done`.
 | ID | Task | Status |
 |---|---|---|
 | 0.1 | Project documents and agent files | done |
-| 0.2 | Permission rules | doing |
+| 0.2 | Permission rules | done |
 | 0.3 | App skeleton with lint, tests and build | todo |
 | 0.4 | Private GitHub repository | todo |
 | 0.5 | Automatic checks on GitHub | todo |
