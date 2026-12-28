@@ -11,6 +11,7 @@ import {
   lifeField,
   lookAtPage,
   nameField,
+  removeFilledPlayer,
   removePartner,
   secondCommanderField,
 } from "./setupPage";
@@ -108,8 +109,8 @@ test("names stop at 30 characters", async ({ page }) => {
 test.describe("number of players", () => {
   test("goes down to 2, and a game with 2 starts", async ({ page }) => {
     await fillPlayers(page, FOUR);
-    await button(page, "Remove player 4").tap();
-    await button(page, "Remove player 1").tap();
+    await removeFilledPlayer(page, 4);
+    await removeFilledPlayer(page, 1);
 
     await expectNames(page, ["Marco", "Sara"]);
     await expect(button(page, "Remove player 1")).toBeDisabled();
@@ -144,7 +145,7 @@ test.describe("number of players", () => {
     await addPartner(page, 4).tap();
     await secondCommanderField(page, 4).fill("Partner of Luca");
 
-    await button(page, "Remove player 3").tap();
+    await removeFilledPlayer(page, 3);
 
     await expectNames(page, ["Anna", "Marco", "Luca", "Giulia", "Paolo"]);
     await expect(secondCommanderField(page, 3)).toHaveValue("Partner of Luca");
@@ -152,6 +153,69 @@ test.describe("number of players", () => {
 
     await addPlayers(page, 1);
     await expectNames(page, ["Anna", "Marco", "Luca", "Giulia", "Paolo", ""]);
+  });
+});
+
+test.describe("removing a player", () => {
+  function question(page: Page, name: string) {
+    return page.getByRole("dialog", { name, exact: true });
+  }
+
+  test("asks nothing when nothing is typed for them", async ({ page }) => {
+    await nameField(page, 1).fill("Anna");
+    await nameField(page, 2).fill("   ");
+    await button(page, "Remove player 2").tap();
+
+    await expect(page.getByLabel(/^Name of player/)).toHaveCount(3);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(nameField(page, 1)).toHaveValue("Anna");
+    await expect(button(page, "+ Add player")).toBeFocused();
+  });
+
+  test("asks with the name when only a name is typed", async ({ page }) => {
+    await nameField(page, 2).fill("Marco");
+    await nameField(page, 3).fill("Sara");
+    await button(page, "Remove player 2").tap();
+    await expect(question(page, "Remove Marco?")).toBeVisible();
+    await expect(button(page, "No, keep")).toBeFocused();
+
+    await lookAtPage(page);
+    await button(page, "No, keep").tap();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByLabel(/^Name of player/)).toHaveCount(4);
+    await expect(nameField(page, 2)).toHaveValue("Marco");
+    await expect(button(page, "Remove player 2")).toBeFocused();
+
+    await lookAtPage(page);
+    await removeFilledPlayer(page, 2);
+    await expect(page.getByLabel(/^Name of player/)).toHaveCount(3);
+    await expect(nameField(page, 2)).toHaveValue("Sara");
+    await expect(button(page, "+ Add player")).toBeFocused();
+  });
+
+  test("asks with the number when only a commander is typed", async ({
+    page,
+  }) => {
+    await commanderField(page, 3).fill("Commander");
+    await button(page, "Remove player 3").tap();
+    await expect(question(page, "Remove player 3?")).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(commanderField(page, 3)).toHaveValue("Commander");
+    await expect(button(page, "Remove player 3")).toBeFocused();
+
+    await lookAtPage(page);
+    await removeFilledPlayer(page, 3);
+    await expect(page.getByLabel(/^Name of player/)).toHaveCount(3);
+    await expect(commanderField(page, 3)).toHaveValue("");
+  });
+
+  test("asks when only the second commander is typed", async ({ page }) => {
+    await addPartner(page, 4).tap();
+    await secondCommanderField(page, 4).fill("Partner");
+    await button(page, "Remove player 4").tap();
+    await expect(question(page, "Remove player 4?")).toBeVisible();
   });
 });
 
@@ -210,10 +274,10 @@ test.describe("first player", () => {
   test("is player 1 after the first player is removed", async ({ page }) => {
     await fillPlayers(page, FOUR);
     await button(page, "Player 3 goes first").tap();
-    await button(page, "Remove player 3").tap();
+    await removeFilledPlayer(page, 3);
     await expectGoesFirst(page, 1);
 
-    await button(page, "Remove player 1").tap();
+    await removeFilledPlayer(page, 1);
     await expectGoesFirst(page, 1);
     await button(page, "Start game").tap();
     await expectStarted(page, ["Marco40 lifeGoes first", "Luca40 life"]);
@@ -405,6 +469,9 @@ test.describe("a repeated tap on 'Start game'", () => {
     await lookAtPage(page);
     expect(await controlAt(page, x, y)).toMatch(/^Remove player/);
     await page.touchscreen.tap(x, y);
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await lookAtPage(page);
+    await button(page, "Yes, remove").tap();
     await expect(page.getByLabel(/^Name of player/)).toHaveCount(5);
   });
 

@@ -1,0 +1,50 @@
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+
+interface ModalDialogProps {
+  /** The ID of the heading, which a screen reader reads when it opens. */
+  titleId: string;
+  className: string;
+  /** Called after Escape, or the back button of an Android phone. */
+  onClose: () => void;
+  children: ReactNode;
+}
+
+/**
+ * Covers the page until it is answered or closed. It is open for as long as it
+ * is on the page, so the parent opens it by drawing it and closes it by not
+ * drawing it any more.
+ *
+ * The browser's own <dialog> does the hard parts: it takes the focus, keeps it
+ * inside, closes with Escape and gives the focus back.
+ */
+export function ModalDialog({
+  titleId,
+  className,
+  onClose,
+  children,
+}: ModalDialogProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  // A layout effect, because its cleanup runs while the dialog is still on the
+  // page. Only then can the browser give the focus back.
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => element?.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialog}
+      className={className}
+      aria-labelledby={titleId}
+      onClose={(event) => {
+        // In development React closes and reopens every new dialog once, and
+        // the news that it was closed arrives when it is open again.
+        if (!event.currentTarget.open) onClose();
+      }}
+    >
+      {children}
+    </dialog>
+  );
+}

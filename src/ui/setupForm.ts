@@ -1,6 +1,7 @@
 import { DEFAULT_STARTING_LIFE } from "../game/createGame";
 import { isValidStartingLife } from "../game/findSetupProblems";
 import type { Commander, Player } from "../game/game";
+import { normalizeName } from "../game/normalizeName";
 import { createId } from "./createId";
 
 /**
@@ -35,6 +36,13 @@ export function emptyCommander(): Commander {
 
 export function addPlayer(form: SetupForm): SetupForm {
   return { ...form, players: [...form.players, emptyPlayer()] };
+}
+
+/** Whether removing this player would lose something that can be seen. */
+export function hasTypedText({ name, commanders }: Player): boolean {
+  return [name, ...commanders.map((commander) => commander.name)].some(
+    (text) => normalizeName(text) !== "",
+  );
 }
 
 /** Player 1 goes first when the player who went first is removed. */

@@ -32,6 +32,16 @@ export function removePartner(page: Page, player: number) {
   return button(page, `Remove partner: second commander of player ${player}`);
 }
 
+/** Taps "x" for a player who has something typed, and says yes. */
+export async function removeFilledPlayer(page: Page, player: number) {
+  await button(page, `Remove player ${player}`).tap();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await lookAtPage(page);
+  await button(page, "Yes, remove").tap();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await lookAtPage(page);
+}
+
 /** Fills in the players in this order. Their commanders are named after them. */
 export async function fillPlayers(page: Page, names: string[]) {
   for (const [index, name] of names.entries()) {
