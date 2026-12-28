@@ -24,7 +24,7 @@ Status: `todo`, `doing`, `review`, `done`.
 | ID | Task | Status |
 |---|---|---|
 | 2.1 | Design of the setup and game screens | done |
-| 2.2 | Setup screen | review |
+| 2.2 | Setup screen | doing |
 | 2.3 | Game screen: life, undo, history | todo |
 | 2.4 | Commander damage, poison, elimination | todo |
 | 2.5 | End of game screen | todo |
@@ -89,6 +89,9 @@ Acceptance criteria:
 14. The build targets the browsers in decision 17 of `docs/architecture.md`.
 15. The behaviour of step 1 does not change, except for criterion 9, and none of its tests
     is removed or weakened. All six commands in `README.md` that check the project pass.
+16. A repeated tap on "Start game" does nothing else. For half a second after the page jumps
+    to a problem or changes to another page, taps are ignored, so that a control that moved
+    under the finger is not pressed by accident.
 
 Required tests. The review checks this list. Other gaps in the tests are noted, and block
 the task only if the app itself behaves wrongly.
@@ -112,6 +115,9 @@ Browser tests, on the phone screen:
 - j. "Back to setup" keeps everything.
 - k. No sideways scrolling with 6 players and two commanders each, and the page allows zoom.
 - l. Start game works when `crypto.randomUUID` is missing.
+- m. Two quick taps on the same spot of "Start game": with an empty field and "x" landing
+  under the finger, no player is removed and nothing typed is lost; with valid data, the
+  started page stays open. After the pause, taps work again.
 
 Out of scope: the real game screen, saving, suggesting names used before, history, end of
 game, an install icon and new packages.
@@ -136,6 +142,10 @@ Found in reviews. None blocks other work.
   where it is kept.
 - Player IDs are made per form, so the same person has a different ID in every setup.
   Decide in 3.1 how to recognise people across games.
+- Setup screen: a starting life of six digits is cut off in its field, although the value is
+  right. Fix it with the next change to that screen.
+- When the page changes or jumps, ignore taps for a moment (2.2). Keep this in mind in 2.3
+  to 2.5.
 - Suggesting names and commanders used before needs saved data. Add it to the setup screen
   with 3.1.
 
