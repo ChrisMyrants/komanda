@@ -24,7 +24,7 @@ Status: `todo`, `doing`, `review`, `done`.
 | ID | Task | Status |
 |---|---|---|
 | 2.1 | Design of the setup and game screens | done |
-| 2.2 | Setup screen | doing |
+| 2.2 | Setup screen | review |
 | 2.3 | Game screen: life, undo, history | todo |
 | 2.4 | Commander damage, poison, elimination | todo |
 | 2.5 | End of game screen | todo |
@@ -134,6 +134,8 @@ Found in reviews. None blocks other work.
   in the order of the taps. Ask the owner in 2.4 whether they should share a place.
 - The optional note at the end of a game is not part of the game logic yet. Decide in 2.5
   where it is kept.
+- Player IDs are made per form, so the same person has a different ID in every setup.
+  Decide in 3.1 how to recognise people across games.
 - Suggesting names and commanders used before needs saved data. Add it to the setup screen
   with 3.1.
 
