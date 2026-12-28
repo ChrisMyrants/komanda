@@ -8,7 +8,7 @@ Status: `todo`, `doing`, `review`, `done`.
 |---|---|---|
 | 0.1 | Project documents and agent files | done |
 | 0.2 | Permission rules | done |
-| 0.3 | App skeleton with lint, tests and build | todo |
+| 0.3 | App skeleton with lint, tests and build | done |
 | 0.4 | Private GitHub repository | todo |
 | 0.5 | Automatic checks on GitHub | todo |
 
@@ -50,6 +50,16 @@ Status: `todo`, `doing`, `review`, `done`.
 | 5.1 | Choose hosting; check the name and Wizards' fan content policy | todo |
 | 5.2 | Release started only by the owner | todo |
 | 5.3 | Full test, from idea to release, run from a phone | todo |
+
+## Small follow-ups
+
+Found in the review of 0.3. None blocks other work.
+- Lint: `src/game/` can still use React and browser types without an import
+  (`React.ReactNode`, `Window`), and `src/main.tsx` is not in the import rules.
+  Fix with 1.1.
+- Lint: `.jsx` files are not checked. The project uses only TypeScript. Fix with 1.1.
+- Lint: nothing stops `src/ui/` from using IndexedDB directly. Fix with 3.1.
+- Zoom and sideways scrolling at 360 px were checked by hand. Add a test with 2.2.
 
 ## Task template
 

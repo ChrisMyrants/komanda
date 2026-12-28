@@ -3,8 +3,33 @@
 A life counter and match tracker for Commander games. One phone on the table
 keeps score, and the game history builds itself.
 
-Status: planning. No app code yet.
+Status: app skeleton. It only shows the name for now.
 
 - [Requirements](docs/requirements.md): what version 1 does
 - [Architecture](docs/architecture.md): how it is built, and why
 - [Tasks](docs/tasks.md): the plan and its progress
+
+## First-time setup
+
+You need [Node.js](https://nodejs.org) 22.18 or later in version 22, any version 24,
+or 26 and later. Versions 23 and 25 are not supported by the test tools.
+
+```
+npm install
+npx playwright install chromium
+```
+
+The second command downloads the browser used by `npm run test:e2e`.
+
+## Commands
+
+| Command                | What it does                                                         |
+| ---------------------- | -------------------------------------------------------------------- |
+| `npm run dev`          | Starts the app for development and prints its address                |
+| `npm run build`        | Builds the app for release into `dist/`                              |
+| `npm run lint`         | Looks for mistakes and forbidden imports with ESLint                 |
+| `npm run format:check` | Checks the formatting with Prettier                                  |
+| `npm run format`       | Fixes the formatting with Prettier                                   |
+| `npm run typecheck`    | Checks the types with TypeScript                                     |
+| `npm test`             | Runs the logic tests once with Vitest                                |
+| `npm run test:e2e`     | Builds the app, starts it and runs the browser tests with Playwright |

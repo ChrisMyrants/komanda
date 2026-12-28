@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "types": ["vite/client"],
+
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+
+    // Vite builds the app; TypeScript only checks the types.
+    "noEmit": true,
+    // Vite compiles one file at a time, so each file must make sense alone.
+    "isolatedModules": true,
+    // Check our own code, not the type files inside node_modules.
+    "skipLibCheck": true
+  },
+  "include": ["src", "e2e", "*.config.ts"]
+}

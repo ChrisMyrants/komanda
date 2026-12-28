@@ -21,6 +21,11 @@ Storage                  on the device (IndexedDB), export and import
 React, TypeScript (strict), Vite, Vitest for logic tests, Playwright for browser
 tests, ESLint and Prettier. Anything else needs the owner's approval.
 
+Small helper packages that these tools need are included, such as the React plugin
+for Vite, the TypeScript add-ons for ESLint and type definitions.
+**Why:** the listed tools do not work together without them. The owner approved this
+with task 0.3. A package that adds a new capability to the app still needs approval.
+
 ## Decisions
 
 ### 1. A game is a list of events
