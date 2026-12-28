@@ -91,8 +91,12 @@ async function showsMoreBelow(page: Page) {
 /** Of 255. Rounding alone makes a difference of 1 or 2, which nobody sees. */
 const VISIBLE = 20;
 
+/** The part that scrolls. Browsers draw the buttons below it a little differently. */
 async function lookOf(page: Page): Promise<string> {
-  return (await page.screenshot()).toString("base64");
+  const bottom = await dialog(page).locator(".panel-bottom").boundingBox();
+  if (!bottom) throw new Error("The bottom of the panel is missing");
+  const clip = { x: 0, y: 0, width: bottom.width, height: bottom.y };
+  return (await page.screenshot({ clip })).toString("base64");
 }
 
 /** The largest difference in red, green or blue between two screenshots. */
