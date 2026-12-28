@@ -14,11 +14,15 @@ function create(changes: Partial<NewGame> = {}) {
   return createGame(sampleNewGame(changes));
 }
 
-/** A game where player 1 is changed and player 2 is valid. */
+/** A game with three players, where only the one with this number is changed. */
+function createWithPlayer(number: number, changes: Partial<Player>) {
+  const players = samplePlayers(3);
+  players[number - 1] = { ...samplePlayer(number), ...changes };
+  return create({ players });
+}
+
 function createWithPlayer1(changes: Partial<Player>) {
-  return create({
-    players: [{ ...samplePlayer(1), ...changes }, samplePlayer(2)],
-  });
+  return createWithPlayer(1, changes);
 }
 
 function refused(reason: RefusalReason) {
@@ -103,9 +107,14 @@ describe("starting life", () => {
     expect(expectGame(create({ startingLife: 1 })).startingLife).toBe(1);
   });
 
-  test.each([0, -1, 20.5, NaN, Infinity])("refuses %d", (startingLife) => {
-    expect(create({ startingLife })).toEqual(refused("invalid-starting-life"));
-  });
+  test.each([0, -1, 20.5, NaN, Infinity, 2 ** 53])(
+    "refuses %d",
+    (startingLife) => {
+      expect(create({ startingLife })).toEqual(
+        refused("invalid-starting-life"),
+      );
+    },
+  );
 });
 
 describe("first player", () => {
@@ -185,9 +194,110 @@ describe("IDs", () => {
     ["the other commander of the same player", ["c", "c"]],
     ["the commander of another player", ["p2-c1"]],
     ["a player", ["p2"]],
+    ["their own player", ["p1"]],
   ])("refuses a commander with the ID of %s", (_, ids) => {
     const commanders = ids.map((id) => ({ id, name: "Commander" }));
     expect(createWithPlayer1({ commanders })).toEqual(refused("duplicate-id"));
+  });
+});
+
+// The rules hold for everyone, so bad data must be found in any position.
+describe.each([1, 2, 3])("player %i of 3", (number) => {
+  const good = { id: "good", name: "Good" };
+
+  test.each([0, 3])("cannot have %i commanders", (count) => {
+    expect(createWithPlayer(number, { commanders: commanders(count) })).toEqual(
+      refused("wrong-commander-count"),
+    );
+  });
+
+  test("cannot have an empty ID", () => {
+    expect(createWithPlayer(number, { id: "" })).toEqual(refused("empty-id"));
+  });
+
+  test("cannot have an empty name", () => {
+    expect(createWithPlayer(number, { name: " " })).toEqual(
+      refused("empty-player-name"),
+    );
+  });
+
+  test("cannot have a commander with an empty ID, first or second", () => {
+    const bad = { id: "", name: "Bad" };
+    for (const commanders of [
+      [bad, good],
+      [good, bad],
+    ]) {
+      expect(createWithPlayer(number, { commanders })).toEqual(
+        refused("empty-id"),
+      );
+    }
+  });
+
+  test("cannot have a commander with an empty name, first or second", () => {
+    const bad = { id: "bad", name: " " };
+    for (const commanders of [
+      [bad, good],
+      [good, bad],
+    ]) {
+      expect(createWithPlayer(number, { commanders })).toEqual(
+        refused("empty-commander-name"),
+      );
+    }
+  });
+
+  test("gets clean names, also for both commanders", () => {
+    const game = expectGame(
+      createWithPlayer(number, {
+        name: " Anna  Maria ",
+        commanders: [
+          { id: "c1", name: " The  First " },
+          { id: "c2", name: " The  Second " },
+        ],
+      }),
+    );
+    const player = game.players[number - 1];
+    expect(player.name).toBe("Anna Maria");
+    expect(player.commanders.map(({ name }) => name)).toEqual([
+      "The First",
+      "The Second",
+    ]);
+  });
+
+  test("can go first", () => {
+    const firstPlayerId = `p${number}`;
+    const game = expectGame(
+      create({ players: samplePlayers(3), firstPlayerId }),
+    );
+    expect(game.firstPlayerId).toBe(firstPlayerId);
+  });
+});
+
+// Players 1 and 3 are not neighbours, and 2 and 3 do not include the first.
+describe.each([
+  [1, 2],
+  [1, 3],
+  [2, 3],
+])("players %i and %i", (number, other) => {
+  test("cannot have the same name", () => {
+    expect(createWithPlayer(number, { name: `Player ${other}` })).toEqual(
+      refused("duplicate-player-name"),
+    );
+  });
+
+  test("cannot have the same ID", () => {
+    expect(createWithPlayer(number, { id: `p${other}` })).toEqual(
+      refused("duplicate-id"),
+    );
+  });
+
+  test("cannot have commanders with the same ID", () => {
+    const commanders = [
+      { id: "good", name: "Good" },
+      { id: `p${other}-c1`, name: "Same ID" },
+    ];
+    expect(createWithPlayer(number, { commanders })).toEqual(
+      refused("duplicate-id"),
+    );
   });
 });
 
