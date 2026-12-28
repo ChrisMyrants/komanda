@@ -563,7 +563,8 @@ dialog::backdrop {
   content: "";
   position: absolute;
   right: 0;
-  bottom: 100%;
+  /* One pixel lower, so that rounding leaves no line between the two. */
+  bottom: calc(100% - 1px);
   left: 0;
   height: var(--fade);
   background: linear-gradient(#18181800, #181818e0 60%, #181818);
