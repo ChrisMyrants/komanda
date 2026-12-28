@@ -18,11 +18,15 @@ export function samplePlayers(count: number): Player[] {
   return Array.from({ length: count }, (_, index) => samplePlayer(index + 1));
 }
 
+/**
+ * A game with six players, the most there can be, so that a test can also look
+ * at the players in the middle and at the end.
+ */
 export function sampleNewGame(changes: Partial<NewGame> = {}): NewGame {
   return {
     id: "game-1",
     startedAt: 1_800_000_000_000,
-    players: samplePlayers(2),
+    players: samplePlayers(6),
     firstPlayerId: "p1",
     ...changes,
   };

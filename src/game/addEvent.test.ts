@@ -113,6 +113,10 @@ describe("event time", () => {
 });
 
 describe("life change", () => {
+  test.each(["p1", "p4", "p6"])("accepts player '%s' of six", (playerId) => {
+    expect(expectGame(add({ playerId })).events[0].playerId).toBe(playerId);
+  });
+
   // The ID of a commander is in the game, but it is not a player.
   test.each(["nobody", "", "p1-c1"])("refuses player '%s'", (playerId) => {
     expect(add({ playerId })).toEqual(refused("unknown-player"));
