@@ -146,6 +146,17 @@ describe("names", () => {
     },
   );
 
+  test.each([
+    { form: "the other Unicode form", name: "Jose\u0301" },
+    { form: "the other Unicode form in capitals", name: "JOSE\u0301" },
+  ])("refuses $form of another player's name", ({ name }) => {
+    const players = [
+      { ...samplePlayer(1), name: "Jos\u00e9" },
+      { ...samplePlayer(2), name },
+    ];
+    expect(create({ players })).toEqual(refused("duplicate-player-name"));
+  });
+
   test("of commanders may repeat, for one player and between players", () => {
     const sameName = [
       { id: "c1", name: "Commander 2" },
