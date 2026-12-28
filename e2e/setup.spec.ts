@@ -408,6 +408,26 @@ test.describe("a repeated tap on 'Start game'", () => {
     await expect(page.getByLabel(/^Name of player/)).toHaveCount(5);
   });
 
+  test("keeps the focus when it lands on a disabled button", async ({
+    page,
+  }) => {
+    await nameField(page, 6).fill("");
+    await commanderField(page, 6).fill("");
+    const { y } = await scrollToStart(page);
+    const x = 95;
+    expect(await controlAt(page, x, y)).toBe("Start game");
+
+    await page.touchscreen.tap(x, y);
+    await expect
+      .poll(() => controlAt(page, x, y), { intervals: [10] })
+      .toBe("+ Add player");
+    await expect(button(page, "+ Add player")).toBeDisabled();
+    await page.touchscreen.tap(x, y);
+
+    await lookAtPage(page);
+    await expect(nameField(page, 6)).toBeFocused();
+  });
+
   test("does not go back to setup from the started game", async ({ page }) => {
     const { x, y } = await scrollToStart(page);
     expect(await controlAt(page, x, y)).toBe("Start game");
