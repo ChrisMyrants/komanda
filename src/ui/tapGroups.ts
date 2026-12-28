@@ -1,60 +1,58 @@
-import type { Time } from "../game/game";
+import type { GameEvent, Time } from "../game/game";
 
-/** How long a group waits for another tap on the same player. */
+/** How long a group waits for another tap on the same thing. */
 export const TAP_WAIT_MS = 1500;
 
-/** One tap on a life button. */
-export interface LifeTap {
-  /** Becomes the ID of the event, if this tap starts a new group. */
-  readonly id: string;
-  readonly playerId: string;
-  /** 1 or -1. */
-  readonly amount: number;
-  readonly time: Time;
-}
-
-/** Quick taps on one player, which will become one event together. */
-export interface TapGroup {
-  readonly id: string;
-  readonly playerId: string;
-  /** The sum of the taps. Never 0: a group that comes back to 0 is dropped. */
-  readonly amount: number;
-  readonly lastTapAt: Time;
-}
+/**
+ * The events that are made with quick taps: changes of life, commander damage
+ * and poison. One tap already has the shape of an event, with an amount of 1 or
+ * -1, and so has a group of taps: its amount is the sum, which is never 0, and
+ * its time is that of the last tap. When a group is finished, it is the event.
+ */
+export type TapEvent = Extract<GameEvent, { amount: number }>;
 
 /**
- * Adds a tap to the group of its player, or starts a new one. The groups are
+ * Adds a tap to the group it belongs to, or starts a new one. The groups are
  * always in the order of their last tap, so the one just tapped goes to the end.
  */
 export function addTap(
-  groups: readonly TapGroup[],
-  tap: LifeTap,
-): readonly TapGroup[] {
-  const others = groups.filter(({ playerId }) => playerId !== tap.playerId);
-  const group = groups.find(({ playerId }) => playerId === tap.playerId);
+  groups: readonly TapEvent[],
+  tap: TapEvent,
+): readonly TapEvent[] {
+  const group = groups.find((group) => belongTogether(group, tap));
+  const others = groups.filter((other) => other !== group);
   const amount = (group?.amount ?? 0) + tap.amount;
   if (amount === 0) return others;
 
-  return [
-    ...others,
-    {
-      id: group?.id ?? tap.id,
-      playerId: tap.playerId,
-      amount,
-      lastTapAt: tap.time,
-    },
-  ];
+  // The group keeps the ID of its first tap.
+  return [...others, { ...tap, id: group?.id ?? tap.id, amount }];
+}
+
+/** One group for the life of a player, one for poison, one per commander. */
+function belongTogether(a: TapEvent, b: TapEvent): boolean {
+  return (
+    a.type === b.type &&
+    a.playerId === b.playerId &&
+    commanderOf(a) === commanderOf(b)
+  );
+}
+
+function commanderOf(tap: TapEvent): string | undefined {
+  return tap.type === "commander-damage" ? tap.commanderId : undefined;
 }
 
 /** The moment when the group is finished, unless another tap comes first. */
-export function finishTime({ lastTapAt }: TapGroup): Time {
-  return lastTapAt + TAP_WAIT_MS;
+export function finishTime({ time }: TapEvent): Time {
+  return time + TAP_WAIT_MS;
 }
 
-/** The sum that is waiting for this player, or 0. */
+/** The change of life that is waiting for this player, or 0. */
 export function waitingAmount(
-  groups: readonly TapGroup[],
+  groups: readonly TapEvent[],
   playerId: string,
 ): number {
-  return groups.find((group) => group.playerId === playerId)?.amount ?? 0;
+  const group = groups.find(
+    (group) => group.type === "life-change" && group.playerId === playerId,
+  );
+  return group?.amount ?? 0;
 }

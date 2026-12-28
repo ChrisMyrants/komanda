@@ -1,14 +1,18 @@
 import { useEffect, useState } from "react";
+import type { EliminationSuggestion } from "../game/calculateEliminationSuggestions";
 import type { Game } from "../game/game";
 import { createId } from "./createId";
 import {
   addAllTaps,
   addFinishedTaps,
+  goOut,
+  keepPlaying,
   startGameState,
-  tapLife,
+  tap,
   undo,
+  type OutEvent,
 } from "./gameState";
-import { finishTime, TAP_WAIT_MS } from "./tapGroups";
+import { finishTime, TAP_WAIT_MS, type TapEvent } from "./tapGroups";
 
 /**
  * Keeps the state of a running game. The rules for changing it are in
@@ -34,14 +38,41 @@ export function useGameState(startedGame: Game) {
     return () => clearTimeout(timer);
   }, [waitingTaps]);
 
+  function addTap(newTap: TapEvent) {
+    setState((state) => tap(state, newTap));
+  }
+
+  // The events below are made here, not inside setState: React may run that
+  // function twice.
   return {
     state,
     changeLife(playerId: string, amount: number) {
-      // Made here, not inside setState: React may run that function twice.
-      const tap = { id: createId(), playerId, amount, time: Date.now() };
-      setState((state) => tapLife(state, tap));
+      addTap({ type: "life-change", ...newIdAndTime(), playerId, amount });
+    },
+    addDamage(playerId: string, commanderId: string) {
+      addTap({
+        type: "commander-damage",
+        ...newIdAndTime(),
+        playerId,
+        commanderId,
+        amount: 1,
+      });
+    },
+    changePoison(playerId: string, amount: number) {
+      addTap({ type: "poison-change", ...newIdAndTime(), playerId, amount });
+    },
+    goOut(playerId: string, type: OutEvent["type"]) {
+      const event = { type, ...newIdAndTime(), playerId };
+      setState((state) => goOut(state, event));
+    },
+    keepPlaying(suggestion: EliminationSuggestion) {
+      setState((state) => keepPlaying(state, suggestion));
     },
     addAllTaps: () => setState(addAllTaps),
     undo: () => setState(undo),
   };
+}
+
+function newIdAndTime() {
+  return { id: createId(), time: Date.now() };
 }

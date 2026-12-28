@@ -1,26 +1,38 @@
 import { expect, test } from "vitest";
 import { calculateLife } from "../game/calculateLife";
 import { createGame } from "../game/createGame";
-import { expectGame, sampleNewGame } from "../game/testGame";
+import {
+  expectGame,
+  sampleCommanderDamage,
+  sampleConcession,
+  sampleElimination,
+  sampleLifeChange,
+  sampleNewGame,
+  samplePlayers,
+  samplePoisonChange,
+} from "../game/testGame";
 import {
   addAllTaps,
   addFinishedTaps,
   canUndo,
+  goOut,
+  keepPlaying,
   startGameState,
-  tapLife,
+  tap,
   undo,
   type GameState,
 } from "./gameState";
-import { waitingAmount } from "./tapGroups";
+import { waitingAmount, type TapEvent } from "./tapGroups";
 
 const START = 1_800_000_000_000;
 const newState = startGameState(expectGame(createGame(sampleNewGame())));
 
-/** Taps written as [player, amount, milliseconds after the start]. */
+/** Taps on life written as [player, amount, milliseconds after the start]. */
 function tapAll(state: GameState, ...taps: [string, number, number][]) {
   return taps.reduce(
     (state, [playerId, amount, ms]) =>
-      tapLife(state, {
+      tap(state, {
+        type: "life-change",
         id: `tap-${playerId}-${ms}`,
         playerId,
         amount,
@@ -121,4 +133,116 @@ test("undo goes back to the start, and then changes nothing", () => {
   expect(undone.game).toEqual(newState.game);
   expect(canUndo(undone)).toBe(false);
   expect(undo(undone)).toBe(undone);
+});
+
+/** Any kind of taps, 100 ms after each other, on "p1" unless they say otherwise. */
+function tapInTurn(state: GameState, ...taps: TapEvent[]) {
+  return taps.reduce(
+    (state, one, index) =>
+      tap(state, { ...one, id: `turn-${index}`, time: START + index * 100 }),
+    state,
+  );
+}
+
+const damageFrom = (commanderId: string) =>
+  sampleCommanderDamage({ commanderId, amount: 1 });
+const poison = (amount: number) => samplePoisonChange({ amount });
+const life = (amount: number) => sampleLifeChange({ amount });
+
+test("life, damage of each commander and poison have their own groups", () => {
+  const tapped = tapInTurn(
+    newState,
+    damageFrom("p2-c1"),
+    life(-1),
+    poison(1),
+    damageFrom("p3-c1"),
+    poison(1),
+    damageFrom("p2-c1"),
+  );
+  expect(tapped.game.events).toEqual([]);
+
+  // In the order of their last taps, with the ID of the first.
+  expect(addAllTaps(tapped).game.events).toEqual([
+    { ...life(-1), id: "turn-1", time: START + 100 },
+    { ...damageFrom("p3-c1"), id: "turn-3", time: START + 300 },
+    { ...poison(2), id: "turn-2", time: START + 400 },
+    { ...damageFrom("p2-c1"), amount: 2, id: "turn-0", time: START + 500 },
+  ]);
+});
+
+test("a poison sum of 0 adds nothing", () => {
+  const tapped = tapInTurn(newState, poison(1), poison(-1));
+
+  expect(addAllTaps(tapped).game.events).toEqual([]);
+});
+
+test("taps that would bring poison below 0 are ignored", () => {
+  const twoPoison = addAllTaps(tapInTurn(newState, poison(1), poison(1)));
+  const minus = (id: string) =>
+    ({ ...poison(-1), id, time: START + 5000 }) as const;
+  const tapped = ["a", "b", "c"].reduce(
+    (state, id) => tap(state, minus(id)),
+    twoPoison,
+  );
+
+  expect(addAllTaps(tapped).game.events.slice(1)).toEqual([
+    { ...minus("a"), amount: -2 },
+  ]);
+});
+
+const outEvent = sampleElimination({ id: "out", time: START + 5000 });
+
+test("going out adds the waiting taps first, and later ones are ignored", () => {
+  const tapped = tapInTurn(
+    newState,
+    damageFrom("p2-c1"),
+    sampleLifeChange({ playerId: "p2", amount: 1 }),
+    poison(1),
+  );
+  const out = goOut(tapped, outEvent);
+  expect(out.game.events.map(({ type }) => type)).toEqual([
+    "commander-damage",
+    "life-change",
+    "poison-change",
+    "elimination",
+  ]);
+  expect(out.waitingTaps).toEqual([]);
+  expect(out.outEvent).toEqual(outEvent);
+
+  // Someone else taps on that player at the same moment.
+  const late = { time: START + 5001, id: "late" };
+  for (const change of [life(-1), damageFrom("p3-c1"), poison(1)]) {
+    expect(tap(out, { ...change, ...late })).toBe(out);
+  }
+
+  const undone = undo(out);
+  expect(undone.game.events).toEqual(out.game.events.slice(0, -1));
+  expect(undone.undoneEvent).toEqual(outEvent);
+  expect(undone.outEvent).toBeUndefined();
+});
+
+test("a second tap on 'Out', or one for the last player, changes nothing", () => {
+  const twoPlayers = startGameState(
+    expectGame(createGame(sampleNewGame({ players: samplePlayers(2) }))),
+  );
+  const out = goOut(twoPlayers, outEvent);
+
+  for (const playerId of ["p1", "p2"]) {
+    const again = goOut(out, sampleConcession({ id: "again", playerId }));
+    expect(again.game).toBe(out.game);
+  }
+});
+
+test("a reason that goes away and comes back in one go is forgotten", () => {
+  const atZero = addAllTaps(tapAll(newState, ["p1", -40, 0]));
+  const kept = keepPlaying(atZero, {
+    playerId: "p1",
+    reasons: [{ type: "life" }],
+  });
+  expect(kept.putAside).toHaveLength(1);
+
+  // Up to 1 life, and down again because of a commander.
+  const tapped = tapInTurn(kept, life(1), damageFrom("p2-c1"));
+  expect(tapped.putAside).toHaveLength(1);
+  expect(addAllTaps(tapped).putAside).toEqual([]);
 });
