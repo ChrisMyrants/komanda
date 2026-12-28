@@ -12,6 +12,16 @@ interface TapButtonProps extends Omit<ComponentProps<"button">, "onClick"> {
 }
 
 /**
+ * When a tap replaces the page, its "touchend" goes to a button that is no longer
+ * there, so ignoreTaps.ts cannot see it. The browser would then click on whatever
+ * is in that place now, and take the focus away from the new page.
+ */
+function keepFocusOfNewPage(event: TouchEvent) {
+  const button = event.currentTarget as HTMLButtonElement;
+  if (!button.isConnected && event.cancelable) event.preventDefault();
+}
+
+/**
  * A button that also works while another finger is on the screen. When two
  * fingers overlap, the browser sends no "click" for either of them, but it does
  * send "pointerup" for each. So fingers and pens act on "pointerup", and the
@@ -39,6 +49,7 @@ export function TapButton({ onTap, ...props }: TapButtonProps) {
     // The browser would move the focus only later, with the "click". A dialog
     // opened by this tap must already know where to give the focus back.
     button.focus({ preventScroll: true });
+    button.addEventListener("touchend", keepFocusOfNewPage, { passive: false });
     onTap();
   }
 
