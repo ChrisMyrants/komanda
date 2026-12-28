@@ -80,6 +80,20 @@ describe("event ID", () => {
   });
 });
 
+describe("event ID in a game with three events", () => {
+  const ids = ["event-1", "event-2", "event-3"];
+  const game = ids.reduce(
+    (game, id) => expectGame(addEvent(game, sampleLifeChange({ id }))),
+    newGame,
+  );
+
+  test.each(ids)("refuses '%s' again", (id) => {
+    expect(addEvent(game, sampleLifeChange({ id }))).toEqual(
+      refused("duplicate-id"),
+    );
+  });
+});
+
 describe("event time", () => {
   test.each([0, -1, 1.5, NaN, Infinity, 8_640_000_000_000_001])(
     "refuses %d",
@@ -108,7 +122,7 @@ describe("life change", () => {
     expect(expectGame(add({ amount })).events[0].amount).toBe(amount);
   });
 
-  test.each([0, -0, 0.5, -1.5, NaN, Infinity, -Infinity])(
+  test.each([0, -0, 0.5, -1.5, NaN, Infinity, -Infinity, 2 ** 53])(
     "refuses the amount %d",
     (amount) => {
       expect(add({ amount })).toEqual(refused("invalid-amount"));
