@@ -18,7 +18,7 @@ Status: `todo`, `doing`, `review`, `done`.
 | 1.1 | Players, commanders and life changes as events | done |
 | 1.2 | Commander damage and poison | done |
 | 1.3 | Undo and event history | done |
-| 1.4 | Elimination suggestions, conceding, end of game | doing |
+| 1.4 | Elimination suggestions, conceding, end of game | review |
 
 ## Step 2: Playable game
 | ID | Task | Status |
