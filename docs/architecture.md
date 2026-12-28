@@ -75,6 +75,21 @@ They can be removed, but a change that would go below 0 is refused. Poison never
 changes life.
 **Why:** a player cannot have fewer than zero counters, so it must be a typing mistake.
 
+### 12. The app suggests, a person decides
+Eliminations and the winner are only suggested. Someone adds the event, and an
+elimination is possible without a suggestion.
+**Why:** many cards change who loses and when.
+
+### 13. A player who is out no longer changes
+Later events for that player are refused, and a mistake is fixed with undo. Their
+commanders can still deal damage, because an opponent may control them.
+**Why:** it prevents taps on the wrong player and keeps the final totals.
+
+### 14. Someone is always left in the game
+The last player cannot be eliminated or concede. If the last players lose at the same
+time, the game ends as a draw while they are still in it.
+**Why:** otherwise the order of the taps would decide who comes first.
+
 ## Known risk
 
 Data lives on one device, and the browser can delete it. Export exists from

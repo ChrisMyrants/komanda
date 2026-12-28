@@ -52,12 +52,48 @@ export interface PoisonChangeEvent extends EventBase {
   readonly amount: number;
 }
 
+/** Someone confirmed that the player lost. */
+export interface EliminationEvent extends EventBase {
+  readonly type: "elimination";
+  readonly playerId: string;
+}
+
+/** The player gave up. */
+export interface ConcessionEvent extends EventBase {
+  readonly type: "concession";
+  readonly playerId: string;
+}
+
+interface GameEndEventBase extends EventBase {
+  readonly type: "game-end";
+}
+
+export interface WinEvent extends GameEndEventBase {
+  readonly result: "win";
+  readonly winnerId: string;
+}
+
+/** Has no field for a winner, so a draw can never have one. */
+export interface DrawEvent extends GameEndEventBase {
+  readonly result: "draw";
+}
+
+/** The end of the game. `result` tells a win from a draw. */
+export type GameEndEvent = WinEvent | DrawEvent;
+
+/** The events that happen to one player. */
+export type PlayerEvent =
+  | LifeChangeEvent
+  | CommanderDamageEvent
+  | PoisonChangeEvent
+  | EliminationEvent
+  | ConcessionEvent;
+
 /**
  * Everything that can happen in a game. `type` tells the events apart: after
  * checking it, TypeScript knows which fields the event has.
  */
-export type GameEvent =
-  LifeChangeEvent | CommanderDamageEvent | PoisonChangeEvent;
+export type GameEvent = PlayerEvent | GameEndEvent;
 
 /**
  * Totals, such as the current life, are not here. The `calculate...` functions

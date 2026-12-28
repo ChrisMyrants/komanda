@@ -4,11 +4,15 @@ import type { Totals } from "./calculateTotals";
 import type { NewGame } from "./createGame";
 import type {
   CommanderDamageEvent,
+  ConcessionEvent,
+  DrawEvent,
+  EliminationEvent,
   Game,
   GameEvent,
   LifeChangeEvent,
   Player,
   PoisonChangeEvent,
+  WinEvent,
 } from "./game";
 import type { GameResult } from "./gameResult";
 
@@ -92,6 +96,61 @@ export function samplePoisonChange(
     ...changes,
   };
 }
+
+export function sampleElimination(
+  changes: Partial<EliminationEvent> = {},
+): EliminationEvent {
+  return {
+    type: "elimination",
+    id: "event-1",
+    time: 1_800_000_060_000,
+    playerId: "p1",
+    ...changes,
+  };
+}
+
+export function sampleConcession(
+  changes: Partial<ConcessionEvent> = {},
+): ConcessionEvent {
+  return {
+    type: "concession",
+    id: "event-1",
+    time: 1_800_000_060_000,
+    playerId: "p1",
+    ...changes,
+  };
+}
+
+export function sampleWin(changes: Partial<WinEvent> = {}): WinEvent {
+  return {
+    type: "game-end",
+    id: "event-1",
+    time: 1_800_000_060_000,
+    result: "win",
+    winnerId: "p1",
+    ...changes,
+  };
+}
+
+export function sampleDraw(changes: Partial<DrawEvent> = {}): DrawEvent {
+  return {
+    type: "game-end",
+    id: "event-1",
+    time: 1_800_000_060_000,
+    result: "draw",
+    ...changes,
+  };
+}
+
+/** One valid event of each of the six types, all with the ID "next". */
+export const oneEventOfEachType: readonly GameEvent[] = [
+  sampleLifeChange({ id: "next" }),
+  sampleCommanderDamage({ id: "next" }),
+  samplePoisonChange({ id: "next" }),
+  sampleElimination({ id: "next" }),
+  sampleConcession({ id: "next" }),
+  sampleWin({ id: "next" }),
+];
 
 /** Adds the events in order, and gives each one its own ID. */
 export function addAll(game: Game, ...events: GameEvent[]): Game {

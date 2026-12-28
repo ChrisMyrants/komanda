@@ -15,6 +15,9 @@ export type RefusalReason =
   | "unknown-commander"
   | "invalid-amount"
   | "poison-below-zero"
+  | "player-out"
+  | "last-player"
+  | "game-ended"
   | "nothing-to-undo";
 
 /**

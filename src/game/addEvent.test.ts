@@ -7,9 +7,13 @@ import {
   addAll,
   expectGame,
   sampleCommanderDamage,
+  sampleConcession,
+  sampleDraw,
+  sampleElimination,
   sampleLifeChange,
   sampleNewGame,
   samplePoisonChange,
+  sampleWin,
 } from "./testGame";
 
 const newGame = expectGame(createGame(sampleNewGame()));
@@ -66,7 +70,7 @@ test("changing the original event later does not change the game", () => {
 
   event.amount = -10;
 
-  expect(game.events[0].amount).toBe(-3);
+  expect(game.events[0]).toHaveProperty("amount", -3);
 });
 
 test("a game stays the same after being turned into JSON and back", () => {
@@ -121,7 +125,10 @@ describe("event time", () => {
 
 describe("life change", () => {
   test.each(["p1", "p4", "p6"])("accepts player '%s' of six", (playerId) => {
-    expect(expectGame(add({ playerId })).events[0].playerId).toBe(playerId);
+    expect(expectGame(add({ playerId })).events[0]).toHaveProperty(
+      "playerId",
+      playerId,
+    );
   });
 
   // The ID of a commander is in the game, but it is not a player.
@@ -130,7 +137,10 @@ describe("life change", () => {
   });
 
   test.each([1, -1])("accepts the amount %i", (amount) => {
-    expect(expectGame(add({ amount })).events[0].amount).toBe(amount);
+    expect(expectGame(add({ amount })).events[0]).toHaveProperty(
+      "amount",
+      amount,
+    );
   });
 
   test.each([0, -0, 0.5, -1.5, NaN, Infinity, -Infinity, 2 ** 53])(
@@ -252,6 +262,39 @@ test.each([
     );
   },
 );
+
+// A game end is always the last event, so its ID can only repeat the ID of an
+// event of another type.
+describe.each([
+  { name: "elimination", event: sampleElimination({ id: "next" }) },
+  { name: "concession", event: sampleConcession({ id: "next" }) },
+  { name: "win", event: sampleWin({ id: "next" }) },
+  { name: "draw", event: sampleDraw({ id: "next" }) },
+])("ID and time of the event for $name", ({ event }) => {
+  test.each(["", "  "])("refuses the ID '%s'", (id) => {
+    expect(addEvent(newGame, { ...event, id })).toEqual(refused("empty-id"));
+  });
+
+  test.each([
+    sampleLifeChange({ id: "next" }),
+    sampleElimination({ id: "next", playerId: "p6" }),
+    sampleConcession({ id: "next", playerId: "p6" }),
+  ])("refuses the ID of an earlier $type event", (earlier) => {
+    const game = expectGame(addEvent(newGame, earlier));
+    expect(addEvent(game, event)).toEqual(refused("duplicate-id"));
+  });
+
+  test.each([0, 1.5, NaN])("refuses the time %d", (time) => {
+    expect(addEvent(newGame, { ...event, time })).toEqual(
+      refused("invalid-time"),
+    );
+  });
+
+  test("may have a time before the start of the game", () => {
+    const time = newGame.startedAt - 1000;
+    expect(addEvent(newGame, { ...event, time }).ok).toBe(true);
+  });
+});
 
 /** A separate copy to compare with, in case the original is changed. */
 function copyOf<T>(value: T): T {

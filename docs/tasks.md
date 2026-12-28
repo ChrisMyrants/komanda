@@ -18,7 +18,7 @@ Status: `todo`, `doing`, `review`, `done`.
 | 1.1 | Players, commanders and life changes as events | done |
 | 1.2 | Commander damage and poison | done |
 | 1.3 | Undo and event history | done |
-| 1.4 | Elimination suggestions, conceding, end of game | todo |
+| 1.4 | Elimination suggestions, conceding, end of game | done |
 
 ## Step 2: Playable game
 | ID | Task | Status |
@@ -58,13 +58,19 @@ Found in reviews. None blocks other work.
 - 1.1 was accepted by the owner with a known gap in the tests: the two forms of "é", IDs
   made only of spaces and repeated commander names are not tested on every player
   position. The app handles them correctly. No action planned.
-- The poison and commander damage totals do not warn when a new event type is forgotten.
-  Keep it in mind in 1.4.
 - History: calculating 500 events takes about 50 to 120 ms on the owner's Mac, and
   commander damage is the slowest. In 2.3, do not recalculate it on every render, and
   measure it on a phone.
-- Import: check the type of every event, because an unknown type makes the totals fail.
-  Do this in 3.3.
+- Import: check the type of every event, because an unknown type makes the totals fail,
+  and refuse a draw that has a winner. Do this in 3.3.
+- Elimination suggestions stay as long as their reason does. The game screen needs a way
+  to put one aside when a card keeps the player in the game. Do this in 2.4.
+- Two players who go out at the same moment, with others still in, get different places
+  in the order of the taps. Ask the owner in 2.4 whether they should share a place.
+- The optional note at the end of a game is not part of the game logic yet. Decide in 2.5
+  where it is kept.
+- Decide the oldest browsers to support in 2.1. The standings use `toReversed()`, which
+  needs roughly Safari 16 or Chrome 110.
 - Setup screen: limit the length of names, and refuse names made only of invisible
   characters. Do this in 2.2.
 - Zoom and sideways scrolling at 360 px were checked by hand. Add a test with 2.2.
