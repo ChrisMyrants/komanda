@@ -35,13 +35,15 @@ ul {
   margin: 0;
 }
 
-h1 {
-  font-size: 16px;
-  color: #ccc;
-}
-
+h1,
 h2 {
   font-size: 22px;
+}
+
+/* The main heading, but "New game" is what people need to read. */
+.app-name {
+  font-size: 16px;
+  color: #ccc;
 }
 
 h3 {
@@ -71,6 +73,12 @@ button {
   background: #ffffff24;
   /* No zoom on a double tap, so quick taps work. Pinch zoom still does. */
   touch-action: manipulation;
+}
+
+/* A button that shows only a sign, such as "+". */
+.sign {
+  font-size: 24px;
+  line-height: 1;
 }
 
 button:disabled {

@@ -23,6 +23,7 @@ export function StartingLifeField({
         <label htmlFor={inputId}>Starting life</label>
         <button
           type="button"
+          className="sign"
           aria-label="Lower starting life"
           disabled={lower === undefined}
           onClick={() => lower !== undefined && onChange(lower)}
@@ -44,6 +45,7 @@ export function StartingLifeField({
         />
         <button
           type="button"
+          className="sign"
           aria-label="Raise starting life"
           onClick={() => onChange(raiseStartingLife(value))}
         >

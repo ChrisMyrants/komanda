@@ -89,6 +89,7 @@ export function PlayerCard({
         </button>
         <button
           type="button"
+          className="sign"
           aria-label={`Remove player ${number}`}
           disabled={!canRemove}
           onClick={onRemove}

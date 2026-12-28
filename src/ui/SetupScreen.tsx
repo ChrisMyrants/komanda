@@ -66,7 +66,7 @@ export function SetupScreen({ form, onChange, onStart }: SetupScreenProps) {
   // and show every problem, after the first name.
   return (
     <main ref={screen}>
-      <h1>komanda</h1>
+      <h1 className="app-name">komanda</h1>
       <h2>New game</h2>
 
       <StartingLifeField
