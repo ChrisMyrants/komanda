@@ -335,10 +335,11 @@ dialog::backdrop {
   outline-offset: -4px;
 }
 
-/* The dashed line of a disabled button would cut the area in two. */
+/* Of a player who is out. The dashed line of a disabled button would cut the area
+   in two, and the signs would leave no room for the word "Conceded". */
 .half:disabled {
   border-color: transparent;
-  color: #bbb;
+  color: transparent;
 }
 
 .minus {
