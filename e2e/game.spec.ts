@@ -277,12 +277,19 @@ test.describe("history", () => {
     await expectWaiting(page, "Anna", "");
     await tapTimes(page, "Sara gains 1", 2);
     await button(page, "Anna loses 1").tap();
+    await button(page, "History").tap();
+    await expect(page.getByRole("dialog")).toBeVisible();
 
-    await expectHistory(page, [
+    // Read once, without waiting: a moment later the taps would be added anyway.
+    expect(await page.getByRole("listitem").allTextContents()).toEqual([
       "Anna loses 1, now at 36",
       "Sara gains 2, now at 42",
       "Anna loses 3, now at 37",
     ]);
+    await lookAtPage(page);
+    await button(page, "Close").tap();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
     // Opening it has added them, once.
     await expectWaiting(page, "Anna", "");
     await expectLife(page, "Anna", 36);
