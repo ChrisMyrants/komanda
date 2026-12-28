@@ -1,0 +1,121 @@
+import { useEffect, useRef, useState } from "react";
+import { createGame, MAX_PLAYERS, MIN_PLAYERS } from "../game/createGame";
+import { findSetupProblems } from "../game/findSetupProblems";
+import type { SetupProblem } from "../game/findSetupProblems";
+import type { Game } from "../game/game";
+import { createId } from "./createId";
+import { ignoreTapsForAMoment } from "./ignoreTaps";
+import { PlayerCard } from "./PlayerCard";
+import { problemMessages } from "./problemMessages";
+import {
+  addPlayer,
+  changePlayer,
+  chooseRandomFirstPlayer,
+  readWholeNumber,
+  removePlayer,
+} from "./setupForm";
+import type { SetupForm } from "./setupForm";
+import { StartingLifeField } from "./StartingLifeField";
+
+interface SetupScreenProps {
+  form: SetupForm;
+  onChange: (form: SetupForm) => void;
+  onStart: (game: Game) => void;
+}
+
+export function SetupScreen({ form, onChange, onStart }: SetupScreenProps) {
+  // Found when "Start game" is tapped, not while typing: nobody wants to read
+  // that a name is missing before having had the time to write it.
+  const [problems, setProblems] = useState<SetupProblem[]>([]);
+  const screen = useRef<HTMLElement>(null);
+
+  // An effect, because the fields are marked as invalid only after React has
+  // drawn the problems. The page order decides which one is the first.
+  useEffect(() => {
+    screen.current
+      ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+      ?.focus();
+  }, [problems]);
+
+  function start() {
+    const { players, firstPlayerId } = form;
+    const startingLife = readWholeNumber(form.startingLife);
+
+    const found = findSetupProblems({ players, startingLife });
+    setProblems(found);
+    if (found.length > 0) {
+      // The page is about to jump to the first problem.
+      ignoreTapsForAMoment();
+      return;
+    }
+
+    const result = createGame({
+      id: createId(),
+      startedAt: Date.now(),
+      players,
+      firstPlayerId,
+      startingLife,
+    });
+    // Only a mistake in our code can cause this, so there is nothing to show.
+    if (!result.ok) throw new Error(`Game refused: ${result.reason}`);
+    onStart(result.game);
+  }
+
+  const lifeProblem = problems.find(
+    ({ reason }) => reason === "invalid-starting-life",
+  );
+  const firstPlayerNumber =
+    form.players.findIndex(({ id }) => id === form.firstPlayerId) + 1;
+
+  // Not a <form>: there, the Enter key of a phone keyboard would start the game,
+  // and show every problem, after the first name.
+  return (
+    <main ref={screen}>
+      <h1 className="app-name">komanda</h1>
+      <h2>New game</h2>
+
+      <StartingLifeField
+        value={form.startingLife}
+        error={lifeProblem && problemMessages[lifeProblem.reason]}
+        onChange={(startingLife) => onChange({ ...form, startingLife })}
+      />
+
+      {form.players.map((player, index) => (
+        <PlayerCard
+          key={player.id}
+          player={player}
+          number={index + 1}
+          goesFirst={player.id === form.firstPlayerId}
+          canRemove={form.players.length > MIN_PLAYERS}
+          problems={problems}
+          onChange={(changed) => onChange(changePlayer(form, changed))}
+          onGoFirst={() => onChange({ ...form, firstPlayerId: player.id })}
+          onRemove={() => onChange(removePlayer(form, player.id))}
+        />
+      ))}
+
+      <div className="line equal">
+        <button
+          type="button"
+          disabled={form.players.length >= MAX_PLAYERS}
+          onClick={() => onChange(addPlayer(form))}
+        >
+          + Add player
+        </button>
+        <button
+          type="button"
+          onClick={() => onChange(chooseRandomFirstPlayer(form))}
+        >
+          Random first
+        </button>
+      </div>
+      {/* The chosen card may be off the screen. A screen reader reads a
+          "status" aloud when it changes. */}
+      <p role="status">Player {firstPlayerNumber} goes first</p>
+
+      <button type="button" className="main-action" onClick={start}>
+        Start game
+      </button>
+    </main>
+  );
+}

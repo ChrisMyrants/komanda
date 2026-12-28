@@ -3,7 +3,7 @@
 A life counter and match tracker for Commander games. One phone on the table
 keeps score, and the game history builds itself.
 
-Status: app skeleton. It only shows the name for now.
+Status: the setup screen works. The game screen comes next.
 
 - [Requirements](docs/requirements.md): what version 1 does
 - [Architecture](docs/architecture.md): how it is built, and why

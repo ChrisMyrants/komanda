@@ -24,7 +24,7 @@ Status: `todo`, `doing`, `review`, `done`.
 | ID | Task | Status |
 |---|---|---|
 | 2.1 | Design of the setup and game screens | done |
-| 2.2 | Setup screen | todo |
+| 2.2 | Setup screen | done |
 | 2.3 | Game screen: life, undo, history | todo |
 | 2.4 | Commander damage, poison, elimination | todo |
 | 2.5 | End of game screen | todo |
@@ -69,12 +69,18 @@ Found in reviews. None blocks other work.
   in the order of the taps. Ask the owner in 2.4 whether they should share a place.
 - The optional note at the end of a game is not part of the game logic yet. Decide in 2.5
   where it is kept.
-- Make the build target the browsers in decision 17, and check it in 2.2.
+- Player IDs are made per form, so the same person has a different ID in every setup.
+  Decide in 3.1 how to recognise people across games.
+- Setup screen: a starting life of six digits is cut off in its field, although the value is
+  right. Fix it at the start of 2.3.
+- When the page changes or jumps, ignore taps for a moment (2.2). Keep this in mind in 2.3
+  to 2.5.
+- Setup screen: "x" removes an empty player at once, and asks first when something is typed
+  for that player (owner's choice). Do this at the start of 2.3.
+- Setup screen: a repeated tap on "Start game" that lands on a disabled button takes the focus
+  away from the first problem. The owner accepted 2.2 with this. Fix it at the start of 2.3.
 - Suggesting names and commanders used before needs saved data. Add it to the setup screen
   with 3.1.
-- Setup screen: limit the length of names, and refuse names made only of invisible
-  characters. Do this in 2.2.
-- Zoom and sideways scrolling at 360 px were checked by hand. Add a test with 2.2.
 
 ## Task template
 

@@ -1,13 +1,14 @@
-import { hasDuplicates, isEmptyId, isValidTime, isWholeNumber } from "./checks";
+import { hasDuplicates, isEmptyId, isValidTime } from "./checks";
+import { findNameProblems, isValidStartingLife } from "./findSetupProblems";
 import type { Game, Player, Time } from "./game";
 import type { GameResult, RefusalReason } from "./gameResult";
 import { normalizeName } from "./normalizeName";
 
-const DEFAULT_STARTING_LIFE = 40;
-const MIN_PLAYERS = 2;
-const MAX_PLAYERS = 6;
+export const DEFAULT_STARTING_LIFE = 40;
+export const MIN_PLAYERS = 2;
+export const MAX_PLAYERS = 6;
 const MIN_COMMANDERS = 1;
-const MAX_COMMANDERS = 2;
+export const MAX_COMMANDERS = 2;
 
 export interface NewGame {
   readonly id: string;
@@ -64,19 +65,13 @@ function findProblem(game: Game): RefusalReason | undefined {
   if ([game.id, ...ids].some(isEmptyId)) return "empty-id";
   if (hasDuplicates(ids)) return "duplicate-id";
 
-  if (players.some(({ name }) => name === "")) return "empty-player-name";
-  if (commanders.some(({ name }) => name === "")) return "empty-commander-name";
-  // Not toLocaleLowerCase: its result depends on the language of the phone.
-  if (hasDuplicates(players.map(({ name }) => name.toLowerCase()))) {
-    return "duplicate-player-name";
-  }
+  const [nameProblem] = findNameProblems(players);
+  if (nameProblem) return nameProblem.reason;
 
   if (!players.some(({ id }) => id === game.firstPlayerId)) {
     return "unknown-player";
   }
-  if (!isWholeNumber(game.startingLife) || game.startingLife < 1) {
-    return "invalid-starting-life";
-  }
+  if (!isValidStartingLife(game.startingLife)) return "invalid-starting-life";
   if (!isValidTime(game.startedAt)) return "invalid-time";
 
   return undefined;
