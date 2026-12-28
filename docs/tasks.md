@@ -26,7 +26,7 @@ Status: `todo`, `doing`, `review`, `done`.
 | 2.1 | Design of the setup and game screens | done |
 | 2.2 | Setup screen | done |
 | 2.3 | Game screen: life, undo, history | done |
-| 2.4 | Commander damage, poison, elimination | review |
+| 2.4 | Commander damage, poison, elimination | doing |
 | 2.5 | End of game screen | todo |
 
 **Checkpoint:** the owner plays a real game before step 3 begins.
@@ -79,8 +79,10 @@ Elimination:
 8. After "Keep playing" it does not ask again for the same player and the same reason. It
    asks again for a new reason, which includes another commander, and when the reason went
    away and came back.
-9. When several players reach a limit, it asks about one after the other. The last player in
-   the game is never asked about.
+9. When several players reach a limit, it asks about one after the other. A question that is
+   open stays about the same player until it is answered or none of its reasons applies any
+   more, also when a player earlier in the list reaches a limit meanwhile. The last player
+   in the game is never asked about.
 10. The panel has "Out" and "Concede", for when there is no suggestion. They act at once,
     close the panel and say what happened, and undo takes it back. They are disabled for the
     last player in the game.
@@ -97,6 +99,7 @@ Quality:
     scroll down, but not sideways, also with names of 30 characters. Buttons are at least
     44x44 px, contrast is at least 4.5 to 1 also in grey areas, and everything has a label
     with the player's and the commander's name and works with the keyboard.
+   When part of the panel is out of sight, it is visible that it scrolls.
 16. Opening and closing the panel or the question ignores taps for half a second.
 17. What worked before still works, and none of the tests is removed or weakened. All six
     commands in `README.md` that check the project pass.
@@ -120,7 +123,9 @@ Browser tests, on the phone screen:
   20 damage or 9 poison; not while taps are waiting.
 - i. "Keep playing", and then: the same reason again, a new reason, and gone and back.
 - j. "Yes, out": the grey area, disabled buttons, their commander in another panel, undo.
-- k. Two players at a limit are asked about in turn. With two players left, only one can go out.
+- k. Two players at a limit are asked about in turn, also when the second one to reach it is
+  earlier in the list and the first question is still open. With two players left, only one
+  can go out.
 - l. "Out" and "Concede" without a suggestion, disabled for the last player, and undo.
 - m. History with all types of event from this task.
 - n. 6 players with two commanders each and long names: the screen fits, and the panel does
@@ -152,6 +157,8 @@ Found in reviews. None blocks other work.
   in 3.1 whether a resumed game should remember it.
 - When every player still in the game reaches a limit at once, the way to a draw comes with
   the end of the game. Do this in 2.5.
+- "Concede" is close to the poison buttons and acts at once. Ask at the checkpoint after
+  step 2 whether anyone hit it by accident.
 - Suggesting names and commanders used before needs saved data. Add it to the setup screen
   with 3.1.
 
