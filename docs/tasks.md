@@ -77,6 +77,8 @@ Found in reviews. None blocks other work.
 - Game screen: a pen on some laptops may count one tap twice. Fix it with the point above.
 - History: its speed was measured with life changes only. Measure it again in 2.4 with
   commander damage, which is the slowest.
+- Setup screen: with text enlarged to 150%, the page scrolls sideways a little at 360 px.
+  Check it on a phone that uses larger text, at the checkpoint after step 2.
 - Suggesting names and commanders used before needs saved data. Add it to the setup screen
   with 3.1.
 
