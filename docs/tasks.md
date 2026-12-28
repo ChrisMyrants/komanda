@@ -15,7 +15,7 @@ Status: `todo`, `doing`, `review`, `done`.
 ## Step 1: Game logic
 | ID | Task | Status |
 |---|---|---|
-| 1.1 | Players, commanders and life changes as events | doing |
+| 1.1 | Players, commanders and life changes as events | review |
 | 1.2 | Commander damage and poison | todo |
 | 1.3 | Undo and event history | todo |
 | 1.4 | Elimination suggestions, conceding, end of game | todo |
