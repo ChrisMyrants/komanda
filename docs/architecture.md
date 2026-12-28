@@ -65,6 +65,8 @@ confirms an elimination.
 
 ### 10. Player names are unique within a game, ignoring capitals
 **Why:** otherwise the history and the win rates would be ambiguous.
+A few rare letters whose capital form is special, such as "ß" and "SS" or "ǰ", still
+count as different. Handling them needs language rules that are not worth it here.
 
 ## Known risk
 
