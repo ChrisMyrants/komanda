@@ -10,7 +10,7 @@ Status: `todo`, `doing`, `review`, `done`.
 | 0.2 | Permission rules | done |
 | 0.3 | App skeleton with lint, tests and build | done |
 | 0.4 | Private GitHub repository | done |
-| 0.5 | Automatic checks on GitHub | todo |
+| 0.5 | Automatic checks on GitHub | doing |
 
 ## Step 1: Game logic
 | ID | Task | Status |
@@ -50,6 +50,29 @@ Status: `todo`, `doing`, `review`, `done`.
 | 5.1 | Choose hosting; check the name and Wizards' fan content policy | todo |
 | 5.2 | Release started only by the owner | todo |
 | 5.3 | Full test, from idea to release, run from a phone | todo |
+
+## Current task
+
+### 0.5: Automatic checks on GitHub
+Goal: GitHub runs every project check on a clean machine before a change reaches `main`.
+
+Acceptance criteria:
+1. One workflow file in `.github/workflows/` runs on every pull request and on every push to `main`.
+2. It installs with `npm ci` on Node 24 and runs `lint`, `format:check`, `typecheck`,
+   `test`, `build` and `test:e2e`, using the npm commands from `package.json`.
+3. Any failing check makes the run fail. No step hides or ignores an error.
+4. The workflow has read-only access to the code (`contents: read`), uses no secrets and
+   publishes nothing.
+5. It uses only actions made by GitHub (`actions/*`), each pinned to a full commit SHA
+   with its version in a comment.
+6. The job has a time limit of 15 minutes or less, and a new push to a pull request
+   cancels its older run.
+7. Only Chromium is installed for the browser test.
+8. `README.md` says in a line or two what runs on GitHub and when.
+9. After the owner approves the push: the run on the pull request passes on GitHub.
+
+Out of scope: publishing, branch protection, dependency update bots, other browsers,
+app code and new packages.
 
 ## Small follow-ups
 
