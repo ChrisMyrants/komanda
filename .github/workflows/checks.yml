@@ -1,0 +1,50 @@
+# Runs every project check on a clean machine. It publishes nothing.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The token GitHub gives this run can read the code and do nothing else.
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its older run, to save minutes.
+# Each push to main gets a group of its own (its run ID), so it is never cancelled.
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Actions are pinned to a commit SHA because a tag such as "v7" can be
+      # moved to different code later; a commit cannot change.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Do not leave the token on disk, where installed packages could read it.
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          # Keeps npm's downloads between runs. npm ci still installs from scratch.
+          cache: npm
+
+      # Unlike "npm install", this installs exactly what package-lock.json says.
+      - run: npm ci
+
+      # Each step runs only if the one before it passed, so quick checks go first.
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      # --with-deps adds the Linux libraries the browser needs. --only-shell skips
+      # the full browser window, which tests do not use.
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:e2e
