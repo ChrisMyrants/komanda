@@ -7,6 +7,7 @@ import {
   expectWaiting,
   fingerOn,
   FOUR,
+  marks,
   middleOf,
   SIX,
   startGame,
@@ -396,7 +397,7 @@ test("every button is large enough, also in landscape", async ({ page }) => {
   ]) {
     await page.setViewportSize(viewport);
     const buttons = await page.getByRole("button").all();
-    expect(buttons).toHaveLength(15);
+    expect(buttons).toHaveLength(21);
     for (const one of buttons) {
       const box = await one.boundingBox();
       expect(box?.width).toBeGreaterThanOrEqual(44);
@@ -420,11 +421,14 @@ test("a game with the keyboard only", async ({ page }) => {
   await expectLife(page, "Anna", 38);
   await keyboard.press("Tab");
   await keyboard.press("Tab");
+  await expect(marks(page, "Anna")).toBeFocused();
+  await keyboard.press("Tab");
   await keyboard.press("Tab");
   await expect(button(page, "Marco gains 1")).toBeFocused();
   await keyboard.press("Enter");
   await expectLife(page, "Marco", 41);
 
+  await keyboard.press("Tab");
   await keyboard.press("Tab");
   await expect(button(page, "Undo")).toBeFocused();
   await keyboard.press("Enter");

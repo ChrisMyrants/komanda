@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import {
   button,
   expectStarted,
@@ -96,4 +96,113 @@ export async function fingerOn(
   id: number,
 ): Promise<Finger> {
   return { ...(await middleOf(page, name)), id };
+}
+
+/** The button in an area that shows damage and poison, and opens the panel. */
+export function marks(page: Page, name: string) {
+  return page.getByRole("button", {
+    name: new RegExp(`^Damage and poison of ${name}:`),
+  });
+}
+
+/** Checks the highest damage from one commander and the poison, in the area. */
+export async function expectMarks(
+  page: Page,
+  name: string,
+  damage: number,
+  poison: number,
+) {
+  await expect(marks(page, name)).toHaveText(`${damage} ${poison}`);
+  await expect(marks(page, name)).toHaveAccessibleName(
+    `Damage and poison of ${name}: at most ${damage} damage from one commander, ${poison} poison`,
+  );
+}
+
+/** The panel or the question that is open. */
+export function dialog(page: Page) {
+  return page.getByRole("dialog");
+}
+
+export function inDialog(page: Page, name: string) {
+  return dialog(page).getByRole("button", { name, exact: true });
+}
+
+export async function openPanel(page: Page, name: string) {
+  await marks(page, name).tap();
+  await expect(dialog(page)).toHaveAccessibleName(name);
+  await lookAtPage(page);
+}
+
+export async function closePanel(page: Page) {
+  await inDialog(page, "Back to the game").tap();
+  await expect(inDialog(page, "Back to the game")).toHaveCount(0);
+  await lookAtPage(page);
+}
+
+/** "+1" in the panel of a player, for the commander of an owner. */
+export function plusDamage(page: Page, player: string, owner: string) {
+  return inDialog(
+    page,
+    `1 damage to ${player} from Commander of ${owner} of ${owner}`,
+  );
+}
+
+export async function expectDamage(page: Page, owner: string, damage: number) {
+  await expect(
+    dialog(page).getByLabel(`Damage from Commander of ${owner} of ${owner}`, {
+      exact: true,
+    }),
+  ).toHaveText(String(damage));
+}
+
+export async function expectPoison(page: Page, poison: number) {
+  await expect(dialog(page).getByLabel("Poison counters")).toHaveText(
+    String(poison),
+  );
+}
+
+export async function expectPanelLife(page: Page, name: string, life: number) {
+  await expect(dialog(page).getByLabel(`Life of ${name}`)).toHaveText(
+    String(life),
+  );
+}
+
+/** Too many taps for a test to make one by one, so the page makes them. */
+export async function pressTimes(target: Locator, times: number) {
+  await target.evaluate((element: HTMLElement, times) => {
+    for (let i = 0; i < times; i++) element.click();
+  }, times);
+}
+
+/** Waits until the last taps have become an event, and a little longer. */
+export async function waitForTaps(page: Page) {
+  await page.waitForTimeout(1700);
+}
+
+/** Checks the question that is open, and waits until it can be answered. */
+export async function expectQuestion(
+  page: Page,
+  name: string,
+  reasons: string[],
+) {
+  await expect(dialog(page)).toHaveAccessibleName(`Is ${name} out?`);
+  await expect(dialog(page).getByRole("listitem")).toHaveText(reasons);
+  await lookAtPage(page);
+}
+
+/** Checks that nothing is asked, also not a moment later. */
+export async function expectNoQuestion(page: Page) {
+  await lookAtPage(page);
+  await expect(dialog(page)).toHaveCount(0);
+}
+
+export async function answer(page: Page, words: "Yes, out" | "Keep playing") {
+  await inDialog(page, words).tap();
+}
+
+/** Checks whether the three buttons in the area of a player work. */
+export async function expectInGame(page: Page, name: string, isIn: boolean) {
+  for (const one of await area(page, name).getByRole("button").all()) {
+    await expect(one).toBeEnabled({ enabled: isIn });
+  }
 }
