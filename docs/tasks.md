@@ -23,7 +23,7 @@ Status: `todo`, `doing`, `review`, `done`.
 ## Step 2: Playable game
 | ID | Task | Status |
 |---|---|---|
-| 2.1 | Design of the setup and game screens | todo |
+| 2.1 | Design of the setup and game screens | done |
 | 2.2 | Setup screen | todo |
 | 2.3 | Game screen: life, undo, history | todo |
 | 2.4 | Commander damage, poison, elimination | todo |
@@ -69,8 +69,9 @@ Found in reviews. None blocks other work.
   in the order of the taps. Ask the owner in 2.4 whether they should share a place.
 - The optional note at the end of a game is not part of the game logic yet. Decide in 2.5
   where it is kept.
-- Decide the oldest browsers to support in 2.1. The standings use `toReversed()`, which
-  needs roughly Safari 16 or Chrome 110.
+- Make the build target the browsers in decision 17, and check it in 2.2.
+- Suggesting names and commanders used before needs saved data. Add it to the setup screen
+  with 3.1.
 - Setup screen: limit the length of names, and refuse names made only of invisible
   characters. Do this in 2.2.
 - Zoom and sideways scrolling at 360 px were checked by hand. Add a test with 2.2.
