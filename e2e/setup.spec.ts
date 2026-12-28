@@ -342,13 +342,30 @@ test.describe("starting life", () => {
     await expectStarted(page, FOUR, { life: 30 });
   });
 
-  test("six digits fit in the field", async ({ page }) => {
+  test("six digits fit in the field, also in a wide font", async ({ page }) => {
+    // With the error, because its thicker border takes some of the room.
+    await lifeField(page).fill("0");
+    await button(page, "Start game").tap();
+    await expectProblem(lifeField(page), WRONG_LIFE);
     await lifeField(page).fill("888888");
-    const { text, field } = await lifeField(page).evaluate((input) => ({
-      text: input.scrollWidth,
-      field: input.clientWidth,
-    }));
-    expect(text).toBeLessThanOrEqual(field);
+
+    // The system font is different on each device. Larger digits stand in for a
+    // wide font, so that the test does not depend on the fonts installed here.
+    for (const fontSize of ["", "26px"]) {
+      const { text, field, content } = await lifeField(page).evaluate(
+        (input, fontSize) => {
+          input.style.fontSize = fontSize;
+          return {
+            text: input.scrollWidth,
+            field: input.clientWidth,
+            content: document.documentElement.scrollWidth,
+          };
+        },
+        fontSize,
+      );
+      expect(text).toBeLessThanOrEqual(field);
+      expect(content).toBeLessThanOrEqual(360);
+    }
   });
 
   test("a wrong value starts nothing and stays in the field", async ({

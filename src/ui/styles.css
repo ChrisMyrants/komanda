@@ -184,8 +184,10 @@ dialog::backdrop {
 
 .starting-life input {
   flex: none;
-  /* Wide enough for six digits. */
-  width: 104px;
+  /* Room for six digits and one to spare, in any font: 1ch is the width of "0"
+     in the font of this field. The 14px are the padding and the thickest border. */
+  width: calc(7ch + 14px);
+  padding: 0 4px;
   text-align: center;
   font-size: 20px;
   font-weight: 700;
