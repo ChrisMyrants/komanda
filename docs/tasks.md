@@ -16,7 +16,7 @@ Status: `todo`, `doing`, `review`, `done`.
 | ID | Task | Status |
 |---|---|---|
 | 1.1 | Players, commanders and life changes as events | done |
-| 1.2 | Commander damage and poison | todo |
+| 1.2 | Commander damage and poison | done |
 | 1.3 | Undo and event history | todo |
 | 1.4 | Elimination suggestions, conceding, end of game | todo |
 
@@ -58,11 +58,11 @@ Found in reviews. None blocks other work.
 - 1.1 was accepted by the owner with a known gap in the tests: the two forms of "é", IDs
   made only of spaces and repeated commander names are not tested on every player
   position. The app handles them correctly. No action planned.
-- The refusals in `createGame` are tested almost only with 6 players. Start 1.2 by adding
-  one test per rule in a 2-player game.
-- `calculateLife` adds every event. In 1.2 it must look at the event type, with a test
-  that poison does not change life.
 - Events keep the order in which they were added, even if a time is earlier. Test it in 1.3.
+- The poison and commander damage totals do not warn when a new event type is forgotten.
+  Keep it in mind in 1.4.
+- Import: check the type of every event, because an unknown type makes the totals fail.
+  Do this in 3.3.
 - Setup screen: limit the length of names, and refuse names made only of invisible
   characters. Do this in 2.2.
 - Zoom and sideways scrolling at 360 px were checked by hand. Add a test with 2.2.

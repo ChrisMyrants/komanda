@@ -20,22 +20,49 @@ export interface Player {
  */
 export type Time = number;
 
-export interface LifeChangeEvent {
-  readonly type: "life-change";
+/** What every type of event has. */
+interface EventBase {
   readonly id: string;
   readonly time: Time;
+}
+
+export interface LifeChangeEvent extends EventBase {
+  readonly type: "life-change";
   readonly playerId: string;
   /** Negative when the player loses life. */
   readonly amount: number;
 }
 
-/**
- * Everything that can happen in a game. New kinds of event join this type as
- * a union, and `type` tells them apart.
- */
-export type GameEvent = LifeChangeEvent;
+/** Combat damage from one commander. It also lowers the player's life. */
+export interface CommanderDamageEvent extends EventBase {
+  readonly type: "commander-damage";
+  /** The commander that deals the damage. */
+  readonly commanderId: string;
+  /** The player who takes it, who can also be the commander's own player. */
+  readonly playerId: string;
+  /** Always 1 or more. */
+  readonly amount: number;
+}
 
-/** Current life is not here: `calculateLife` works it out from the events. */
+/** Poison counters given to a player, or removed. They never change life. */
+export interface PoisonChangeEvent extends EventBase {
+  readonly type: "poison-change";
+  readonly playerId: string;
+  /** Negative when counters are removed. */
+  readonly amount: number;
+}
+
+/**
+ * Everything that can happen in a game. `type` tells the events apart: after
+ * checking it, TypeScript knows which fields the event has.
+ */
+export type GameEvent =
+  LifeChangeEvent | CommanderDamageEvent | PoisonChangeEvent;
+
+/**
+ * Totals, such as the current life, are not here. The `calculate...` functions
+ * work them out from the events.
+ */
 export interface Game {
   readonly id: string;
   readonly startedAt: Time;

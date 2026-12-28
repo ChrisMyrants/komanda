@@ -1,9 +1,16 @@
 import { describe, expect, test } from "vitest";
 import { addEvent } from "./addEvent";
 import { createGame } from "./createGame";
-import type { LifeChangeEvent } from "./game";
+import type { LifeChangeEvent, PoisonChangeEvent } from "./game";
 import type { RefusalReason } from "./gameResult";
-import { expectGame, sampleLifeChange, sampleNewGame } from "./testGame";
+import {
+  addAll,
+  expectGame,
+  sampleCommanderDamage,
+  sampleLifeChange,
+  sampleNewGame,
+  samplePoisonChange,
+} from "./testGame";
 
 const newGame = expectGame(createGame(sampleNewGame()));
 
@@ -133,6 +140,118 @@ describe("life change", () => {
     },
   );
 });
+
+describe("commander damage", () => {
+  test("is added as one event", () => {
+    const event = sampleCommanderDamage({ amount: 1 });
+    expect(expectGame(addEvent(newGame, event)).events).toEqual([event]);
+  });
+
+  test.each([0, -1, 1.5, NaN, 2 ** 53])("refuses the amount %d", (amount) => {
+    expect(addEvent(newGame, sampleCommanderDamage({ amount }))).toEqual(
+      refused("invalid-amount"),
+    );
+  });
+
+  // "p1-c1" is a commander, so it is not a player.
+  test.each(["nobody", "p1-c1"])("refuses player '%s'", (playerId) => {
+    expect(addEvent(newGame, sampleCommanderDamage({ playerId }))).toEqual(
+      refused("unknown-player"),
+    );
+  });
+
+  // "p2" is a player, so it is not a commander.
+  test.each(["nobody", "p2"])("refuses commander '%s'", (commanderId) => {
+    expect(addEvent(newGame, sampleCommanderDamage({ commanderId }))).toEqual(
+      refused("unknown-commander"),
+    );
+  });
+});
+
+describe("poison change", () => {
+  /** "p1" has 3 poison counters and "p2" has 9. */
+  const poisonedGame = addAll(
+    newGame,
+    samplePoisonChange({ playerId: "p1", amount: 3 }),
+    samplePoisonChange({ playerId: "p2", amount: 9 }),
+  );
+
+  /** Changes the poison of "p1", unless told otherwise. */
+  function changePoison(changes: Partial<PoisonChangeEvent>) {
+    return addEvent(
+      poisonedGame,
+      samplePoisonChange({ id: "next", ...changes }),
+    );
+  }
+
+  test.each([1, -1])("accepts the amount %i", (amount) => {
+    const game = expectGame(changePoison({ amount }));
+    expect(game.events.at(-1)).toEqual(
+      samplePoisonChange({ id: "next", amount }),
+    );
+  });
+
+  test.each([0, 1.5, NaN, 2 ** 53])("refuses the amount %d", (amount) => {
+    expect(changePoison({ amount })).toEqual(refused("invalid-amount"));
+  });
+
+  // The ID of a commander is in the game, but it is not a player.
+  test.each(["nobody", "p1-c1"])("refuses player '%s'", (playerId) => {
+    expect(changePoison({ playerId })).toEqual(refused("unknown-player"));
+  });
+
+  test("can remove the last counter", () => {
+    expect(changePoison({ amount: -3 }).ok).toBe(true);
+  });
+
+  // "p2" has enough counters, but they do not help "p1".
+  test("cannot remove more counters than the player has", () => {
+    expect(changePoison({ amount: -4 })).toEqual(refused("poison-below-zero"));
+  });
+
+  test("cannot remove a counter in a new game", () => {
+    expect(addEvent(newGame, samplePoisonChange({ amount: -1 }))).toEqual(
+      refused("poison-below-zero"),
+    );
+  });
+});
+
+// The life change has its own tests for these rules, further up.
+describe.each([sampleCommanderDamage(), samplePoisonChange()])(
+  "ID and time of a $type event",
+  (event) => {
+    test("refuses an empty ID", () => {
+      expect(addEvent(newGame, { ...event, id: "" })).toEqual(
+        refused("empty-id"),
+      );
+    });
+
+    test("refuses an ID that an event of the same type has", () => {
+      const game = expectGame(addEvent(newGame, event));
+      expect(addEvent(game, event)).toEqual(refused("duplicate-id"));
+    });
+
+    test("refuses an invalid time", () => {
+      expect(addEvent(newGame, { ...event, time: 0 })).toEqual(
+        refused("invalid-time"),
+      );
+    });
+  },
+);
+
+test.each([
+  { first: sampleLifeChange(), second: sampleCommanderDamage() },
+  { first: sampleCommanderDamage(), second: samplePoisonChange() },
+  { first: samplePoisonChange(), second: sampleLifeChange() },
+])(
+  "refuses a $second.type event with the ID of a $first.type event",
+  ({ first, second }) => {
+    const game = expectGame(addEvent(newGame, { ...first, id: "same" }));
+    expect(addEvent(game, { ...second, id: "same" })).toEqual(
+      refused("duplicate-id"),
+    );
+  },
+);
 
 /** A separate copy to compare with, in case the original is changed. */
 function copyOf<T>(value: T): T {

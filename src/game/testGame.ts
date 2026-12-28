@@ -1,6 +1,14 @@
-import type { Game, LifeChangeEvent, Player } from "./game";
-import type { GameResult } from "./gameResult";
+import { addEvent } from "./addEvent";
 import type { NewGame } from "./createGame";
+import type {
+  CommanderDamageEvent,
+  Game,
+  GameEvent,
+  LifeChangeEvent,
+  Player,
+  PoisonChangeEvent,
+} from "./game";
+import type { GameResult } from "./gameResult";
 
 /** Valid sample data for the tests. Each test changes only what it is about. */
 
@@ -16,6 +24,17 @@ export function samplePlayer(number: number): Player {
 
 export function samplePlayers(count: number): Player[] {
   return Array.from({ length: count }, (_, index) => samplePlayer(index + 1));
+}
+
+/** The same players, where "p1" also has the commander "p1-c2", and so on. */
+export function samplePlayersWithTwoCommanders(count: number): Player[] {
+  return samplePlayers(count).map((player) => ({
+    ...player,
+    commanders: [
+      ...player.commanders,
+      { id: `${player.id}-c2`, name: `Second of ${player.name}` },
+    ],
+  }));
 }
 
 /**
@@ -43,6 +62,42 @@ export function sampleLifeChange(
     amount: -3,
     ...changes,
   };
+}
+
+export function sampleCommanderDamage(
+  changes: Partial<CommanderDamageEvent> = {},
+): CommanderDamageEvent {
+  return {
+    type: "commander-damage",
+    id: "event-1",
+    time: 1_800_000_060_000,
+    commanderId: "p2-c1",
+    playerId: "p1",
+    amount: 5,
+    ...changes,
+  };
+}
+
+export function samplePoisonChange(
+  changes: Partial<PoisonChangeEvent> = {},
+): PoisonChangeEvent {
+  return {
+    type: "poison-change",
+    id: "event-1",
+    time: 1_800_000_060_000,
+    playerId: "p1",
+    amount: 2,
+    ...changes,
+  };
+}
+
+/** Adds the events in order, and gives each one its own ID. */
+export function addAll(game: Game, ...events: GameEvent[]): Game {
+  return events.reduce(
+    (game, event, index) =>
+      expectGame(addEvent(game, { ...event, id: `event-${index + 1}` })),
+    game,
+  );
 }
 
 /** Returns the game, or fails the test if the data was refused. */
