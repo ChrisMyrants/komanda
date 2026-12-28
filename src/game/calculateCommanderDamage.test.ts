@@ -5,6 +5,7 @@ import type { Game } from "./game";
 import {
   addAll,
   expectGame,
+  listDamage,
   sampleCommanderDamage,
   sampleLifeChange,
   sampleNewGame,
@@ -18,18 +19,8 @@ function newGame(playerCount: number): Game {
   return expectGame(createGame(sampleNewGame({ players })));
 }
 
-/**
- * Lists only the damage above 0, as "commander > player: amount". The tests can
- * then compare the whole game, and notice damage that lands in a wrong place.
- */
 function damageIn(game: Game): string[] {
-  return [...calculateCommanderDamage(game)].flatMap(([playerId, damage]) =>
-    [...damage]
-      .filter(([, amount]) => amount !== 0)
-      .map(
-        ([commanderId, amount]) => `${commanderId} > ${playerId}: ${amount}`,
-      ),
-  );
+  return listDamage(calculateCommanderDamage(game));
 }
 
 test("a new game with 2 players has 0 for every player and commander", () => {

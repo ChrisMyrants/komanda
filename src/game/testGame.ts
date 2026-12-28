@@ -1,4 +1,6 @@
 import { addEvent } from "./addEvent";
+import type { DamageByCommander } from "./calculateCommanderDamage";
+import type { Totals } from "./calculateTotals";
 import type { NewGame } from "./createGame";
 import type {
   CommanderDamageEvent,
@@ -98,6 +100,31 @@ export function addAll(game: Game, ...events: GameEvent[]): Game {
       expectGame(addEvent(game, { ...event, id: `event-${index + 1}` })),
     game,
   );
+}
+
+/**
+ * Lists only the damage above 0, as "commander > player: amount". The tests can
+ * then compare the whole game, and notice damage that lands in a wrong place.
+ */
+export function listDamage(
+  commanderDamage: ReadonlyMap<string, DamageByCommander>,
+): string[] {
+  return [...commanderDamage].flatMap(([playerId, damage]) =>
+    [...damage]
+      .filter(([, amount]) => amount !== 0)
+      .map(
+        ([commanderId, amount]) => `${commanderId} > ${playerId}: ${amount}`,
+      ),
+  );
+}
+
+/** The totals in a short form: life and poison list the players in order. */
+export function shortTotals({ life, poison, commanderDamage }: Totals) {
+  return {
+    life: [...life.values()],
+    poison: [...poison.values()],
+    damage: listDamage(commanderDamage),
+  };
 }
 
 /** Returns the game, or fails the test if the data was refused. */
