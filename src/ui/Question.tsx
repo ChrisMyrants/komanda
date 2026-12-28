@@ -1,11 +1,11 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { ModalDialog } from "./ModalDialog";
 import { TapButton } from "./TapButton";
 
 interface QuestionProps {
   question: string;
-  /** What happens after a yes. */
-  explanation: string;
+  /** What happens after a yes, or why the question is asked. */
+  explanation: ReactNode;
   yes: string;
   no: string;
   onYes: () => void;
@@ -13,7 +13,7 @@ interface QuestionProps {
   onNo: () => void;
 }
 
-/** Asks for confirmation before something is lost. */
+/** Asks for confirmation. */
 export function Question({
   question,
   explanation,
@@ -23,11 +23,19 @@ export function Question({
   onNo,
 }: QuestionProps) {
   const titleId = useId();
+  const explanationId = useId();
 
   return (
-    <ModalDialog titleId={titleId} className="question" onClose={onNo}>
+    <ModalDialog
+      titleId={titleId}
+      descriptionId={explanationId}
+      className="question"
+      onClose={onNo}
+    >
       <h2 id={titleId}>{question}</h2>
-      <p>{explanation}</p>
+      <div id={explanationId} className="explanation">
+        {explanation}
+      </div>
       {/* "No" comes first, because the first button gets the focus. */}
       <div className="line equal">
         <TapButton onTap={onNo}>{no}</TapButton>

@@ -29,8 +29,8 @@ export function HistoryPanel({ game, onClose }: HistoryPanelProps) {
   }
 
   return (
-    <ModalDialog titleId={titleId} className="history" onClose={onClose}>
-      <div className="line history-top">
+    <ModalDialog titleId={titleId} className="panel" onClose={onClose}>
+      <div className="line panel-top">
         <h2 id={titleId}>History</h2>
         <TapButton onTap={onClose}>Close</TapButton>
       </div>

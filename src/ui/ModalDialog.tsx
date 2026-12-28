@@ -3,6 +3,8 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 interface ModalDialogProps {
   /** The ID of the heading, which a screen reader reads when it opens. */
   titleId: string;
+  /** The ID of a text that a screen reader reads after the heading. */
+  descriptionId?: string;
   className: string;
   /** Called after Escape, or the back button of an Android phone. */
   onClose: () => void;
@@ -19,6 +21,7 @@ interface ModalDialogProps {
  */
 export function ModalDialog({
   titleId,
+  descriptionId,
   className,
   onClose,
   children,
@@ -38,6 +41,7 @@ export function ModalDialog({
       ref={dialog}
       className={className}
       aria-labelledby={titleId}
+      aria-describedby={descriptionId}
       // Escape. The parent closes the dialog at once. Left to the browser, the
       // parent would hear of it a moment too late, after the focus is back.
       onCancel={(event) => {

@@ -8,7 +8,8 @@ let ignoreUntil = 0;
  * whatever control has just moved there, such as "Remove player".
  *
  * Call it where the tap is handled, not in an effect: effects also run when the
- * app opens, and twice in development.
+ * app opens, and twice in development. Only something that appears without a tap,
+ * such as OutQuestion, needs an effect.
  *
  * It stops "click" and "pointerup", so a control must act on one of these, not on
  * "pointerdown". Scrolling and zooming still work, because the browser starts

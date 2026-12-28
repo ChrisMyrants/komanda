@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { calculateLimitsReached } from "../game/calculateEliminationSuggestions";
 import { calculateHistory } from "../game/calculateHistory";
 import { createGame } from "../game/createGame";
 import type { GameEvent } from "../game/game";
@@ -14,7 +15,13 @@ import {
   samplePoisonChange,
   sampleWin,
 } from "../game/testGame";
-import { describeEntry, describeEvent, signed } from "./eventWords";
+import {
+  describeEntry,
+  describeEvent,
+  describeOut,
+  describeReasons,
+  signed,
+} from "./eventWords";
 
 const newGame = expectGame(createGame(sampleNewGame()));
 
@@ -48,4 +55,34 @@ test.each<[string, string, GameEvent[]]>([
 test("a waiting sum shows its sign", () => {
   expect(signed(-7)).toBe("-7");
   expect(signed(2)).toBe("+2");
+});
+
+test("the reasons to be out are said with their numbers", () => {
+  const game = addAll(
+    newGame,
+    sampleCommanderDamage({ commanderId: "p2-c1", amount: 21 }),
+    sampleCommanderDamage({ commanderId: "p1-c1", amount: 22 }),
+    samplePoisonChange({ amount: 10 }),
+  );
+
+  expect(describeReasons(game, calculateLimitsReached(game)[0])).toEqual([
+    "-3 life",
+    "22 damage from Commander 1 (Player 1)",
+    "21 damage from Commander 2 (Player 2)",
+    "10 poison counters",
+  ]);
+});
+
+test("the area says how a player left the game", () => {
+  const game = addAll(
+    newGame,
+    sampleElimination({ playerId: "p2" }),
+    sampleConcession({ playerId: "p3" }),
+  );
+
+  expect(["p1", "p2", "p3"].map((id) => describeOut(game, id))).toEqual([
+    undefined,
+    "Out",
+    "Conceded",
+  ]);
 });
