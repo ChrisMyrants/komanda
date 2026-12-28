@@ -90,6 +90,20 @@ The last player cannot be eliminated or concede. If the last players lose at the
 time, the game ends as a draw while they are still in it.
 **Why:** otherwise the order of the taps would decide who comes first.
 
+### 15. The phone lies flat, and each area faces its player
+The owner chose option A in `docs/design/mockup.html`. Undo, history and end of game sit
+in a bar between the areas. The panel for commander damage and poison covers the screen
+and faces one way. The mock-up shows the look and the behaviour, but its code is not reused.
+**Why:** one phone serves the whole table, and everyone changes their own life total.
+
+### 16. Quick taps on life become one event
+Taps on the same player that follow each other closely are added together, so seven taps
+on minus are one change of -7. The mock-up waits 1.5 seconds after the last tap.
+**Why:** the history stays short, and undo takes back the whole change.
+
+### 17. Oldest browsers: Safari on iOS 16 and an up-to-date Chrome on Android
+**Why:** the layout and the game logic use features that older browsers do not have.
+
 ## Known risk
 
 Data lives on one device, and the browser can delete it. Export exists from
