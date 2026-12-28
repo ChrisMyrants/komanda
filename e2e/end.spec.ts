@@ -210,7 +210,7 @@ test.describe("a draw in the question", () => {
     page,
   }) => {
     await startGame(page, THREE, 3);
-    // Two reasons. The poison waits a little longer, so it is not in the first.
+    // 9 poison is not a reason yet, so the first question is only about life.
     await openPanel(page, "Anna");
     await pressTimes(inDialog(page, "Anna gets 1 poison"), 9);
     await closePanel(page);
@@ -394,7 +394,7 @@ test.describe("a new game", () => {
 
     await button(page, "New game").tap();
     await lookAtPage(page);
-    await inDialog(page, "Yes, new game").tap();
+    await inDialog(page, "Yes, start").tap();
     await expectNames(page, THREE);
     await expect(lifeField(page)).toHaveValue("3");
     await expectGoesFirst(page, 1);
@@ -464,8 +464,8 @@ test("a second tap right after the end, after undo and after a question does not
 
   // The question about a new game: when it opens, and after "No".
   await tapAt(page, newGame);
-  const yesNew = await middleOf(page, "Yes, new game");
-  await tapTooEarly(yesNew, "Yes, new game");
+  const yesNew = await middleOf(page, "Yes, start");
+  await tapTooEarly(yesNew, "Yes, start");
   await lookAtPage(page);
   await expect(dialog(page)).toHaveAccessibleName("Start a new game?");
   await inDialog(page, "No, go back").tap();

@@ -47,9 +47,7 @@ export function EndGamePanel({
           </li>
         ))}
         <li>
-          <TapButton className="color-none" onTap={onDraw}>
-            Draw
-          </TapButton>
+          <TapButton onTap={onDraw}>Draw</TapButton>
         </li>
       </ul>
 

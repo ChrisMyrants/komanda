@@ -606,7 +606,6 @@ dialog::backdrop {
 
 .results button {
   width: 100%;
-  min-height: 52px;
   padding: 8px 12px;
   font-weight: 600;
 }
@@ -627,6 +626,11 @@ dialog::backdrop {
   margin: 10px 0;
   text-align: center;
   font-size: 26px;
+}
+
+/* So that "New game" fits on one line. */
+.result .panel-bottom button {
+  padding: 0 4px;
 }
 
 .standings {

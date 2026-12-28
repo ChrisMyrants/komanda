@@ -57,7 +57,7 @@ export function ResultScreen({
         <Question
           question="Start a new game?"
           explanation="The result is not saved yet, so it will be lost."
-          yes="Yes, new game"
+          yes="Yes, start"
           no="No, go back"
           onYes={onNewGame}
           onNo={() => changePanel(undefined)}
