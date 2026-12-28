@@ -15,7 +15,7 @@ Status: `todo`, `doing`, `review`, `done`.
 ## Step 1: Game logic
 | ID | Task | Status |
 |---|---|---|
-| 1.1 | Players, commanders and life changes as events | todo |
+| 1.1 | Players, commanders and life changes as events | done |
 | 1.2 | Commander damage and poison | todo |
 | 1.3 | Undo and event history | todo |
 | 1.4 | Elimination suggestions, conceding, end of game | todo |
@@ -53,14 +53,18 @@ Status: `todo`, `doing`, `review`, `done`.
 
 ## Small follow-ups
 
-Found in the reviews of 0.3 and 0.5. None blocks other work.
-- Lint: `src/game/` can still use React and browser types without an import
-  (`React.ReactNode`, `Window`), and `src/main.tsx` is not in the import rules.
-  Fix with 1.1.
-- Lint: `.jsx` files are not checked. The project uses only TypeScript. Fix with 1.1.
+Found in reviews. None blocks other work.
 - Lint: nothing stops `src/ui/` from using IndexedDB directly. Fix with 3.1.
-- Lint: warnings, such as a missing `useEffect` dependency, do not fail the check.
-  Make them fail (`--max-warnings 0`) with 1.1.
+- 1.1 was accepted by the owner with a known gap in the tests: the two forms of "é", IDs
+  made only of spaces and repeated commander names are not tested on every player
+  position. The app handles them correctly. No action planned.
+- The refusals in `createGame` are tested almost only with 6 players. Start 1.2 by adding
+  one test per rule in a 2-player game.
+- `calculateLife` adds every event. In 1.2 it must look at the event type, with a test
+  that poison does not change life.
+- Events keep the order in which they were added, even if a time is earlier. Test it in 1.3.
+- Setup screen: limit the length of names, and refuse names made only of invisible
+  characters. Do this in 2.2.
 - Zoom and sideways scrolling at 360 px were checked by hand. Add a test with 2.2.
 
 ## Task template

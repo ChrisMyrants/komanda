@@ -55,6 +55,19 @@ One phone is enough for the table. Revisit this for backup, sync or shared stati
 Designed for phones from the start. Capacitor is the first option to try for app
 stores, because it reuses the interface.
 
+### 8. Game logic receives IDs and times from outside
+`src/game/` never creates an ID, reads the clock or picks something at random.
+**Why:** the same input always gives the same result, so tests are simple and exact.
+
+### 9. Life can go below 0
+**Why:** some cards keep a player in the game at 0 or less, and someone always
+confirms an elimination.
+
+### 10. Player names are unique within a game, ignoring capitals
+**Why:** otherwise the history and the win rates would be ambiguous.
+A few rare letters whose capital form is special, such as "ß" and "SS" or "ǰ", still
+count as different. Handling them needs language rules that are not worth it here.
+
 ## Known risk
 
 Data lives on one device, and the browser can delete it. Export exists from
