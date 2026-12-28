@@ -1,0 +1,56 @@
+# Architecture
+
+## Overview
+
+```
+Screens (React)          setup, game, history, statistics
+      |
+Game logic (TypeScript)  rules, totals, undo, win rates
+      |
+Storage                  on the device (IndexedDB), export and import
+```
+
+| Folder | Contains | Must not |
+|---|---|---|
+| `src/game/` | Pure game logic | Import React, browser APIs or storage |
+| `src/storage/` | A storage interface and its IndexedDB version | Contain game rules |
+| `src/ui/` | React screens and components | Contain game rules or talk to IndexedDB directly |
+
+## Tools
+
+React, TypeScript (strict), Vite, Vitest for logic tests, Playwright for browser
+tests, ESLint and Prettier. Anything else needs the owner's approval.
+
+## Decisions
+
+### 1. A game is a list of events
+Examples: "Anna loses 3", "Marco's commander deals 5 to Anna", "Anna is eliminated".
+Current totals are calculated from the list and never stored separately.
+
+**Why:** undo, history, resuming and statistics all come from the same data.
+
+### 2. Commander damage is one event
+It adds to the damage from that commander and lowers life by the same amount, so
+the two can never disagree. Damage is counted per commander, not per player.
+Rare exceptions, such as damage that causes no life loss, are corrected by hand.
+
+### 3. Undo removes the last event
+Version 1 has no redo.
+
+### 4. Every game and event has a unique ID and a time
+**Why:** import can skip duplicates, and sync can be added later.
+
+### 5. Saved data and exported files carry a version number
+**Why:** old data must still open after the format changes.
+
+### 6. No server in version 1
+One phone is enough for the table. Revisit this for backup, sync or shared statistics.
+
+### 7. Web first, mobile apps later
+Designed for phones from the start. Capacitor is the first option to try for app
+stores, because it reuses the interface.
+
+## Known risk
+
+Data lives on one device, and the browser can delete it. Export exists from
+version 1, and the app asks the browser for persistent storage.
