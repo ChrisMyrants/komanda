@@ -38,6 +38,13 @@ export function ModalDialog({
       ref={dialog}
       className={className}
       aria-labelledby={titleId}
+      // Escape. The parent closes the dialog at once. Left to the browser, the
+      // parent would hear of it a moment too late, after the focus is back.
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      // A browser may close it without asking, after repeated tries.
       onClose={(event) => {
         // In development React closes and reopens every new dialog once, and
         // the news that it was closed arrives when it is open again.
