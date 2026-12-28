@@ -8,7 +8,7 @@ Status: `todo`, `doing`, `review`, `done`.
 |---|---|---|
 | 0.1 | Project documents and agent files | done |
 | 0.2 | Permission rules | done |
-| 0.3 | App skeleton with lint, tests and build | doing |
+| 0.3 | App skeleton with lint, tests and build | review |
 | 0.4 | Private GitHub repository | todo |
 | 0.5 | Automatic checks on GitHub | todo |
 
