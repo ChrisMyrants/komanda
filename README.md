@@ -33,3 +33,6 @@ The second command downloads the browser used by `npm run test:e2e`.
 | `npm run typecheck`    | Checks the types with TypeScript                                     |
 | `npm test`             | Runs the logic tests once with Vitest                                |
 | `npm run test:e2e`     | Builds the app, starts it and runs the browser tests with Playwright |
+
+GitHub runs all the checks above (lint, formatting, types, logic tests, build and
+browser tests) on every pull request and every push to `main`.
