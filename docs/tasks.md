@@ -143,9 +143,11 @@ Found in reviews. None blocks other work.
 - Player IDs are made per form, so the same person has a different ID in every setup.
   Decide in 3.1 how to recognise people across games.
 - Setup screen: a starting life of six digits is cut off in its field, although the value is
-  right. Fix it with the next change to that screen.
+  right. Fix it at the start of 2.3.
 - When the page changes or jumps, ignore taps for a moment (2.2). Keep this in mind in 2.3
   to 2.5.
+- Setup screen: "x" removes an empty player at once, and asks first when something is typed
+  for that player (owner's choice). Do this at the start of 2.3.
 - Suggesting names and commanders used before needs saved data. Add it to the setup screen
   with 3.1.
 
