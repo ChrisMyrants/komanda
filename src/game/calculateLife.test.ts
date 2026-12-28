@@ -3,7 +3,13 @@ import { addEvent } from "./addEvent";
 import { calculateLife } from "./calculateLife";
 import { createGame } from "./createGame";
 import type { Game, LifeChangeEvent } from "./game";
-import { expectGame, sampleLifeChange, sampleNewGame } from "./testGame";
+import {
+  addAll,
+  expectGame,
+  sampleCommanderDamage,
+  sampleLifeChange,
+  sampleNewGame,
+} from "./testGame";
 
 type Change = Pick<LifeChangeEvent, "playerId" | "amount">;
 
@@ -71,6 +77,23 @@ describe.each(["p1", "p4", "p6"])("life of player '%s' of six", (playerId) => {
     );
     expect(calculateLife(game).get(playerId)).toBe(2);
   });
+});
+
+test("commander damage lowers the life of the player who takes it", () => {
+  const game = addAll(
+    gameWithChanges(),
+    sampleCommanderDamage({ commanderId: "p2-c1", playerId: "p4", amount: 5 }),
+  );
+  expect(calculateLife(game)).toEqual(
+    new Map([
+      ["p1", 40],
+      ["p2", 40],
+      ["p3", 40],
+      ["p4", 35],
+      ["p5", 40],
+      ["p6", 40],
+    ]),
+  );
 });
 
 test("life is the same after the game is turned into JSON and back", () => {

@@ -3,7 +3,12 @@ import { addEvent } from "./addEvent";
 import { createGame } from "./createGame";
 import type { LifeChangeEvent } from "./game";
 import type { RefusalReason } from "./gameResult";
-import { expectGame, sampleLifeChange, sampleNewGame } from "./testGame";
+import {
+  expectGame,
+  sampleCommanderDamage,
+  sampleLifeChange,
+  sampleNewGame,
+} from "./testGame";
 
 const newGame = expectGame(createGame(sampleNewGame()));
 
@@ -132,6 +137,33 @@ describe("life change", () => {
       expect(add({ amount })).toEqual(refused("invalid-amount"));
     },
   );
+});
+
+describe("commander damage", () => {
+  test("is added as one event", () => {
+    const event = sampleCommanderDamage({ amount: 1 });
+    expect(expectGame(addEvent(newGame, event)).events).toEqual([event]);
+  });
+
+  test.each([0, -1, 1.5, NaN, 2 ** 53])("refuses the amount %d", (amount) => {
+    expect(addEvent(newGame, sampleCommanderDamage({ amount }))).toEqual(
+      refused("invalid-amount"),
+    );
+  });
+
+  // "p1-c1" is a commander, so it is not a player.
+  test.each(["nobody", "p1-c1"])("refuses player '%s'", (playerId) => {
+    expect(addEvent(newGame, sampleCommanderDamage({ playerId }))).toEqual(
+      refused("unknown-player"),
+    );
+  });
+
+  // "p2" is a player, so it is not a commander.
+  test.each(["nobody", "p2"])("refuses commander '%s'", (commanderId) => {
+    expect(addEvent(newGame, sampleCommanderDamage({ commanderId }))).toEqual(
+      refused("unknown-commander"),
+    );
+  });
 });
 
 /** A separate copy to compare with, in case the original is changed. */

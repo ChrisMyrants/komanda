@@ -12,6 +12,7 @@ export type RefusalReason =
   | "duplicate-player-name"
   | "empty-commander-name"
   | "unknown-player"
+  | "unknown-commander"
   | "invalid-amount";
 
 /**

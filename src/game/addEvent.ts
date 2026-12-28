@@ -1,3 +1,4 @@
+import { assertNever } from "./assertNever";
 import { isEmptyId, isValidTime, isWholeNumber } from "./checks";
 import type { Game, GameEvent } from "./game";
 import type { GameResult, RefusalReason } from "./gameResult";
@@ -29,8 +30,41 @@ function findProblem(game: Game, event: GameEvent): RefusalReason | undefined {
   if (!game.players.some(({ id }) => id === event.playerId)) {
     return "unknown-player";
   }
-  if (!isWholeNumber(event.amount) || event.amount === 0) {
-    return "invalid-amount";
+  return findProblemOfType(game, event);
+}
+
+/**
+ * Checks the rules that are different for each type of event. The rules they
+ * share, such as a known player, are already checked.
+ */
+function findProblemOfType(
+  game: Game,
+  event: GameEvent,
+): RefusalReason | undefined {
+  switch (event.type) {
+    case "life-change":
+      return isChange(event.amount) ? undefined : "invalid-amount";
+
+    case "commander-damage":
+      if (!hasCommander(game, event.commanderId)) return "unknown-commander";
+      return isDamage(event.amount) ? undefined : "invalid-amount";
+
+    default:
+      return assertNever(event);
   }
-  return undefined;
+}
+
+/** A change goes up or down, so only 0 makes no sense. */
+function isChange(amount: number): boolean {
+  return isWholeNumber(amount) && amount !== 0;
+}
+
+function isDamage(amount: number): boolean {
+  return isWholeNumber(amount) && amount >= 1;
+}
+
+function hasCommander(game: Game, commanderId: string): boolean {
+  return game.players.some(({ commanders }) =>
+    commanders.some(({ id }) => id === commanderId),
+  );
 }
