@@ -19,6 +19,10 @@ const noUi = {
   regex: "(^|/)ui(/|$)",
   message: "Only the UI may depend on src/ui/.",
 };
+const noMain = {
+  regex: "(\\.\\./|(^|/)src/)main([.?]|$)",
+  message: "src/main.tsx starts the app. Nothing may depend on it.",
+};
 
 // no-restricted-imports only sees `import ... from`, so the other forms are
 // not allowed in these folders: import("...") as code or as a type.
@@ -32,12 +36,21 @@ export default defineConfig(
   js.configs.recommended,
   tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,
+  // ESLint skips .jsx files unless a config names them.
+  { files: ["**/*.jsx"] },
   {
     files: ["src/game/**"],
+    // The parser knows only the types of the language itself, not the browser's.
+    // Keep this the same as the ES version in tsconfig.json.
+    languageOptions: { parserOptions: { lib: ["es2023"] } },
     rules: {
+      // Refuses every name that is not imported, declared or part of the
+      // language, such as the types Window and React.ReactNode.
+      // no-restricted-globals below does not look at types.
+      "no-undef": "error",
       "no-restricted-imports": [
         "error",
-        { patterns: [noReact, noStorage, noUi] },
+        { patterns: [noReact, noStorage, noUi, noMain] },
       ],
       "no-restricted-syntax": [
         "error",
@@ -54,13 +67,25 @@ export default defineConfig(
         "error",
         "globalThis",
         ...Object.keys(globals.browser),
+        {
+          name: "Date",
+          message: "src/game/ uses no clock. Times are passed in as numbers.",
+        },
+      ],
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "Math",
+          property: "random",
+          message: "src/game/ uses no randomness. Pass the result in.",
+        },
       ],
     },
   },
   {
     files: ["src/storage/**"],
     rules: {
-      "no-restricted-imports": ["error", { patterns: [noUi] }],
+      "no-restricted-imports": ["error", { patterns: [noUi, noMain] }],
       "no-restricted-syntax": ["error", noInlineImport],
     },
   },
