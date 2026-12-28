@@ -1,0 +1,45 @@
+import { expect, test } from "vitest";
+import {
+  addPlayer,
+  createEmptyForm,
+  lowerStartingLife,
+  raiseStartingLife,
+  readWholeNumber,
+} from "./setupForm";
+
+test("every player and commander gets its own ID", () => {
+  const { players } = addPlayer(addPlayer(createEmptyForm()));
+  const ids = players.flatMap(({ id, commanders }) => [id, commanders[0].id]);
+
+  expect(new Set(ids).size).toBe(12);
+  for (const id of ids) expect(id).toMatch(/^[0-9a-f]{32}$/);
+});
+
+test.each([
+  ["40", 40],
+  [" 40 ", 40],
+  ["007", 7],
+  ["0", 0],
+])("reads '%s' as %d", (text, number) => {
+  expect(readWholeNumber(text)).toBe(number);
+});
+
+test.each(["", " ", "-5", "20.5", "20,5", "1e3", "0x10", "forty", "4 0"])(
+  "does not read '%s' as a whole number",
+  (text) => {
+    expect(readWholeNumber(text)).toBeNaN();
+  },
+);
+
+test("the buttons change the life by 1, and never go below 1", () => {
+  expect(raiseStartingLife("40")).toBe("41");
+  expect(raiseStartingLife("0")).toBe("1");
+  expect(lowerStartingLife("40")).toBe("39");
+  expect(lowerStartingLife("2")).toBe("1");
+  expect(lowerStartingLife("1")).toBeUndefined();
+});
+
+test("with text that is not a number, only the plus button works", () => {
+  expect(raiseStartingLife("forty")).toBe("40");
+  expect(lowerStartingLife("forty")).toBeUndefined();
+});
