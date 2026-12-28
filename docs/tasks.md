@@ -17,7 +17,7 @@ Status: `todo`, `doing`, `review`, `done`.
 |---|---|---|
 | 1.1 | Players, commanders and life changes as events | done |
 | 1.2 | Commander damage and poison | done |
-| 1.3 | Undo and event history | doing |
+| 1.3 | Undo and event history | review |
 | 1.4 | Elimination suggestions, conceding, end of game | todo |
 
 ## Step 2: Playable game
@@ -106,6 +106,8 @@ Found in reviews. None blocks other work.
   position. The app handles them correctly. No action planned.
 - The poison and commander damage totals do not warn when a new event type is forgotten.
   Keep it in mind in 1.4.
+- History: calculating 500 events takes about 50 to 75 ms on the owner's Mac. In 2.3, do
+  not recalculate it on every render, and measure it on a phone.
 - Import: check the type of every event, because an unknown type makes the totals fail.
   Do this in 3.3.
 - Setup screen: limit the length of names, and refuse names made only of invisible
