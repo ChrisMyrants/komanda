@@ -5,18 +5,22 @@ import {
   expectGame,
   sampleCommanderDamage,
   sampleConcession,
+  sampleDraw,
   sampleElimination,
   sampleLifeChange,
   sampleNewGame,
   samplePlayers,
   samplePoisonChange,
+  sampleWin,
 } from "../game/testGame";
 import {
   addAllTaps,
   addFinishedTaps,
   canUndo,
+  endGame,
   goOut,
   keepPlaying,
+  putWinnerAside,
   startGameState,
   tap,
   undo,
@@ -288,4 +292,103 @@ test("'Keep playing' does not put aside a reason that was not on the screen", ()
     playerId: "p2",
     reasons: [{ type: "life" }, { type: "poison" }],
   });
+});
+
+/** Three players, of whom "p1" goes out first and then "p2". "p3" is left. */
+const threePlayers = startGameState(
+  expectGame(createGame(sampleNewGame({ players: samplePlayers(3) }))),
+);
+const p1Out = sampleElimination({ id: "p1-out", playerId: "p1" });
+const p2Out = sampleElimination({ id: "p2-out", playerId: "p2" });
+const twoLeft = goOut(threePlayers, p1Out);
+const oneLeft = goOut(twoLeft, p2Out);
+const p3Wins = sampleWin({ id: "end", winnerId: "p3" });
+const draw = sampleDraw({ id: "end" });
+
+test("the winner is asked about when one player is left", () => {
+  expect(threePlayers.winnerQuestion).toBeUndefined();
+  expect(twoLeft.winnerQuestion).toBeUndefined();
+  expect(oneLeft.winnerQuestion).toBe("p3");
+  expect(oneLeft.outQuestion).toBeUndefined();
+
+  // Also when that player is at a limit. Nobody else can be asked about.
+  const lastAtZero = addAllTaps(tapAll(oneLeft, ["p3", -40, 0]));
+  expect(lastAtZero.winnerQuestion).toBe("p3");
+  expect(lastAtZero.outQuestion).toBeUndefined();
+});
+
+test("after 'Keep playing' the winner is not asked about again", () => {
+  const kept = putWinnerAside(oneLeft);
+  expect(kept.winnerQuestion).toBeUndefined();
+
+  const changed = addAllTaps(tapAll(kept, ["p3", -40, 0]));
+  expect(changes(changed)).toHaveLength(3);
+  expect(changed.winnerQuestion).toBeUndefined();
+  expect(undo(changed).winnerQuestion).toBeUndefined();
+});
+
+test("the winner is asked about again when someone came back and went out", () => {
+  const cameBack = undo(putWinnerAside(oneLeft));
+  expect(cameBack.winnerQuestion).toBeUndefined();
+  expect(goOut(cameBack, p2Out).winnerQuestion).toBe("p3");
+
+  // It can be another player this time.
+  const p3Out = sampleConcession({ id: "p3-out", playerId: "p3" });
+  expect(goOut(cameBack, p3Out).winnerQuestion).toBe("p2");
+});
+
+test.each([p3Wins, draw])(
+  "undoing a $result does not ask about the winner, until someone goes out again",
+  (end) => {
+    const ended = endGame(oneLeft, end);
+    expect(ended.game.events.at(-1)).toEqual(end);
+    expect(ended.winnerQuestion).toBeUndefined();
+
+    const undone = undo(ended);
+    expect(undone.game).toEqual(oneLeft.game);
+    expect(undone.undoneEvent).toEqual(end);
+    expect(undone.winnerQuestion).toBeUndefined();
+
+    expect(goOut(undo(undone), p2Out).winnerQuestion).toBe("p3");
+  },
+);
+
+test("undoing an early end does not keep the winner from being asked about", () => {
+  const undone = undo(endGame(twoLeft, p3Wins));
+
+  expect(undone.winnerQuestion).toBeUndefined();
+  expect(goOut(undone, p2Out).winnerQuestion).toBe("p3");
+});
+
+test("ending the game adds the waiting taps first, and later ones are ignored", () => {
+  const tapped = tapAll(twoLeft, ["p2", -40, 0], ["p3", 1, 100]);
+  const ended = endGame(tapped, p3Wins);
+
+  expect(ended.game.events.slice(1).map(({ id }) => id)).toEqual([
+    "tap-p2-0",
+    "tap-p3-100",
+    "end",
+  ]);
+  expect(ended.waitingTaps).toEqual([]);
+  // "p2" has reached a limit, but the game is over.
+  expect(ended.outQuestion).toBeUndefined();
+  expect(ended.outEvent).toBeUndefined();
+
+  expect(tapAll(ended, ["p3", 1, 200])).toBe(ended);
+  expect(endGame(ended, { ...draw, id: "again" }).game).toBe(ended.game);
+
+  // The taps were a change of their own, so that player is asked about now.
+  const undone = undo(ended);
+  expect(undone.game.events).toEqual(ended.game.events.slice(0, -1));
+  expect(undone.outQuestion?.playerId).toBe("p2");
+});
+
+test("ending and undoing the end remembers what was put aside", () => {
+  const atZero = addAllTaps(tapAll(threePlayers, ["p1", -40, 0]));
+  const kept = keepPlaying(atZero, {
+    playerId: "p1",
+    reasons: [{ type: "life" }],
+  });
+
+  expect(undo(endGame(kept, draw)).outQuestion).toBeUndefined();
 });

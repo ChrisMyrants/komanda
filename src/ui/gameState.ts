@@ -1,9 +1,11 @@
 import { addEvent } from "../game/addEvent";
 import type { EliminationSuggestion } from "../game/calculateEliminationSuggestions";
+import { calculateSuggestedWinner } from "../game/calculateSuggestedWinner";
 import type {
   ConcessionEvent,
   EliminationEvent,
   Game,
+  GameEndEvent,
   GameEvent,
   Time,
 } from "../game/game";
@@ -36,6 +38,16 @@ export interface GameState {
    * hides it. It looks at the game itself: a waiting tap can still be a mistake.
    */
   readonly outQuestion?: EliminationSuggestion;
+  /**
+   * The last player in the game, to ask "Did Marco win?" about. Never there
+   * together with outQuestion: the last player is not suggested to be out.
+   */
+  readonly winnerQuestion?: string;
+  /**
+   * Whether that was answered with "Keep playing", or the end of the game was
+   * undone. It is forgotten when a second player is back in the game.
+   */
+  readonly winnerPutAside: boolean;
   /** What the last undo took back, until something else happens. */
   readonly undoneEvent?: GameEvent;
   /** The player who has just gone out, until something else happens. */
@@ -43,7 +55,7 @@ export interface GameState {
 }
 
 export function startGameState(game: Game): GameState {
-  return { game, waitingTaps: [], putAside: [] };
+  return { game, waitingTaps: [], putAside: [], winnerPutAside: false };
 }
 
 export function tap(state: GameState, tap: TapEvent): GameState {
@@ -96,14 +108,18 @@ function addGroup(state: GameState, group: TapEvent): GameState {
 /** Every change of the game goes through here, one event at a time. */
 function changeGame(state: GameState, game: Game): GameState {
   const putAside = forgetGoneReasons(state.putAside, game);
-  return updateQuestion({ ...state, game, putAside });
+  return updateQuestions({ ...state, game, putAside });
 }
 
-function updateQuestion(state: GameState): GameState {
+function updateQuestions(state: GameState): GameState {
   const { game, putAside, outQuestion } = state;
+  const winnerId = calculateSuggestedWinner(game);
+  const winnerPutAside = state.winnerPutAside && winnerId !== undefined;
   return {
     ...state,
     outQuestion: findOutQuestion(game, putAside, outQuestion?.playerId),
+    winnerPutAside,
+    winnerQuestion: winnerPutAside ? undefined : winnerId,
   };
 }
 
@@ -130,7 +146,25 @@ export function keepPlaying(
   suggestion: EliminationSuggestion,
 ): GameState {
   const putAside = putReasonsAside(state.putAside, suggestion);
-  return updateQuestion({ ...state, putAside });
+  return updateQuestions({ ...state, putAside });
+}
+
+/** "Keep playing" after "Did Marco win?". */
+export function putWinnerAside(state: GameState): GameState {
+  return updateQuestions({ ...state, winnerPutAside: true });
+}
+
+/** Adds the waiting taps first: after the end, the game would refuse them. */
+export function endGame(state: GameState, event: GameEndEvent): GameState {
+  const ready = addAllTaps(state);
+  const result = addEvent(ready.game, event);
+  // Already ended: a very quick second tap, before the page changed.
+  if (!result.ok) return ready;
+  return {
+    ...changeGame(ready, result.game),
+    undoneEvent: undefined,
+    outEvent: undefined,
+  };
 }
 
 export function canUndo({ game, waitingTaps }: GameState): boolean {
@@ -143,9 +177,13 @@ export function undo(state: GameState): GameState {
   const result = undoLastEvent(ready.game);
   // Nothing to undo: a very quick tap, before the button was disabled.
   if (!result.ok) return state;
+  const undoneEvent = ready.game.events.at(-1);
+  // Whoever undoes the end wants to play on, or to end the game in another way.
+  const winnerPutAside =
+    ready.winnerPutAside || undoneEvent?.type === "game-end";
   return {
-    ...changeGame(ready, result.game),
-    undoneEvent: ready.game.events.at(-1),
+    ...changeGame({ ...ready, winnerPutAside }, result.game),
+    undoneEvent,
     outEvent: undefined,
   };
 }

@@ -5,8 +5,10 @@ import { createId } from "./createId";
 import {
   addAllTaps,
   addFinishedTaps,
+  endGame,
   goOut,
   keepPlaying,
+  putWinnerAside,
   startGameState,
   tap,
   undo,
@@ -15,7 +17,7 @@ import {
 import { finishTime, TAP_WAIT_MS, type TapEvent } from "./tapGroups";
 
 /**
- * Keeps the state of a running game. The rules for changing it are in
+ * Keeps the state of a game, from its start until people leave it. The rules for changing it are in
  * gameState.ts. This hook adds what they may not use: the clock, a timer and
  * random IDs.
  */
@@ -67,6 +69,24 @@ export function useGameState(startedGame: Game) {
     },
     keepPlaying(suggestion: EliminationSuggestion) {
       setState((state) => keepPlaying(state, suggestion));
+    },
+    putWinnerAside: () => setState(putWinnerAside),
+    endWithWinner(winnerId: string) {
+      const event = {
+        type: "game-end",
+        ...newIdAndTime(),
+        result: "win",
+        winnerId,
+      } as const;
+      setState((state) => endGame(state, event));
+    },
+    endWithDraw() {
+      const event = {
+        type: "game-end",
+        ...newIdAndTime(),
+        result: "draw",
+      } as const;
+      setState((state) => endGame(state, event));
     },
     addAllTaps: () => setState(addAllTaps),
     undo: () => setState(undo),
