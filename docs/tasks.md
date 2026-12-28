@@ -16,7 +16,7 @@ Status: `todo`, `doing`, `review`, `done`.
 | ID | Task | Status |
 |---|---|---|
 | 1.1 | Players, commanders and life changes as events | done |
-| 1.2 | Commander damage and poison | doing |
+| 1.2 | Commander damage and poison | review |
 | 1.3 | Undo and event history | todo |
 | 1.4 | Elimination suggestions, conceding, end of game | todo |
 
@@ -108,6 +108,8 @@ Found in reviews. None blocks other work.
   made only of spaces and repeated commander names are not tested on every player
   position. The app handles them correctly. No action planned.
 - Events keep the order in which they were added, even if a time is earlier. Test it in 1.3.
+- Import: check the type of every event, because an unknown type makes the totals fail.
+  Do this in 3.3.
 - Setup screen: limit the length of names, and refuse names made only of invisible
   characters. Do this in 2.2.
 - Zoom and sideways scrolling at 360 px were checked by hand. Add a test with 2.2.
