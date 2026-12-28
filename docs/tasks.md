@@ -9,8 +9,8 @@ Status: `todo`, `doing`, `review`, `done`.
 | 0.1 | Project documents and agent files | done |
 | 0.2 | Permission rules | done |
 | 0.3 | App skeleton with lint, tests and build | done |
-| 0.4 | Private GitHub repository | todo |
-| 0.5 | Automatic checks on GitHub | todo |
+| 0.4 | Private GitHub repository | done |
+| 0.5 | Automatic checks on GitHub | done |
 
 ## Step 1: Game logic
 | ID | Task | Status |
@@ -53,12 +53,14 @@ Status: `todo`, `doing`, `review`, `done`.
 
 ## Small follow-ups
 
-Found in the review of 0.3. None blocks other work.
+Found in the reviews of 0.3 and 0.5. None blocks other work.
 - Lint: `src/game/` can still use React and browser types without an import
   (`React.ReactNode`, `Window`), and `src/main.tsx` is not in the import rules.
   Fix with 1.1.
 - Lint: `.jsx` files are not checked. The project uses only TypeScript. Fix with 1.1.
 - Lint: nothing stops `src/ui/` from using IndexedDB directly. Fix with 3.1.
+- Lint: warnings, such as a missing `useEffect` dependency, do not fail the check.
+  Make them fail (`--max-warnings 0`) with 1.1.
 - Zoom and sideways scrolling at 360 px were checked by hand. Add a test with 2.2.
 
 ## Task template
