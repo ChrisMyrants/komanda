@@ -24,7 +24,7 @@ Status: `todo`, `doing`, `review`, `done`.
 | ID | Task | Status |
 |---|---|---|
 | 2.1 | Design of the setup and game screens | done |
-| 2.2 | Setup screen | doing |
+| 2.2 | Setup screen | review |
 | 2.3 | Game screen: life, undo, history | todo |
 | 2.4 | Commander damage, poison, elimination | todo |
 | 2.5 | End of game screen | todo |
