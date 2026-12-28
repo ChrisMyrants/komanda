@@ -15,6 +15,7 @@ import {
   expectPoison,
   expectQuestion,
   expectWaiting,
+  expectWinnerQuestion,
   fingerOn,
   FOUR,
   inDialog,
@@ -541,6 +542,8 @@ test.describe("the question", () => {
     await expectQuestion(page, "Anna", ["0 life"]);
     await answer(page, "Yes, out");
 
+    await expectWinnerQuestion(page, "Marco");
+    await answer(page, "Keep playing");
     await expectNoQuestion(page);
     await expectInGame(page, "Anna", false);
     await expectInGame(page, "Marco", true);
@@ -562,6 +565,8 @@ test("'Out' and 'Concede' work without a suggestion, but not for the last player
 
   await openPanel(page, "Marco");
   await inDialog(page, "Marco concedes").tap();
+  await expectWinnerQuestion(page, "Sara");
+  await answer(page, "Keep playing");
   await expect(dialog(page)).toHaveCount(0);
   await expect(page.getByText("Marco concedes")).toBeVisible();
   await expect(area(page, "Marco")).toContainText("Conceded");

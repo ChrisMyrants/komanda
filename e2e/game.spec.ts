@@ -8,7 +8,10 @@ import {
   fingerOn,
   FOUR,
   marks,
+  endWith,
+  expectResult,
   middleOf,
+  openEndGame,
   SIX,
   startGame,
   tapTimes,
@@ -272,7 +275,8 @@ test("leaving asks first: no keeps the game, yes goes back", async ({
 }) => {
   await startGame(page);
   await tapTimes(page, "Anna loses 1", 2);
-  await button(page, "Leave").tap();
+  await openEndGame(page);
+  await button(page, "Leave without a result").tap();
   await expect(
     page.getByRole("dialog", { name: "Leave this game?" }),
   ).toBeVisible();
@@ -281,7 +285,7 @@ test("leaving asks first: no keeps the game, yes goes back", async ({
   await button(page, "No, keep playing").tap();
 
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(button(page, "Leave")).toBeFocused();
+  await expect(button(page, "End game")).toBeFocused();
   await expectLife(page, "Anna", 38);
   await lookAtPage(page);
   await expectHistory(page, ["Anna loses 2, now at 38"]);
@@ -341,6 +345,29 @@ test.describe("keeping the screen on", () => {
     expect(await calls(page)).toEqual(["asked", "asked", "released"]);
     await changeVisibility(page, "visible");
     expect(await calls(page)).toHaveLength(3);
+  });
+
+  test("may turn off once the game has ended, and stays on again after undo", async ({
+    page,
+  }) => {
+    await replaceWakeLock(page, "works");
+    await startGame(page);
+    await endWith(page, "Draw");
+    await expectResult(page, "The game ends in a draw", [
+      [1, "Anna"],
+      [1, "Marco"],
+      [1, "Sara"],
+      [1, "Luca"],
+    ]);
+    expect(await calls(page)).toEqual(["asked", "released"]);
+    await changeVisibility(page, "visible");
+    expect(await calls(page)).toHaveLength(2);
+
+    await button(page, "Undo").tap();
+    await expectLife(page, "Anna", 40);
+    expect(await calls(page)).toEqual(["asked", "released", "asked"]);
+    await changeVisibility(page, "visible");
+    expect(await calls(page)).toHaveLength(4);
   });
 
   for (const kind of ["refused", "missing"] as const) {
@@ -449,8 +476,12 @@ test("a game with the keyboard only", async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeVisible();
   await keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(button(page, "Leave")).toBeFocused();
+  await expect(button(page, "End game")).toBeFocused();
 
+  // Past the four players and "Draw".
+  await keyboard.press("Enter");
+  for (let i = 0; i < 6; i++) await keyboard.press("Tab");
+  await expect(button(page, "Leave without a result")).toBeFocused();
   await keyboard.press("Enter");
   await keyboard.press("Tab");
   await expect(button(page, "Yes, leave")).toBeFocused();
@@ -501,7 +532,10 @@ test.describe("every button of the game screen", () => {
     await tapBesides("Close");
     await expect(dialog).toHaveCount(0);
     await lookAtPage(page);
-    await tapBesides("Leave");
+    await tapBesides("End game");
+    await expect(dialog).toHaveAccessibleName("End game");
+    await lookAtPage(page);
+    await tapBesides("Leave without a result");
     await expect(dialog).toHaveAccessibleName("Leave this game?");
     await lookAtPage(page);
     await tapBesides("No, keep playing");

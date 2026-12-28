@@ -104,9 +104,12 @@ export async function expectStarted(
   }
 }
 
-/** Leaves the game, and says yes to the question. */
+/** Leaves the game without a result, and says yes to the question. */
 export async function leaveGame(page: Page) {
-  await button(page, "Leave").tap();
+  await button(page, "End game").tap();
+  await expect(button(page, "Leave without a result")).toBeVisible();
+  await lookAtPage(page);
+  await button(page, "Leave without a result").tap();
   await expect(button(page, "Yes, leave")).toBeVisible();
   await lookAtPage(page);
   await button(page, "Yes, leave").tap();
