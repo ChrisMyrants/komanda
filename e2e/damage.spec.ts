@@ -16,6 +16,7 @@ import {
   expectQuestion,
   expectWaiting,
   fingerOn,
+  FOUR,
   inDialog,
   marks,
   openPanel,
@@ -402,10 +403,11 @@ test.describe("the question", () => {
     await page.waitForTimeout(700);
     await tapTimes(page, "Sara gains 1", 2);
 
-    await expectQuestion(page, "Anna", ["0 life"]);
-    await answer(page, "Keep playing");
+    // Marco was the first to reach 0.
     await expectQuestion(page, "Marco", ["0 life"]);
     await answer(page, "Yes, out");
+    await expectQuestion(page, "Anna", ["0 life"]);
+    await answer(page, "Keep playing");
     await expectNoQuestion(page);
     await expectInGame(page, "Anna", true);
     await expectInGame(page, "Marco", false);
@@ -418,6 +420,27 @@ test.describe("the question", () => {
       "Marco loses 3, now at 0",
     ]);
   });
+
+  for (const words of ["Yes, out", "Keep playing"] as const) {
+    test(`stays about the same player until '${words}'`, async ({ page }) => {
+      await startGame(page, FOUR, 3);
+      await pressTimes(button(page, "Marco loses 1"), 3);
+      // Anna is earlier in the list. Her taps still wait when he is asked about.
+      await page.waitForTimeout(900);
+      await pressTimes(button(page, "Anna loses 1"), 3);
+      await expect(dialog(page)).toHaveAccessibleName("Is Marco out?");
+      await expectWaiting(page, "Anna", "-3");
+      await expectWaiting(page, "Anna", "");
+
+      await expectQuestion(page, "Marco", ["0 life"]);
+      await answer(page, words);
+      await expectQuestion(page, "Anna", ["0 life"]);
+      await answer(page, "Keep playing");
+      await expectNoQuestion(page);
+      await expectInGame(page, "Marco", words === "Keep playing");
+      await expectInGame(page, "Anna", true);
+    });
+  }
 
   test("of the last two players, only one can go out", async ({ page }) => {
     await startGame(page, TWO, 3);

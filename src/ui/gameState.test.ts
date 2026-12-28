@@ -246,3 +246,46 @@ test("a reason that goes away and comes back in one go is forgotten", () => {
   expect(tapped.putAside).toHaveLength(1);
   expect(addAllTaps(tapped).putAside).toEqual([]);
 });
+
+/** "p2" reaches 0 life, and a second later "p1", who is earlier in the list. */
+const twoAtZero = tapAll(newState, ["p2", -40, 0], ["p1", -40, 1000]);
+
+test("an open question stays about the same player until it is answered", () => {
+  const first = addFinishedTaps(twoAtZero, START + 1500);
+  expect(first.outQuestion?.playerId).toBe("p2");
+  const open = addFinishedTaps(first, START + 2500);
+  expect(changes(open)).toHaveLength(2);
+  expect(open.outQuestion?.playerId).toBe("p2");
+
+  // Also when both groups are added at once.
+  expect(addAllTaps(twoAtZero).outQuestion?.playerId).toBe("p2");
+
+  const kept = keepPlaying(open, {
+    playerId: "p2",
+    reasons: [{ type: "life" }],
+  });
+  expect(kept.outQuestion?.playerId).toBe("p1");
+  const out = goOut(open, sampleElimination({ playerId: "p2" }));
+  expect(out.outQuestion?.playerId).toBe("p1");
+});
+
+test("undo closes the question when it takes its reason back", () => {
+  const twoAtZeroAtOnce = addAllTaps(twoAtZero);
+  // The last change was that of "p1", so "p2" is still asked about.
+  const once = undo(twoAtZeroAtOnce);
+  expect(once.outQuestion?.playerId).toBe("p2");
+  expect(undo(once).outQuestion).toBeUndefined();
+});
+
+test("'Keep playing' does not put aside a reason that was not on the screen", () => {
+  const open = addAllTaps(twoAtZero);
+  const shown = { playerId: "p2", reasons: [{ type: "life" }] } as const;
+  const tenPoison = samplePoisonChange({ playerId: "p2", amount: 10 });
+  const more = addAllTaps(tapInTurn(open, tenPoison));
+
+  const kept = keepPlaying(more, shown);
+  expect(kept.outQuestion).toEqual({
+    playerId: "p2",
+    reasons: [{ type: "life" }, { type: "poison" }],
+  });
+});

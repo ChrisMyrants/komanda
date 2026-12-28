@@ -6,7 +6,6 @@ import { addAllTaps, canUndo, type OutEvent } from "./gameState";
 import { HistoryPanel } from "./HistoryPanel";
 import { ignoreTapsForAMoment } from "./ignoreTaps";
 import { LastChange } from "./LastChange";
-import { findOutQuestion } from "./putAside";
 import { OutQuestion } from "./OutQuestion";
 import { PlayerArea } from "./PlayerArea";
 import { PlayerPanel } from "./PlayerPanel";
@@ -33,7 +32,7 @@ type OpenPanel =
 export function GameScreen({ startedGame, onLeave }: GameScreenProps) {
   const actions = useGameState(startedGame);
   const { state } = actions;
-  const { game, waitingTaps, putAside } = state;
+  const { game, waitingTaps } = state;
   const [openPanel, setOpenPanel] = useState<OpenPanel>();
   const heading = useRef<HTMLHeadingElement>(null);
   const undoButton = useRef<HTMLButtonElement>(null);
@@ -45,12 +44,7 @@ export function GameScreen({ startedGame, onLeave }: GameScreenProps) {
     () => calculateTotals(addAllTaps(state).game),
     [state],
   );
-  // The question looks at the game itself: a waiting tap can still be a mistake.
-  const suggestion = useMemo(
-    () => findOutQuestion(game, putAside),
-    [game, putAside],
-  );
-  const outQuestion = openPanel ? undefined : suggestion;
+  const outQuestion = openPanel ? undefined : state.outQuestion;
 
   // The button that opened this page is gone. Without this, a screen reader
   // would not notice the new page.

@@ -8,7 +8,12 @@ import type {
   Time,
 } from "../game/game";
 import { undoLastEvent } from "../game/undoLastEvent";
-import { forgetGoneReasons, putReasonsAside, type ReasonKey } from "./putAside";
+import {
+  findOutQuestion,
+  forgetGoneReasons,
+  putReasonsAside,
+  type ReasonKey,
+} from "./putAside";
 import { addTap, finishTime, type TapEvent } from "./tapGroups";
 
 /** The events that take a player out of the game. */
@@ -25,6 +30,12 @@ export interface GameState {
   readonly waitingTaps: readonly TapEvent[];
   /** The reasons that were answered with "Keep playing" and still apply. */
   readonly putAside: readonly ReasonKey[];
+  /**
+   * The player to ask "Is Anna out?" about, and why. It is kept here because it
+   * stays about the same player when others reach a limit too. An open panel
+   * hides it. It looks at the game itself: a waiting tap can still be a mistake.
+   */
+  readonly outQuestion?: EliminationSuggestion;
   /** What the last undo took back, until something else happens. */
   readonly undoneEvent?: GameEvent;
   /** The player who has just gone out, until something else happens. */
@@ -84,7 +95,16 @@ function addGroup(state: GameState, group: TapEvent): GameState {
 
 /** Every change of the game goes through here, one event at a time. */
 function changeGame(state: GameState, game: Game): GameState {
-  return { ...state, game, putAside: forgetGoneReasons(state.putAside, game) };
+  const putAside = forgetGoneReasons(state.putAside, game);
+  return updateQuestion({ ...state, game, putAside });
+}
+
+function updateQuestion(state: GameState): GameState {
+  const { game, putAside, outQuestion } = state;
+  return {
+    ...state,
+    outQuestion: findOutQuestion(game, putAside, outQuestion?.playerId),
+  };
 }
 
 /** Adds the waiting taps first: later, the game would refuse those of a player who is out. */
@@ -101,12 +121,16 @@ export function goOut(state: GameState, event: OutEvent): GameState {
   };
 }
 
-/** "Keep playing": does not ask again for these reasons while they last. */
+/**
+ * "Keep playing": does not ask again for these reasons while they last. They are
+ * the ones that were on the screen, so one that nobody has read is still asked.
+ */
 export function keepPlaying(
   state: GameState,
   suggestion: EliminationSuggestion,
 ): GameState {
-  return { ...state, putAside: putReasonsAside(state.putAside, suggestion) };
+  const putAside = putReasonsAside(state.putAside, suggestion);
+  return updateQuestion({ ...state, putAside });
 }
 
 export function canUndo({ game, waitingTaps }: GameState): boolean {

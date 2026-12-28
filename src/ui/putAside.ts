@@ -25,14 +25,21 @@ function reasonKeys({
   );
 }
 
-/** The first player with a reason that was not put aside, if there is one. */
+/**
+ * The player to ask about, with every reason: one with a reason that was not put
+ * aside. The player who is already asked about comes first, and then the order
+ * of the list. Otherwise the question could change to another player just before
+ * someone answers it.
+ */
 export function findOutQuestion(
   game: Game,
   putAside: readonly ReasonKey[],
+  askedPlayerId?: string,
 ): EliminationSuggestion | undefined {
-  return calculateEliminationSuggestions(game).find((suggestion) =>
+  const toAsk = calculateEliminationSuggestions(game).filter((suggestion) =>
     reasonKeys(suggestion).some((key) => !putAside.includes(key)),
   );
+  return toAsk.find(({ playerId }) => playerId === askedPlayerId) ?? toAsk[0];
 }
 
 /** "Keep playing": remembers every reason that was in the question. */

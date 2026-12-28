@@ -97,6 +97,33 @@ test("asks about several players in turn, each with their own answer", () => {
   expect(findOutQuestion(game, keepPlaying(game, first))).toBeUndefined();
 });
 
+test("the question stays about the same player while a reason is left", () => {
+  const both = gameAfter(life(-100, "p2"), life(-100, "p1"));
+  expect(findOutQuestion(both, [], "p2")?.playerId).toBe("p2");
+
+  // A new reason joins the question, and the first one goes away.
+  const poisonOfP2 = samplePoisonChange({ playerId: "p2", amount: 10 });
+  const moreForP2 = gameAfter(life(-100, "p2"), life(-100, "p1"), poisonOfP2);
+  expect(findOutQuestion(moreForP2, [], "p2")).toEqual({
+    playerId: "p2",
+    reasons: [{ type: "life" }, { type: "poison" }],
+  });
+  const lessForP2 = gameAfter(...moreForP2.events, life(1, "p2"));
+  expect(findOutQuestion(lessForP2, [], "p2")).toEqual({
+    playerId: "p2",
+    reasons: [{ type: "poison" }],
+  });
+});
+
+test("the question goes on to the next player when no reason is left", () => {
+  const better = gameAfter(life(-100, "p2"), life(-100, "p1"), life(1, "p2"));
+  expect(findOutQuestion(better, [], "p2")?.playerId).toBe("p1");
+
+  const out = sampleElimination({ playerId: "p2" });
+  const wentOut = gameAfter(life(-100, "p2"), life(-100, "p1"), out);
+  expect(findOutQuestion(wentOut, [], "p2")?.playerId).toBe("p1");
+});
+
 test("undoing that someone went out does not ask again", () => {
   const atZero = gameAfter(life(-100, "p1"), life(-100, "p2"));
   const putAside = keepPlaying(atZero, keepPlaying(atZero));
