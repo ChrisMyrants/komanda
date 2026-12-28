@@ -10,7 +10,7 @@ Status: `todo`, `doing`, `review`, `done`.
 | 0.2 | Permission rules | done |
 | 0.3 | App skeleton with lint, tests and build | done |
 | 0.4 | Private GitHub repository | done |
-| 0.5 | Automatic checks on GitHub | doing |
+| 0.5 | Automatic checks on GitHub | review |
 
 ## Step 1: Game logic
 | ID | Task | Status |
