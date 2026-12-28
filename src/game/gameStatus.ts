@@ -20,6 +20,14 @@ export function playersStillIn(game: Game): readonly Player[] {
   return game.players.filter(({ id }) => !isOut(game, id));
 }
 
+/**
+ * Whether a player can still go out. The last one cannot: otherwise the order of
+ * the taps would decide who comes first.
+ */
+export function canSomeoneGoOut(game: Game): boolean {
+  return playersStillIn(game).length > 1;
+}
+
 /** The event that ended the game, or undefined while it is still running. */
 export function findGameEnd(game: Game): GameEndEvent | undefined {
   return game.events.find((event) => event.type === "game-end");

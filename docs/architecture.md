@@ -79,6 +79,9 @@ changes life.
 Eliminations and the winner are only suggested. Someone adds the event, and an
 elimination is possible without a suggestion.
 **Why:** many cards change who loses and when.
+After "Keep playing", the app asks again only for a new reason, or when the reason went away
+and came back.
+**Why:** a card can keep a player in the game at 0 life for many turns.
 
 ### 13. A player who is out no longer changes
 Later events for that player are refused, and a mistake is fixed with undo. Their
@@ -89,6 +92,9 @@ commanders can still deal damage, because an opponent may control them.
 The last player cannot be eliminated or concede. If the last players lose at the same
 time, the game ends as a draw while they are still in it.
 **Why:** otherwise the order of the taps would decide who comes first.
+
+Two players who go out at the same moment, with others still in, get different places in the
+order of the taps. The owner can judge this after the first real game.
 
 ### 15. The phone lies flat, and each area faces its player
 The owner chose option A in `docs/design/mockup.html`. Undo, history and end of game sit
@@ -104,8 +110,10 @@ on minus are one change of -7. The mock-up waits 1.5 seconds after the last tap.
 Each player's taps are grouped on their own, because several people may tap at once. The
 event is added when the group is finished, and undo or opening the history finishes it.
 
-On the life buttons, fingers act when they are lifted (`pointerup`), and mouse, keyboard
-and screen readers on `click`. Other controls act on `click`.
+Damage from each commander and poison are grouped in the same way, each on its own.
+
+On all buttons of the game screen, fingers and pens act when they are lifted (`pointerup`),
+and mouse, keyboard and screen readers on `click`.
 **Why:** browsers send no `click` when two fingers overlap, so taps would be lost when two
 people tap at once.
 

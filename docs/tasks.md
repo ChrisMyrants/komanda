@@ -26,7 +26,7 @@ Status: `todo`, `doing`, `review`, `done`.
 | 2.1 | Design of the setup and game screens | done |
 | 2.2 | Setup screen | done |
 | 2.3 | Game screen: life, undo, history | done |
-| 2.4 | Commander damage, poison, elimination | todo |
+| 2.4 | Commander damage, poison, elimination | done |
 | 2.5 | End of game screen | todo |
 
 **Checkpoint:** the owner plays a real game before step 3 begins.
@@ -60,25 +60,23 @@ Found in reviews. None blocks other work.
   position. The app handles them correctly. No action planned.
 - Import: check the type of every event, because an unknown type makes the totals fail,
   and refuse a draw that has a winner. Do this in 3.3.
-- Elimination suggestions stay as long as their reason does. The game screen needs a way
-  to put one aside when a card keeps the player in the game. Do this in 2.4.
-- Two players who go out at the same moment, with others still in, get different places
-  in the order of the taps. Ask the owner in 2.4 whether they should share a place.
 - The optional note at the end of a game is not part of the game logic yet. Decide in 2.5
   where it is kept.
 - Player IDs are made per form, so the same person has a different ID in every setup.
   Decide in 3.1 how to recognise people across games.
-- When the page changes or jumps, ignore taps for a moment (2.2). Keep this in mind in 2.4
-  and 2.5.
-- Game screen: a long swipe down may make the phone's browser reload the page, and the game
-  is lost. Switch that off at the start of 2.4, and check it on a phone.
-- Game screen: Undo, History and Leave can miss a tap while another finger is on the screen.
-  Make them work like the life buttons in 2.4.
-- Game screen: a pen on some laptops may count one tap twice. Fix it with the point above.
-- History: its speed was measured with life changes only. Measure it again in 2.4 with
-  commander damage, which is the slowest.
+- When the page changes or jumps, ignore taps for a moment (2.2). Keep this in mind in 2.5.
 - Setup screen: with text enlarged to 150%, the page scrolls sideways a little at 360 px.
   Check it on a phone that uses larger text, at the checkpoint after step 2.
+- Which suggestions were put aside with "Keep playing" is not part of the saved game. Decide
+  in 3.1 whether a resumed game should remember it.
+- When every player still in the game reaches a limit at once, the way to a draw comes with
+  the end of the game. Do this in 2.5.
+- "Concede" is close to the poison buttons and acts at once. Ask at the checkpoint after
+  step 2 whether anyone hit it by accident.
+- "Is ... out?" asked twice in a row about the same player does not start the half-second
+  pause again. Hardly reachable. Fix it in 2.5, where the question changes anyway.
+- Undoing "Yes, out" asks the same question again at once. Ask at the checkpoint whether that
+  is annoying.
 - Suggesting names and commanders used before needs saved data. Add it to the setup screen
   with 3.1.
 

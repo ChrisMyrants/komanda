@@ -3,6 +3,7 @@ import { calculateHistory } from "../game/calculateHistory";
 import type { Game, GameEvent } from "../game/game";
 import { describeEntry } from "./eventWords";
 import { ModalDialog } from "./ModalDialog";
+import { TapButton } from "./TapButton";
 
 interface HistoryPanelProps {
   game: Game;
@@ -28,12 +29,10 @@ export function HistoryPanel({ game, onClose }: HistoryPanelProps) {
   }
 
   return (
-    <ModalDialog titleId={titleId} className="history" onClose={onClose}>
-      <div className="line history-top">
+    <ModalDialog titleId={titleId} className="panel" onClose={onClose}>
+      <div className="line panel-top">
         <h2 id={titleId}>History</h2>
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
+        <TapButton onTap={onClose}>Close</TapButton>
       </div>
       {newestFirst.length === 0 && <p>Nothing has happened yet.</p>}
       <ul>

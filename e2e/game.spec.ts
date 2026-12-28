@@ -1,73 +1,26 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import {
+  area,
+  expectHistory,
+  expectLife,
+  expectWaiting,
+  fingerOn,
+  FOUR,
+  marks,
+  middleOf,
+  SIX,
+  startGame,
+  tapTimes,
+  useFingers,
+} from "./gamePage";
+import {
   button,
   controlAt,
   expectNames,
-  expectStarted,
-  fillPlayers,
   leaveGame,
-  lifeField,
   lookAtPage,
 } from "./setupPage";
-
-const FOUR = ["Anna", "Marco", "Sara", "Luca"];
-const SIX = [...FOUR, "Giulia", "Paolo"];
-
-/** Goes from the empty form to the game screen, and waits until taps count. */
-async function startGame(page: Page, names = FOUR, life = 40) {
-  await page.goto("/");
-  for (let i = 4; i < names.length; i++) {
-    await button(page, "+ Add player").tap();
-  }
-  for (let i = 4; i > names.length; i--) {
-    await button(page, `Remove player ${i}`).tap();
-  }
-  await fillPlayers(page, names);
-  await lifeField(page).fill(String(life));
-  await button(page, "Start game").tap();
-  await expectStarted(page, names, { life });
-  await lookAtPage(page);
-}
-
-function area(page: Page, name: string) {
-  return page.getByRole("region", { name, exact: true });
-}
-
-async function expectLife(page: Page, name: string, life: number) {
-  await expect(area(page, name).getByRole("status")).toHaveText(String(life));
-}
-
-/** Checks the sum that is not in the history yet. "" when there is none. */
-async function expectWaiting(page: Page, name: string, sum: string) {
-  await expect(area(page, name).locator(".waiting")).toHaveText(sum);
-}
-
-async function tapTimes(page: Page, name: string, times: number) {
-  for (let i = 0; i < times; i++) await button(page, name).tap();
-}
-
-/** Opens the history, checks every line, and closes it again. */
-async function expectHistory(page: Page, lines: string[]) {
-  await button(page, "History").tap();
-  await expect(page.getByRole("dialog", { name: "History" })).toBeVisible();
-  await expect(page.getByRole("listitem")).toHaveText(lines);
-  await lookAtPage(page);
-  await button(page, "Close").tap();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await lookAtPage(page);
-}
-
-async function boxOf(page: Page, name: string) {
-  const box = await button(page, name).boundingBox();
-  if (!box) throw new Error(`'${name}' is not on the page`);
-  return box;
-}
-
-async function middleOf(page: Page, name: string) {
-  const { x, y, width, height } = await boxOf(page, name);
-  return { x: x + width / 2, y: y + height / 2 };
-}
 
 /** Where the bottom of each area points, for 2 to 6 players. */
 const SEATS: Record<number, string[]> = {
@@ -444,7 +397,7 @@ test("every button is large enough, also in landscape", async ({ page }) => {
   ]) {
     await page.setViewportSize(viewport);
     const buttons = await page.getByRole("button").all();
-    expect(buttons).toHaveLength(15);
+    expect(buttons).toHaveLength(21);
     for (const one of buttons) {
       const box = await one.boundingBox();
       expect(box?.width).toBeGreaterThanOrEqual(44);
@@ -468,11 +421,14 @@ test("a game with the keyboard only", async ({ page }) => {
   await expectLife(page, "Anna", 38);
   await keyboard.press("Tab");
   await keyboard.press("Tab");
+  await expect(marks(page, "Anna")).toBeFocused();
+  await keyboard.press("Tab");
   await keyboard.press("Tab");
   await expect(button(page, "Marco gains 1")).toBeFocused();
   await keyboard.press("Enter");
   await expectLife(page, "Marco", 41);
 
+  await keyboard.press("Tab");
   await keyboard.press("Tab");
   await expect(button(page, "Undo")).toBeFocused();
   await keyboard.press("Enter");
@@ -500,4 +456,106 @@ test("a game with the keyboard only", async ({ page }) => {
   await expect(button(page, "Yes, leave")).toBeFocused();
   await keyboard.press("Enter");
   await expectNames(page, FOUR);
+});
+
+test("pulling the page down does not reload it, on both screens", async ({
+  page,
+}) => {
+  // The gesture belongs to the browser around the page, which tests cannot
+  // reach. So this checks the style that switches it off.
+  const pullingDown = () =>
+    page.evaluate(
+      () => getComputedStyle(document.documentElement).overscrollBehaviorY,
+    );
+  await page.goto("/");
+  await expect(button(page, "Start game")).toBeVisible();
+  expect(await pullingDown()).toBe("none");
+
+  await startGame(page);
+  expect(await pullingDown()).toBe("none");
+});
+
+test.describe("every button of the game screen", () => {
+  test("works while another finger is on the screen", async ({ page }) => {
+    await startGame(page);
+    const fingers = await useFingers(page);
+    const resting = await fingerOn(page, "Luca gains 1", 1);
+    /** Taps a button while the first finger stays where it is. */
+    async function tapBesides(name: string) {
+      const second = await fingerOn(page, name, 2);
+      await fingers.down(resting, second);
+      await fingers.up(second);
+    }
+
+    await fingers.down(resting);
+    await tapBesides("Anna loses 1");
+    await expectLife(page, "Anna", 39);
+    await tapBesides("Undo");
+    await expect(page.getByText("Undone: Anna loses 1")).toBeVisible();
+    await expectLife(page, "Anna", 40);
+
+    await tapBesides("History");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toHaveAccessibleName("History");
+    await lookAtPage(page);
+    await tapBesides("Close");
+    await expect(dialog).toHaveCount(0);
+    await lookAtPage(page);
+    await tapBesides("Leave");
+    await expect(dialog).toHaveAccessibleName("Leave this game?");
+    await lookAtPage(page);
+    await tapBesides("No, keep playing");
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test("counts one tap of a pen once, also without touch events", async ({
+    page,
+  }) => {
+    await startGame(page);
+    const touchEvents = await page.evaluateHandle(() => {
+      const seen: string[] = [];
+      for (const type of ["touchstart", "touchend", "click"]) {
+        window.addEventListener(type, () => seen.push(type), true);
+      }
+      return seen;
+    });
+    const client = await page.context().newCDPSession(page);
+    async function tapWithPen(name: string) {
+      const place = await middleOf(page, name);
+      for (const type of ["mousePressed", "mouseReleased"] as const) {
+        await client.send("Input.dispatchMouseEvent", {
+          type,
+          ...place,
+          button: "left",
+          clickCount: 1,
+          pointerType: "pen",
+        });
+      }
+    }
+
+    await tapWithPen("Anna loses 1");
+    await expectLife(page, "Anna", 39);
+    await tapWithPen("Anna loses 1");
+    await expectLife(page, "Anna", 38);
+    await tapWithPen("Marco gains 1");
+    await tapWithPen("Undo");
+    await expectLife(page, "Marco", 40);
+    await expectLife(page, "Anna", 38);
+    // The pen did send the second event that must not count.
+    expect(await touchEvents.jsonValue()).toEqual(Array(4).fill("click"));
+  });
+
+  test("ignores a finger that slides", async ({ page }) => {
+    await startGame(page);
+    const fingers = await useFingers(page);
+    const finger = await fingerOn(page, "Anna loses 1", 1);
+    await fingers.down(finger);
+    for (const moved of [10, 20, 30]) {
+      await fingers.move({ ...finger, y: finger.y + moved });
+    }
+    await fingers.up();
+    await button(page, "Marco loses 1").tap();
+    await expectLife(page, "Marco", 39);
+    await expectLife(page, "Anna", 40);
+  });
 });

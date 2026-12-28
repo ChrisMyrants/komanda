@@ -3,7 +3,7 @@ import { poisonOf } from "./calculatePoison";
 import { isEmptyId, isValidTime, isWholeNumber } from "./checks";
 import type { Game, GameEvent } from "./game";
 import type { RefusalReason } from "./gameResult";
-import { findGameEnd, isOut, playersStillIn } from "./gameStatus";
+import { canSomeoneGoOut, findGameEnd, isOut } from "./gameStatus";
 
 /**
  * Returns the first reason to refuse the event, or undefined when it can be
@@ -76,8 +76,7 @@ function findProblemOfType(
 
     case "elimination":
     case "concession":
-      // Otherwise the order of the taps would decide who comes first.
-      return playersStillIn(game).length === 1 ? "last-player" : undefined;
+      return canSomeoneGoOut(game) ? undefined : "last-player";
 
     case "game-end":
       return undefined;

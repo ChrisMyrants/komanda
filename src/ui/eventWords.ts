@@ -1,5 +1,9 @@
 import { assertNever } from "../game/assertNever";
+import { calculateCommanderDamage } from "../game/calculateCommanderDamage";
+import type { EliminationSuggestion } from "../game/calculateEliminationSuggestions";
 import type { HistoryEntry } from "../game/calculateHistory";
+import { calculateLife } from "../game/calculateLife";
+import { calculatePoison } from "../game/calculatePoison";
 import type { Game, GameEvent } from "../game/game";
 
 /** Says what happened, such as "Anna loses 3". */
@@ -51,12 +55,52 @@ export function describeEntry(
   }
 }
 
+/** Says why a player should be out, such as "21 damage from Atraxa (Marco)". */
+export function describeReasons(
+  game: Game,
+  { playerId, reasons }: EliminationSuggestion,
+): string[] {
+  return reasons.flatMap((reason) => {
+    switch (reason.type) {
+      case "life":
+        return `${calculateLife(game).get(playerId)} life`;
+      case "commander-damage": {
+        const damage = calculateCommanderDamage(game).get(playerId);
+        return reason.commanderIds.map(
+          (id) =>
+            `${damage?.get(id)} damage from ${commanderName(game, id)} (${ownerName(game, id)})`,
+        );
+      }
+      case "poison":
+        return `${calculatePoison(game).get(playerId)} poison counters`;
+      default:
+        return assertNever(reason);
+    }
+  });
+}
+
+/** How the player left the game, or undefined while they are still in it. */
+export function describeOut(
+  game: Game,
+  playerId: string,
+): "Out" | "Conceded" | undefined {
+  for (const event of game.events) {
+    if (event.type === "elimination" && event.playerId === playerId) {
+      return "Out";
+    }
+    if (event.type === "concession" && event.playerId === playerId) {
+      return "Conceded";
+    }
+  }
+  return undefined;
+}
+
 /** Writes a waiting sum with its sign, such as "+2" or "-7". */
 export function signed(amount: number): string {
   return amount > 0 ? `+${amount}` : String(amount);
 }
 
-function playerName(game: Game, playerId: string): string | undefined {
+export function playerName(game: Game, playerId: string): string | undefined {
   return game.players.find(({ id }) => id === playerId)?.name;
 }
 
@@ -64,4 +108,10 @@ function commanderName(game: Game, commanderId: string): string | undefined {
   return game.players
     .flatMap(({ commanders }) => commanders)
     .find(({ id }) => id === commanderId)?.name;
+}
+
+function ownerName(game: Game, commanderId: string): string | undefined {
+  return game.players.find(({ commanders }) =>
+    commanders.some(({ id }) => id === commanderId),
+  )?.name;
 }

@@ -11,28 +11,17 @@ export type DamageByCommander = ReadonlyMap<string, number>;
 export function calculateCommanderDamage(
   game: Game,
 ): ReadonlyMap<string, DamageByCommander> {
-  return new Map(
-    game.players.map((player) => [player.id, damageTakenBy(game, player.id)]),
-  );
-}
-
-function damageTakenBy(game: Game, playerId: string): DamageByCommander {
   const commanders = game.players.flatMap((player) => player.commanders);
-  return new Map(
-    commanders.map(({ id }) => [id, damageBetween(game, id, playerId)]),
-  );
-}
+  const noDamage = () => new Map(commanders.map(({ id }) => [id, 0]));
+  const damage = new Map(game.players.map(({ id }) => [id, noDamage()]));
 
-function damageBetween(
-  game: Game,
-  commanderId: string,
-  playerId: string,
-): number {
-  return game.events
-    .filter((event) => event.type === "commander-damage")
-    .filter(
-      (event) =>
-        event.commanderId === commanderId && event.playerId === playerId,
-    )
-    .reduce((total, event) => total + event.amount, 0);
+  // The events are read only once, because the history does this work again for
+  // every event of a long game.
+  for (const event of game.events) {
+    if (event.type !== "commander-damage") continue;
+    const taken = damage.get(event.playerId);
+    const before = taken?.get(event.commanderId) ?? 0;
+    taken?.set(event.commanderId, before + event.amount);
+  }
+  return damage;
 }

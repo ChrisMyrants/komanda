@@ -1,7 +1,23 @@
 import { addEvent } from "../game/addEvent";
-import type { Game, GameEvent, Time } from "../game/game";
+import type { EliminationSuggestion } from "../game/calculateEliminationSuggestions";
+import type {
+  ConcessionEvent,
+  EliminationEvent,
+  Game,
+  GameEvent,
+  Time,
+} from "../game/game";
 import { undoLastEvent } from "../game/undoLastEvent";
-import { addTap, finishTime, type LifeTap, type TapGroup } from "./tapGroups";
+import {
+  findOutQuestion,
+  forgetGoneReasons,
+  putReasonsAside,
+  type ReasonKey,
+} from "./putAside";
+import { addTap, finishTime, type TapEvent } from "./tapGroups";
+
+/** The events that take a player out of the game. */
+export type OutEvent = EliminationEvent | ConcessionEvent;
 
 /**
  * Everything that changes during a game. The functions below never change it:
@@ -10,21 +26,44 @@ import { addTap, finishTime, type LifeTap, type TapGroup } from "./tapGroups";
  */
 export interface GameState {
   readonly game: Game;
-  /** Taps on life that are not events yet, in the order of their last tap. */
-  readonly waitingTaps: readonly TapGroup[];
-  /** What the last undo took back, until life changes again. */
+  /** Groups of taps that are not in the game yet, in the order of their last tap. */
+  readonly waitingTaps: readonly TapEvent[];
+  /** The reasons that were answered with "Keep playing" and still apply. */
+  readonly putAside: readonly ReasonKey[];
+  /**
+   * The player to ask "Is Anna out?" about, and why. It is kept here because it
+   * stays about the same player when others reach a limit too. An open panel
+   * hides it. It looks at the game itself: a waiting tap can still be a mistake.
+   */
+  readonly outQuestion?: EliminationSuggestion;
+  /** What the last undo took back, until something else happens. */
   readonly undoneEvent?: GameEvent;
+  /** The player who has just gone out, until something else happens. */
+  readonly outEvent?: OutEvent;
 }
 
 export function startGameState(game: Game): GameState {
-  return { game, waitingTaps: [] };
+  return { game, waitingTaps: [], putAside: [] };
 }
 
-export function tapLife(state: GameState, tap: LifeTap): GameState {
+export function tap(state: GameState, tap: TapEvent): GameState {
   // A busy phone can be late in finishing a group. A tap that comes after its
   // time must still start a new one.
-  const { game, waitingTaps } = addFinishedTaps(state, tap.time);
-  return { game, waitingTaps: addTap(waitingTaps, tap) };
+  const ready = addFinishedTaps(state, tap.time);
+  const waitingTaps = addTap(ready.waitingTaps, tap);
+
+  // The game must accept the group later, so it is asked now. It refuses a tap
+  // on a player whom someone else has just taken out, or poison below 0. No
+  // other waiting group can change its answer.
+  const group = waitingTaps.find((group) => !ready.waitingTaps.includes(group));
+  if (group && !addEvent(ready.game, group).ok) return ready;
+
+  return {
+    ...ready,
+    waitingTaps,
+    undoneEvent: undefined,
+    outEvent: undefined,
+  };
 }
 
 /** Turns the groups whose time is over into events. */
@@ -40,25 +79,58 @@ export function addAllTaps(state: GameState): GameState {
   return addToGame(state, state.waitingTaps);
 }
 
-function addToGame(state: GameState, groups: readonly TapGroup[]): GameState {
+function addToGame(state: GameState, groups: readonly TapEvent[]): GameState {
   return {
-    ...state,
-    game: groups.reduce(addGroup, state.game),
+    ...groups.reduce(addGroup, state),
     waitingTaps: state.waitingTaps.filter((group) => !groups.includes(group)),
   };
 }
 
-function addGroup(game: Game, group: TapGroup): Game {
-  const result = addEvent(game, {
-    type: "life-change",
-    id: group.id,
-    time: group.lastTapAt,
-    playerId: group.playerId,
-    amount: group.amount,
-  });
+function addGroup(state: GameState, group: TapEvent): GameState {
+  const result = addEvent(state.game, group);
   // Only a mistake in our code can cause this, so there is nothing to show.
-  if (!result.ok) throw new Error(`Life change refused: ${result.reason}`);
-  return result.game;
+  if (!result.ok) throw new Error(`Taps refused: ${result.reason}`);
+  return changeGame(state, result.game);
+}
+
+/** Every change of the game goes through here, one event at a time. */
+function changeGame(state: GameState, game: Game): GameState {
+  const putAside = forgetGoneReasons(state.putAside, game);
+  return updateQuestion({ ...state, game, putAside });
+}
+
+function updateQuestion(state: GameState): GameState {
+  const { game, putAside, outQuestion } = state;
+  return {
+    ...state,
+    outQuestion: findOutQuestion(game, putAside, outQuestion?.playerId),
+  };
+}
+
+/** Adds the waiting taps first: later, the game would refuse those of a player who is out. */
+export function goOut(state: GameState, event: OutEvent): GameState {
+  const ready = addAllTaps(state);
+  const result = addEvent(ready.game, event);
+  // Already out, or the last player: a very quick second tap, before the button
+  // was disabled.
+  if (!result.ok) return ready;
+  return {
+    ...changeGame(ready, result.game),
+    undoneEvent: undefined,
+    outEvent: event,
+  };
+}
+
+/**
+ * "Keep playing": does not ask again for these reasons while they last. They are
+ * the ones that were on the screen, so one that nobody has read is still asked.
+ */
+export function keepPlaying(
+  state: GameState,
+  suggestion: EliminationSuggestion,
+): GameState {
+  const putAside = putReasonsAside(state.putAside, suggestion);
+  return updateQuestion({ ...state, putAside });
 }
 
 export function canUndo({ game, waitingTaps }: GameState): boolean {
@@ -67,13 +139,13 @@ export function canUndo({ game, waitingTaps }: GameState): boolean {
 
 /** Adds the waiting taps first, so that undo takes back the latest change. */
 export function undo(state: GameState): GameState {
-  const { game } = addAllTaps(state);
-  const result = undoLastEvent(game);
+  const ready = addAllTaps(state);
+  const result = undoLastEvent(ready.game);
   // Nothing to undo: a very quick tap, before the button was disabled.
   if (!result.ok) return state;
   return {
-    game: result.game,
-    waitingTaps: [],
-    undoneEvent: game.events.at(-1),
+    ...changeGame(ready, result.game),
+    undoneEvent: ready.game.events.at(-1),
+    outEvent: undefined,
   };
 }
