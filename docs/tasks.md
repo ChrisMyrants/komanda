@@ -61,6 +61,7 @@ Acceptance criteria:
 1. Suggestions are calculated, never stored. A player still in the game is suggested at 0
    life or less, at 21 or more damage from a single commander, and at 10 or more poison.
    Every reason that applies is given, and for damage also which commanders.
+   The last player still in the game is never suggested, because criterion 6 would refuse it.
 2. A suggestion changes nothing by itself. The player stays in the game until an
    elimination is added.
 3. Elimination and conceding are two different types of event, each with an ID, a time and
@@ -98,7 +99,8 @@ the task only if the app itself behaves wrongly.
   life is above 0.
 - c. All three reasons at once; two commanders with 21 or more each; two players suggested
   at the same time.
-- d. A suggestion goes away when its reason does, and when the player is out.
+- d. A suggestion goes away when its reason does, when the player is out, and when the
+  player is the last one left. That player is then only the suggested winner.
 - e. Elimination with and without a suggestion. Conceding. The two can be told apart.
 - f. For a player who is out by elimination, and for one who conceded: each of the five
   types of event in criterion 4 is refused.
@@ -137,6 +139,8 @@ Found in reviews. None blocks other work.
   to put one aside when a card keeps the player in the game. Do this in 2.4.
 - The optional note at the end of a game is not part of the game logic yet. Decide in 2.5
   where it is kept.
+- Decide the oldest browsers to support in 2.1. The standings use `toReversed()`, which
+  needs roughly Safari 16 or Chrome 110.
 - Setup screen: limit the length of names, and refuse names made only of invisible
   characters. Do this in 2.2.
 - Zoom and sideways scrolling at 360 px were checked by hand. Add a test with 2.2.
