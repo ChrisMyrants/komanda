@@ -1,73 +1,23 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import {
+  area,
+  expectHistory,
+  expectLife,
+  expectWaiting,
+  FOUR,
+  middleOf,
+  SIX,
+  startGame,
+  tapTimes,
+} from "./gamePage";
+import {
   button,
   controlAt,
   expectNames,
-  expectStarted,
-  fillPlayers,
   leaveGame,
-  lifeField,
   lookAtPage,
 } from "./setupPage";
-
-const FOUR = ["Anna", "Marco", "Sara", "Luca"];
-const SIX = [...FOUR, "Giulia", "Paolo"];
-
-/** Goes from the empty form to the game screen, and waits until taps count. */
-async function startGame(page: Page, names = FOUR, life = 40) {
-  await page.goto("/");
-  for (let i = 4; i < names.length; i++) {
-    await button(page, "+ Add player").tap();
-  }
-  for (let i = 4; i > names.length; i--) {
-    await button(page, `Remove player ${i}`).tap();
-  }
-  await fillPlayers(page, names);
-  await lifeField(page).fill(String(life));
-  await button(page, "Start game").tap();
-  await expectStarted(page, names, { life });
-  await lookAtPage(page);
-}
-
-function area(page: Page, name: string) {
-  return page.getByRole("region", { name, exact: true });
-}
-
-async function expectLife(page: Page, name: string, life: number) {
-  await expect(area(page, name).getByRole("status")).toHaveText(String(life));
-}
-
-/** Checks the sum that is not in the history yet. "" when there is none. */
-async function expectWaiting(page: Page, name: string, sum: string) {
-  await expect(area(page, name).locator(".waiting")).toHaveText(sum);
-}
-
-async function tapTimes(page: Page, name: string, times: number) {
-  for (let i = 0; i < times; i++) await button(page, name).tap();
-}
-
-/** Opens the history, checks every line, and closes it again. */
-async function expectHistory(page: Page, lines: string[]) {
-  await button(page, "History").tap();
-  await expect(page.getByRole("dialog", { name: "History" })).toBeVisible();
-  await expect(page.getByRole("listitem")).toHaveText(lines);
-  await lookAtPage(page);
-  await button(page, "Close").tap();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await lookAtPage(page);
-}
-
-async function boxOf(page: Page, name: string) {
-  const box = await button(page, name).boundingBox();
-  if (!box) throw new Error(`'${name}' is not on the page`);
-  return box;
-}
-
-async function middleOf(page: Page, name: string) {
-  const { x, y, width, height } = await boxOf(page, name);
-  return { x: x + width / 2, y: y + height / 2 };
-}
 
 /** Where the bottom of each area points, for 2 to 6 players. */
 const SEATS: Record<number, string[]> = {
@@ -500,4 +450,21 @@ test("a game with the keyboard only", async ({ page }) => {
   await expect(button(page, "Yes, leave")).toBeFocused();
   await keyboard.press("Enter");
   await expectNames(page, FOUR);
+});
+
+test("pulling the page down does not reload it, on both screens", async ({
+  page,
+}) => {
+  // The gesture belongs to the browser around the page, which tests cannot
+  // reach. So this checks the style that switches it off.
+  const pullingDown = () =>
+    page.evaluate(
+      () => getComputedStyle(document.documentElement).overscrollBehaviorY,
+    );
+  await page.goto("/");
+  await expect(button(page, "Start game")).toBeVisible();
+  expect(await pullingDown()).toBe("none");
+
+  await startGame(page);
+  expect(await pullingDown()).toBe("none");
 });

@@ -6,6 +6,8 @@
 
 :root {
   color-scheme: dark;
+  /* Pulling the page down must not reload it: that would lose the game. */
+  overscroll-behavior: none;
 }
 
 body {
