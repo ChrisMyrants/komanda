@@ -38,6 +38,8 @@ Current totals are calculated from the list and never stored separately.
 It adds to the damage from that commander and lowers life by the same amount, so
 the two can never disagree. Damage is counted per commander, not per player.
 Rare exceptions, such as damage that causes no life loss, are corrected by hand.
+The amount is always 1 or more: a mistake is fixed with undo. A player can take damage
+from their own commander, because an opponent can take control of it.
 
 ### 3. Undo removes the last event
 Version 1 has no redo.
@@ -67,6 +69,11 @@ confirms an elimination.
 **Why:** otherwise the history and the win rates would be ambiguous.
 A few rare letters whose capital form is special, such as "ß" and "SS" or "ǰ", still
 count as different. Handling them needs language rules that are not worth it here.
+
+### 11. Poison counters never go below 0
+They can be removed, but a change that would go below 0 is refused. Poison never
+changes life.
+**Why:** a player cannot have fewer than zero counters, so it must be a typing mistake.
 
 ## Known risk
 
