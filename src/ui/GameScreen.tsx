@@ -8,6 +8,7 @@ import { ignoreTapsForAMoment } from "./ignoreTaps";
 import { PlayerArea } from "./PlayerArea";
 import { Question } from "./Question";
 import { playersAboveBar, rowsAroundBar, seatOf } from "./seats";
+import { TapButton } from "./TapButton";
 import { waitingAmount } from "./tapGroups";
 import { useGameState } from "./useGameState";
 import { useScreenAwake } from "./useScreenAwake";
@@ -81,15 +82,13 @@ export function GameScreen({ startedGame, onLeave }: GameScreenProps) {
 
       <div className="bar">
         <div className="line equal">
-          <button type="button" disabled={!canUndo(state)} onClick={undo}>
+          <TapButton disabled={!canUndo(state)} onTap={undo}>
             Undo
-          </button>
-          <button type="button" onClick={openHistory}>
-            History
-          </button>
-          <button type="button" onClick={() => changePanel("leave-question")}>
+          </TapButton>
+          <TapButton onTap={openHistory}>History</TapButton>
+          <TapButton onTap={() => changePanel("leave-question")}>
             Leave
-          </button>
+          </TapButton>
         </div>
         <p role="status" className="undone">
           {/* The key makes a new text of every undo, so that a screen reader

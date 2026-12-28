@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { ModalDialog } from "./ModalDialog";
+import { TapButton } from "./TapButton";
 
 interface QuestionProps {
   question: string;
@@ -29,12 +30,10 @@ export function Question({
       <p>{explanation}</p>
       {/* "No" comes first, because the first button gets the focus. */}
       <div className="line equal">
-        <button type="button" onClick={onNo}>
-          {no}
-        </button>
-        <button type="button" className="main-action" onClick={onYes}>
+        <TapButton onTap={onNo}>{no}</TapButton>
+        <TapButton className="main-action" onTap={onYes}>
           {yes}
-        </button>
+        </TapButton>
       </div>
     </ModalDialog>
   );

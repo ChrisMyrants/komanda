@@ -1,0 +1,61 @@
+import { useRef, type ComponentProps, type PointerEvent } from "react";
+
+/** A finger that moves further than this slides or scrolls. It is not a tap. */
+const MAX_SLIDE_PX = 15;
+
+/** How long after a finger is lifted its own "click" can still arrive. */
+const LATE_CLICK_MS = 1000;
+
+interface TapButtonProps extends Omit<ComponentProps<"button">, "onClick"> {
+  onTap: () => void;
+}
+
+/**
+ * A button that also works while another finger is on the screen. When two
+ * fingers overlap, the browser sends no "click" for either of them, but it does
+ * send "pointerup" for each. So fingers and pens act on "pointerup", and the
+ * mouse, the keyboard and screen readers on "click".
+ */
+export function TapButton({ onTap, ...props }: TapButtonProps) {
+  // Where each finger went down: two of them can be on the same button.
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const liftedAt = useRef(-Infinity);
+
+  function handlePointerUp(event: PointerEvent<HTMLButtonElement>) {
+    const start = fingers.current.get(event.pointerId);
+    fingers.current.delete(event.pointerId);
+    if (event.pointerType === "mouse") return;
+    liftedAt.current = event.timeStamp;
+
+    // Browsers send this event to a disabled button too, unlike a "click".
+    const button = event.currentTarget;
+    if (!start || button.disabled) return;
+    const slide = Math.hypot(event.clientX - start.x, event.clientY - start.y);
+    if (slide > MAX_SLIDE_PX) return;
+
+    // The browser would move the focus only later, with the "click". A dialog
+    // opened by this tap must already know where to give the focus back.
+    button.focus({ preventScroll: true });
+    onTap();
+  }
+
+  return (
+    <button
+      type="button"
+      {...props}
+      onPointerDown={({ pointerId, clientX, clientY }) =>
+        fingers.current.set(pointerId, { x: clientX, y: clientY })
+      }
+      onPointerUp={handlePointerUp}
+      // The finger scrolls or zooms.
+      onPointerCancel={({ pointerId }) => fingers.current.delete(pointerId)}
+      onClick={(event) => {
+        // The "click" of a finger or a pen that has already been handled. A
+        // click made with the keyboard has a detail of 0, and always counts.
+        const isLate = event.timeStamp - liftedAt.current < LATE_CLICK_MS;
+        if (event.detail !== 0 && isLate) return;
+        onTap();
+      }}
+    />
+  );
+}

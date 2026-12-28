@@ -66,3 +66,34 @@ export async function middleOf(page: Page, name: string) {
   const { x, y, width, height } = await boxOf(page, name);
   return { x: x + width / 2, y: y + height / 2 };
 }
+
+export interface Finger {
+  id: number;
+  x: number;
+  y: number;
+}
+
+/**
+ * Lets a test use several fingers at once. "down" and "move" list all the fingers
+ * on the screen, and "up" only the ones that are lifted, or none to lift them all.
+ */
+export async function useFingers(page: Page) {
+  const client = await page.context().newCDPSession(page);
+  const send =
+    (type: "touchStart" | "touchMove" | "touchEnd") =>
+    (...touchPoints: Finger[]) =>
+      client.send("Input.dispatchTouchEvent", { type, touchPoints });
+  return {
+    down: send("touchStart"),
+    move: send("touchMove"),
+    up: send("touchEnd"),
+  };
+}
+
+export async function fingerOn(
+  page: Page,
+  name: string,
+  id: number,
+): Promise<Finger> {
+  return { ...(await middleOf(page, name)), id };
+}
