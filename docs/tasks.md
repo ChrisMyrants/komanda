@@ -23,7 +23,7 @@ Status: `todo`, `doing`, `review`, `done`.
 ## Step 2: Playable game
 | ID | Task | Status |
 |---|---|---|
-| 2.1 | Design of the setup and game screens | todo |
+| 2.1 | Design of the setup and game screens | doing |
 | 2.2 | Setup screen | todo |
 | 2.3 | Game screen: life, undo, history | todo |
 | 2.4 | Commander damage, poison, elimination | todo |
@@ -50,6 +50,20 @@ Status: `todo`, `doing`, `review`, `done`.
 | 5.1 | Choose hosting; check the name and Wizards' fan content policy | todo |
 | 5.2 | Release started only by the owner | todo |
 | 5.3 | Full test, from idea to release, run from a phone | todo |
+
+## Current task
+
+### 2.1: Design of the setup and game screens
+Goal: choose the design before any screen is built, using a clickable mock-up.
+
+Acceptance criteria:
+1. `docs/design/mockup.html` shows the setup screen, two options for the game screen,
+   commander damage and poison, and the question whether a player is out, for 2 to 6 players.
+2. It fits a screen 360 px wide without scrolling sideways.
+3. The owner has tried it on a phone and chosen an option.
+4. The choice, the oldest browsers to support and the reasons are in `docs/architecture.md`.
+
+Out of scope: app code, history and end of game screens.
 
 ## Small follow-ups
 
