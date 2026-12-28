@@ -1,5 +1,5 @@
 import { assertNever } from "./assertNever";
-import type { Game, GameEvent } from "./game";
+import type { Game, PlayerEvent } from "./game";
 
 /**
  * Works out the current life of every player, by player ID, from the starting
@@ -13,18 +13,21 @@ export function calculateLife(game: Game): ReadonlyMap<string, number> {
 
 function lifeOf(game: Game, playerId: string): number {
   return game.events
+    .filter((event) => event.type !== "game-end")
     .filter((event) => event.playerId === playerId)
     .reduce((life, event) => life + lifeEffect(event), game.startingLife);
 }
 
 /** How much the event changes the life of its player. */
-function lifeEffect(event: GameEvent): number {
+function lifeEffect(event: PlayerEvent): number {
   switch (event.type) {
     case "life-change":
       return event.amount;
     case "commander-damage":
       return -event.amount;
     case "poison-change":
+    case "elimination":
+    case "concession":
       return 0;
     default:
       return assertNever(event);
