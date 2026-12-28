@@ -6,6 +6,8 @@
 
 :root {
   color-scheme: dark;
+  /* How high the sign is that there is more below: see .panel-bottom. */
+  --fade: 48px;
   /* Pulling the page down must not reload it: that would lose the game. */
   overscroll-behavior: none;
 }
@@ -36,7 +38,8 @@ h1,
 h2,
 h3,
 p,
-ul {
+ul,
+ol {
   margin: 0;
 }
 
@@ -55,7 +58,8 @@ h3 {
   font-size: 14px;
 }
 
-ul {
+ul,
+ol {
   display: grid;
   gap: 10px;
   padding: 0;
@@ -168,6 +172,14 @@ input[aria-invalid="true"] {
 
 .question button {
   min-height: 52px;
+}
+
+.explanation p {
+  margin-top: 10px;
+}
+
+.other-answer {
+  margin-top: 20px;
 }
 
 dialog::backdrop {
@@ -458,10 +470,9 @@ dialog::backdrop {
   font-weight: 700;
 }
 
-/* Covers the whole screen: the history, or the damage and poison of a player. */
+/* Covers the whole screen: the history, the damage and poison of a player, or the
+   ways to end the game. */
 .panel {
-  --fade: 48px;
-
   width: 100%;
   max-width: none;
   height: 100dvh;
@@ -545,8 +556,8 @@ dialog::backdrop {
   margin-bottom: 10px;
 }
 
-/* Always in the same place at the bottom of the screen, however many commanders
-   there are. The message grows upwards, so that the buttons do not move. */
+/* In a panel, and on the result screen. Always in the same place at the bottom of
+   the screen, however long the list above it is. The message grows upwards, so that the buttons do not move. */
 .panel-bottom {
   position: sticky;
   bottom: 0;
@@ -555,10 +566,10 @@ dialog::backdrop {
   background: #181818;
 }
 
-/* Shows that the panel scrolls: what goes on below fades out above the bottom. It
+/* Shows that the page or panel scrolls: what goes on below fades out above the bottom. It
    is higher than any gap between two lines, so there is always something to fade.
-   At the end only the empty space of .ways-out is under it, and that has the same
-   colour, so nothing is seen. Buttons under it still work. */
+   At the end only the empty space of .ways-out or .standings is under it, and that
+   has the same colour, so nothing is seen. Buttons under it still work. */
 .panel-bottom::before {
   content: "";
   position: absolute;
@@ -586,4 +597,75 @@ dialog::backdrop {
 
 .panel-bottom .main-action {
   flex: 1;
+}
+
+/* The panel that ends the game. Each button is as wide as the screen. */
+.panel .results li {
+  padding: 0;
+}
+
+.results button {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  font-weight: 600;
+}
+
+/* Away from the buttons that end the game with a result. */
+.results + .ways-out {
+  margin-top: 32px;
+}
+
+/* The result of the game. It scrolls as a page, with its buttons in sight. */
+.result {
+  min-height: 100dvh;
+  padding-bottom: 0;
+  overflow-wrap: anywhere;
+}
+
+.result h1 {
+  margin: 10px 0;
+  text-align: center;
+  font-size: 26px;
+}
+
+.standings {
+  margin-bottom: var(--fade);
+}
+
+.standings li {
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
+}
+
+.place {
+  /* Room for one digit in any font, and round. */
+  flex: none;
+  width: 44px;
+  border-radius: 22px;
+  background: #0005;
+  line-height: 44px;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.place.first {
+  background: #f2c14e;
+  color: #111;
+}
+
+.standing-player {
+  flex: 1;
+  min-width: 0;
+}
+
+.standing-player h2 {
+  font-size: 18px;
+}
+
+.standing-out {
+  flex: none;
+  font-weight: 600;
 }

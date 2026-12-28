@@ -11,6 +11,8 @@ interface QuestionProps {
   onYes: () => void;
   /** Also called when the question is closed without an answer. */
   onNo: () => void;
+  /** A third answer, away from the other two. */
+  other?: { answer: string; onTap: () => void };
 }
 
 /** Asks for confirmation. */
@@ -21,6 +23,7 @@ export function Question({
   no,
   onYes,
   onNo,
+  other,
 }: QuestionProps) {
   const titleId = useId();
   const explanationId = useId();
@@ -43,6 +46,11 @@ export function Question({
           {yes}
         </TapButton>
       </div>
+      {other && (
+        <div className="line equal other-answer">
+          <TapButton onTap={other.onTap}>{other.answer}</TapButton>
+        </div>
+      )}
     </ModalDialog>
   );
 }

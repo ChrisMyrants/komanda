@@ -93,6 +93,8 @@ export function useGameState(startedGame: Game) {
   };
 }
 
+export type GameActions = ReturnType<typeof useGameState>;
+
 function newIdAndTime() {
   return { id: createId(), time: Date.now() };
 }
