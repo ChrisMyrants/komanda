@@ -281,6 +281,52 @@ describe.each([1, 4, 6])("player %i of 6", (number) => {
   });
 });
 
+// The smallest game, where player 2 is also the last one. One example of every
+// reason is enough here: the tests above look at each rule more closely.
+describe("in a game with two players", () => {
+  const player1 = samplePlayer(1);
+  const player2 = samplePlayer(2);
+
+  /** The changes that make player 2 different from the valid sample. */
+  function withPlayer2(changes: Partial<Player>): Partial<NewGame> {
+    return { players: [player1, { ...player2, ...changes }] };
+  }
+
+  test("the sample data is accepted", () => {
+    expect(create(withPlayer2({})).ok).toBe(true);
+  });
+
+  test.each<{ reason: RefusalReason; changes: Partial<NewGame> }>([
+    { reason: "wrong-player-count", changes: { players: [player1] } },
+    {
+      reason: "wrong-commander-count",
+      changes: withPlayer2({ commanders: [] }),
+    },
+    { reason: "empty-id", changes: withPlayer2({ id: "" }) },
+    { reason: "duplicate-id", changes: withPlayer2({ id: "p1" }) },
+    { reason: "empty-player-name", changes: withPlayer2({ name: "" }) },
+    {
+      reason: "duplicate-player-name",
+      changes: withPlayer2({ name: "Player 1" }),
+    },
+    {
+      reason: "empty-commander-name",
+      changes: withPlayer2({ commanders: [{ id: "c", name: "" }] }),
+    },
+    {
+      reason: "unknown-player",
+      changes: { ...withPlayer2({}), firstPlayerId: "p3" },
+    },
+    {
+      reason: "invalid-starting-life",
+      changes: { ...withPlayer2({}), startingLife: 0 },
+    },
+    { reason: "invalid-time", changes: { ...withPlayer2({}), startedAt: 0 } },
+  ])("refuses with the reason $reason", ({ reason, changes }) => {
+    expect(create(changes)).toEqual(refused(reason));
+  });
+});
+
 // Neighbours, the two ends of the table, and a pair without the first player.
 // Each pair is tested both ways, so the other player comes earlier or later.
 describe.each([
