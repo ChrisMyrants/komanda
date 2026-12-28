@@ -1,4 +1,5 @@
 import { useRef, type ComponentProps, type PointerEvent } from "react";
+import { hasPageChangedSince } from "./ignoreTaps";
 
 /** A finger that moves further than this slides or scrolls. It is not a tap. */
 const MAX_SLIDE_PX = 15;
@@ -17,8 +18,10 @@ interface TapButtonProps extends Omit<ComponentProps<"button">, "onClick"> {
  * mouse, the keyboard and screen readers on "click".
  */
 export function TapButton({ onTap, ...props }: TapButtonProps) {
-  // Where each finger went down: two of them can be on the same button.
-  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  // Where and when each finger went down: two can be on the same button.
+  const fingers = useRef(
+    new Map<number, { x: number; y: number; time: number }>(),
+  );
   const liftedAt = useRef(-Infinity);
 
   function handlePointerUp(event: PointerEvent<HTMLButtonElement>) {
@@ -31,7 +34,7 @@ export function TapButton({ onTap, ...props }: TapButtonProps) {
     const button = event.currentTarget;
     if (!start || button.disabled) return;
     const slide = Math.hypot(event.clientX - start.x, event.clientY - start.y);
-    if (slide > MAX_SLIDE_PX) return;
+    if (slide > MAX_SLIDE_PX || hasPageChangedSince(start.time)) return;
 
     // The browser would move the focus only later, with the "click". A dialog
     // opened by this tap must already know where to give the focus back.
@@ -43,8 +46,12 @@ export function TapButton({ onTap, ...props }: TapButtonProps) {
     <button
       type="button"
       {...props}
-      onPointerDown={({ pointerId, clientX, clientY }) =>
-        fingers.current.set(pointerId, { x: clientX, y: clientY })
+      onPointerDown={({ pointerId, clientX, clientY, timeStamp }) =>
+        fingers.current.set(pointerId, {
+          x: clientX,
+          y: clientY,
+          time: timeStamp,
+        })
       }
       onPointerUp={handlePointerUp}
       // The finger scrolls or zooms.

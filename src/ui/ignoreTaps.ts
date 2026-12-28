@@ -1,6 +1,6 @@
 const PAUSE_MS = 500;
 
-let ignoreUntil = 0;
+let pausedAt = -Infinity;
 
 /**
  * Ignores taps for half a second. Call it whenever the page jumps or changes
@@ -16,7 +16,7 @@ let ignoreUntil = 0;
  * them before the finger is lifted.
  */
 export function ignoreTapsForAMoment() {
-  ignoreUntil = performance.now() + PAUSE_MS;
+  pausedAt = performance.now();
   // On the window and in the capture phase, to come before React. Adding the
   // same listener again changes nothing, and it never has to be removed, because
   // it compares times: no timer or render is needed to make taps work again.
@@ -31,6 +31,14 @@ export function ignoreTapsForAMoment() {
   });
 }
 
+/**
+ * Whether the page has changed since a finger went down at this time. Such a
+ * finger was meant for the page as it was before, however late it is lifted.
+ */
+export function hasPageChangedSince(time: number): boolean {
+  return time < pausedAt;
+}
+
 function ignoreEarlyTap(event: MouseEvent | TouchEvent) {
   // A click made with the keyboard has a detail of 0. It is let through: it goes
   // to the control that has the focus, not to what happens to be in one place on
@@ -38,7 +46,7 @@ function ignoreEarlyTap(event: MouseEvent | TouchEvent) {
   // The other events have no such number, and never come from the keyboard.
   if (event.type === "click" && event.detail === 0) return;
   // The time of the tap itself, which also counts if a slow phone handles it late.
-  if (event.timeStamp >= ignoreUntil) return;
+  if (event.timeStamp >= pausedAt + PAUSE_MS) return;
   // The end of a scroll cannot be prevented, and trying logs a warning.
   if (event.cancelable) event.preventDefault();
   event.stopPropagation();

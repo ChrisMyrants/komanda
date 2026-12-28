@@ -748,6 +748,38 @@ test.describe("a tap that comes too early does nothing", () => {
   });
 });
 
+test("a finger that was already down when the page changed presses nothing", async ({
+  page,
+}) => {
+  await startGame(page, FOUR, 3);
+  const fingers = await useFingers(page);
+  const resting = await fingerOn(page, "Luca gains 1", 1);
+
+  // A question that appears by itself, and is answered after the finger is lifted.
+  await pressTimes(button(page, "Anna loses 1"), 3);
+  await fingers.down(resting);
+  await expectQuestion(page, "Anna", ["0 life"]);
+  await lookAtPage(page);
+  await fingers.up();
+  await answer(page, "Keep playing");
+  await expectNoQuestion(page);
+  await expectLife(page, "Luca", 3);
+
+  // The panel, opened by someone else.
+  await fingers.down(resting);
+  await pressTimes(marks(page, "Anna"), 1);
+  await expectPanelLife(page, "Anna", 0);
+  await lookAtPage(page);
+  await lookAtPage(page);
+  await fingers.up();
+  await closePanel(page);
+  await expectLife(page, "Luca", 3);
+
+  // A new tap counts again.
+  await button(page, "Luca gains 1").tap();
+  await expectLife(page, "Luca", 4);
+});
+
 test("the panel works while another finger is on the screen", async ({
   page,
 }) => {
