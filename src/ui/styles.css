@@ -12,6 +12,9 @@ body {
   margin: 0;
   background: #181818;
   color: #fff;
+  /* Keeps iOS from enlarging the text when the phone is turned. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   /* 16px is also the smallest size that iOS does not zoom into in a field. */
   font:
     16px/1.3 system-ui,
@@ -145,6 +148,30 @@ input[aria-invalid="true"] {
   flex: 1;
 }
 
+/* A question in the middle of the screen. */
+.question {
+  width: min(400px, 100% - 28px);
+  padding: 16px;
+  border: 1px solid #ffffff80;
+  border-radius: 14px;
+  background: #2a2a2a;
+  color: inherit;
+  /* A name of 30 characters without a space must not widen it. */
+  overflow-wrap: anywhere;
+}
+
+.question p {
+  margin: 8px 0 16px;
+}
+
+.question button {
+  min-height: 52px;
+}
+
+dialog::backdrop {
+  background: #000a;
+}
+
 .starting-life {
   padding: 8px;
   border-radius: 12px;
@@ -157,7 +184,10 @@ input[aria-invalid="true"] {
 
 .starting-life input {
   flex: none;
-  width: 88px;
+  /* Room for six digits and one to spare, in any font: 1ch is the width of "0"
+     in the font of this field. The 14px are the padding and the thickest border. */
+  width: calc(7ch + 14px);
+  padding: 0 4px;
   text-align: center;
   font-size: 20px;
   font-weight: 700;
@@ -168,8 +198,6 @@ input[aria-invalid="true"] {
   gap: 6px;
   padding: 8px;
   border-radius: 12px;
-  /* Without this, a long name on the game page would widen the page. */
-  overflow-wrap: anywhere;
 }
 
 /* One width for both texts, so that the name field does not jump. */
@@ -200,4 +228,191 @@ input[aria-invalid="true"] {
 
 .color-6 {
   background: #226a6a;
+}
+
+.only-for-screen-readers {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The game screen. The areas share the height of the screen. In landscape they
+   stop getting smaller, so that the buttons stay large, and the page scrolls. */
+.table {
+  --area-row: minmax(120px, 1fr);
+
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  max-width: none;
+  min-height: 100dvh;
+  padding: 6px;
+  /* No zoom on a double tap, also when a finger lands between the areas. */
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.bar {
+  grid-column: 1 / -1;
+}
+
+/* Always two lines high, so that the areas do not move when it appears. */
+.undone {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 14px;
+  text-align: center;
+  /* A long name breaks at the end of the line, so that the change still fits. */
+  word-break: break-all;
+}
+
+/* A container gives its content the units cqw and cqh: 1% of its own width and
+   height. */
+.area {
+  position: relative;
+  container-type: size;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.area.wide {
+  grid-column: 1 / -1;
+}
+
+/* As large as the area, and turned around its middle. The touch areas turn too. */
+.turned {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  container-type: size;
+  width: 100cqw;
+  height: 100cqh;
+  transform: translate(-50%, -50%) rotate(var(--turn));
+}
+
+/* A quarter turn swaps width and height. */
+.turned.sideways {
+  width: 100cqh;
+  height: 100cqw;
+}
+
+.half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* The sign stands in the lower corner. Beside the life it would look like a
+     part of the number: "− 40". */
+  display: flex;
+  align-items: flex-end;
+  width: 50%;
+  padding: 0 14px 6px;
+  border-radius: 14px;
+  background: none;
+  font-size: 34px;
+  line-height: 1;
+}
+
+/* Darker, not lighter, so that the white text stays readable. */
+.half:active {
+  background: #0004;
+}
+
+/* Inside the button, because the area cuts off what is outside. */
+.half:focus-visible {
+  outline-offset: -4px;
+}
+
+.minus {
+  left: 0;
+}
+
+.plus {
+  right: 0;
+  justify-content: flex-end;
+}
+
+.middle {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.middle h2 {
+  max-width: 100%;
+  padding: 0 12px;
+  overflow: hidden;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goes-first {
+  padding: 0 8px;
+  border-radius: 6px;
+  background: #f2c14e;
+  color: #111;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* As large as the area allows. A digit of this font is about 0.65 times as wide as it is high. */
+.life {
+  font-size: min(40cqmin, (100cqw - 24px) / var(--life-length) / 0.65, 140px);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+/* Keeps its height when empty, so that the life does not move. */
+.waiting {
+  height: 24px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* Covers the whole screen. */
+.history {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0 14px 14px;
+  border: 0;
+  background: #181818;
+  color: inherit;
+  overflow-wrap: anywhere;
+  /* The page behind it must not scroll along. */
+  overscroll-behavior: contain;
+}
+
+/* Stays in sight, however long the list is. */
+.history-top {
+  position: sticky;
+  top: 0;
+  padding: 14px 0;
+  background: #181818;
+}
+
+.history-top h2 {
+  flex: 1;
+}
+
+.history li {
+  padding: 10px;
+  border-radius: 10px;
+}
+
+/* A draw belongs to nobody. */
+.color-none {
+  background: #2a2a2a;
 }

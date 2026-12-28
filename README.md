@@ -3,7 +3,8 @@
 A life counter and match tracker for Commander games. One phone on the table
 keeps score, and the game history builds itself.
 
-Status: the setup screen works. The game screen comes next.
+Status: a game can be played with life totals, undo and history. Commander damage,
+poison and elimination come next. Games are not saved yet.
 
 - [Requirements](docs/requirements.md): what version 1 does
 - [Architecture](docs/architecture.md): how it is built, and why

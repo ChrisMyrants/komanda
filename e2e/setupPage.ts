@@ -32,6 +32,16 @@ export function removePartner(page: Page, player: number) {
   return button(page, `Remove partner: second commander of player ${player}`);
 }
 
+/** Taps "x" for a player who has something typed, and says yes. */
+export async function removeFilledPlayer(page: Page, player: number) {
+  await button(page, `Remove player ${player}`).tap();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await lookAtPage(page);
+  await button(page, "Yes, remove").tap();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await lookAtPage(page);
+}
+
 /** Fills in the players in this order. Their commanders are named after them. */
 export async function fillPlayers(page: Page, names: string[]) {
   for (const [index, name] of names.entries()) {
@@ -70,10 +80,46 @@ export async function lookAtPage(page: Page) {
   await page.waitForTimeout(500);
 }
 
-/** Checks the page after "Start game": every line, in order, and no others. */
-export async function expectStarted(page: Page, lines: string[]) {
+/**
+ * Checks the game screen after "Start game": every player in order, with their
+ * life, and who goes first.
+ */
+export async function expectStarted(
+  page: Page,
+  names: string[],
+  { life = 40, first = names[0] } = {},
+) {
   await expect(
-    page.getByRole("heading", { level: 1, name: "Game started" }),
-  ).toBeVisible();
-  await expect(page.getByRole("listitem")).toHaveText(lines);
+    page.getByRole("heading", { level: 1, name: "Game", exact: true }),
+  ).toHaveCount(1);
+  const areas = page.getByRole("region");
+  await expect(areas).toHaveCount(names.length);
+  for (const [index, name] of names.entries()) {
+    const area = areas.nth(index);
+    await expect(area).toHaveAccessibleName(name);
+    await expect(area.getByRole("status")).toHaveText(String(life));
+    await expect(area.getByText("Goes first")).toHaveCount(
+      name === first ? 1 : 0,
+    );
+  }
+}
+
+/** Leaves the game, and says yes to the question. */
+export async function leaveGame(page: Page) {
+  await button(page, "Leave").tap();
+  await expect(button(page, "Yes, leave")).toBeVisible();
+  await lookAtPage(page);
+  await button(page, "Yes, leave").tap();
+  await expect(button(page, "Start game")).toBeVisible();
+}
+
+/** The control that a tap on this spot presses. */
+export function controlAt(page: Page, x: number, y: number) {
+  return page.evaluate(
+    ([x, y]) => {
+      const control = document.elementFromPoint(x, y)?.closest("button");
+      return control?.getAttribute("aria-label") ?? control?.textContent;
+    },
+    [x, y],
+  );
 }

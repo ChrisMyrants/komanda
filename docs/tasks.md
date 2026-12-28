@@ -25,7 +25,7 @@ Status: `todo`, `doing`, `review`, `done`.
 |---|---|---|
 | 2.1 | Design of the setup and game screens | done |
 | 2.2 | Setup screen | done |
-| 2.3 | Game screen: life, undo, history | todo |
+| 2.3 | Game screen: life, undo, history | done |
 | 2.4 | Commander damage, poison, elimination | todo |
 | 2.5 | End of game screen | todo |
 
@@ -58,9 +58,6 @@ Found in reviews. None blocks other work.
 - 1.1 was accepted by the owner with a known gap in the tests: the two forms of "é", IDs
   made only of spaces and repeated commander names are not tested on every player
   position. The app handles them correctly. No action planned.
-- History: calculating 500 events takes about 50 to 120 ms on the owner's Mac, and
-  commander damage is the slowest. In 2.3, do not recalculate it on every render, and
-  measure it on a phone.
 - Import: check the type of every event, because an unknown type makes the totals fail,
   and refuse a draw that has a winner. Do this in 3.3.
 - Elimination suggestions stay as long as their reason does. The game screen needs a way
@@ -71,14 +68,17 @@ Found in reviews. None blocks other work.
   where it is kept.
 - Player IDs are made per form, so the same person has a different ID in every setup.
   Decide in 3.1 how to recognise people across games.
-- Setup screen: a starting life of six digits is cut off in its field, although the value is
-  right. Fix it at the start of 2.3.
-- When the page changes or jumps, ignore taps for a moment (2.2). Keep this in mind in 2.3
-  to 2.5.
-- Setup screen: "x" removes an empty player at once, and asks first when something is typed
-  for that player (owner's choice). Do this at the start of 2.3.
-- Setup screen: a repeated tap on "Start game" that lands on a disabled button takes the focus
-  away from the first problem. The owner accepted 2.2 with this. Fix it at the start of 2.3.
+- When the page changes or jumps, ignore taps for a moment (2.2). Keep this in mind in 2.4
+  and 2.5.
+- Game screen: a long swipe down may make the phone's browser reload the page, and the game
+  is lost. Switch that off at the start of 2.4, and check it on a phone.
+- Game screen: Undo, History and Leave can miss a tap while another finger is on the screen.
+  Make them work like the life buttons in 2.4.
+- Game screen: a pen on some laptops may count one tap twice. Fix it with the point above.
+- History: its speed was measured with life changes only. Measure it again in 2.4 with
+  commander damage, which is the slowest.
+- Setup screen: with text enlarged to 150%, the page scrolls sideways a little at 360 px.
+  Check it on a phone that uses larger text, at the checkpoint after step 2.
 - Suggesting names and commanders used before needs saved data. Add it to the setup screen
   with 3.1.
 

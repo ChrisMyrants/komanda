@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { createGame, MAX_PLAYERS, MIN_PLAYERS } from "../game/createGame";
 import { findSetupProblems } from "../game/findSetupProblems";
 import type { SetupProblem } from "../game/findSetupProblems";
-import type { Game } from "../game/game";
+import type { Game, Player } from "../game/game";
+import { normalizeName } from "../game/normalizeName";
 import { createId } from "./createId";
 import { ignoreTapsForAMoment } from "./ignoreTaps";
 import { PlayerCard } from "./PlayerCard";
 import { problemMessages } from "./problemMessages";
+import { Question } from "./Question";
 import {
   addPlayer,
   changePlayer,
   chooseRandomFirstPlayer,
+  hasTypedText,
   readWholeNumber,
   removePlayer,
 } from "./setupForm";
@@ -27,7 +31,9 @@ export function SetupScreen({ form, onChange, onStart }: SetupScreenProps) {
   // Found when "Start game" is tapped, not while typing: nobody wants to read
   // that a name is missing before having had the time to write it.
   const [problems, setProblems] = useState<SetupProblem[]>([]);
+  const [playerToRemove, setPlayerToRemove] = useState<Player>();
   const screen = useRef<HTMLElement>(null);
+  const addPlayerButton = useRef<HTMLButtonElement>(null);
 
   // An effect, because the fields are marked as invalid only after React has
   // drawn the problems. The page order decides which one is the first.
@@ -61,6 +67,37 @@ export function SetupScreen({ form, onChange, onStart }: SetupScreenProps) {
     onStart(result.game);
   }
 
+  function askToRemove(player: Player) {
+    if (!hasTypedText(player)) {
+      remove(player);
+      return;
+    }
+    setPlayerToRemove(player);
+    ignoreTapsForAMoment();
+  }
+
+  function closeQuestion() {
+    setPlayerToRemove(undefined);
+    ignoreTapsForAMoment();
+  }
+
+  function remove(player: Player) {
+    // flushSync draws the page at once, instead of after this function. The
+    // button that was pressed is then gone, and the focus needs a new place.
+    // "+ Add player" always works after a removal.
+    flushSync(() => {
+      onChange(removePlayer(form, player.id));
+      setPlayerToRemove(undefined);
+    });
+    addPlayerButton.current?.focus({ preventScroll: true });
+  }
+
+  /** The player's name, or their number while they have none. */
+  function nameOrNumber(player: Player): string {
+    const number = form.players.indexOf(player) + 1;
+    return normalizeName(player.name) || `player ${number}`;
+  }
+
   const lifeProblem = problems.find(
     ({ reason }) => reason === "invalid-starting-life",
   );
@@ -90,12 +127,13 @@ export function SetupScreen({ form, onChange, onStart }: SetupScreenProps) {
           problems={problems}
           onChange={(changed) => onChange(changePlayer(form, changed))}
           onGoFirst={() => onChange({ ...form, firstPlayerId: player.id })}
-          onRemove={() => onChange(removePlayer(form, player.id))}
+          onRemove={() => askToRemove(player)}
         />
       ))}
 
       <div className="line equal">
         <button
+          ref={addPlayerButton}
           type="button"
           disabled={form.players.length >= MAX_PLAYERS}
           onClick={() => onChange(addPlayer(form))}
@@ -116,6 +154,20 @@ export function SetupScreen({ form, onChange, onStart }: SetupScreenProps) {
       <button type="button" className="main-action" onClick={start}>
         Start game
       </button>
+
+      {playerToRemove && (
+        <Question
+          question={`Remove ${nameOrNumber(playerToRemove)}?`}
+          explanation="What is typed for this player will be lost."
+          yes="Yes, remove"
+          no="No, keep"
+          onYes={() => {
+            remove(playerToRemove);
+            ignoreTapsForAMoment();
+          }}
+          onNo={closeQuestion}
+        />
+      )}
     </main>
   );
 }

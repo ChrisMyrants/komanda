@@ -101,6 +101,14 @@ Taps on the same player that follow each other closely are added together, so se
 on minus are one change of -7. The mock-up waits 1.5 seconds after the last tap.
 **Why:** the history stays short, and undo takes back the whole change.
 
+Each player's taps are grouped on their own, because several people may tap at once. The
+event is added when the group is finished, and undo or opening the history finishes it.
+
+On the life buttons, fingers act when they are lifted (`pointerup`), and mouse, keyboard
+and screen readers on `click`. Other controls act on `click`.
+**Why:** browsers send no `click` when two fingers overlap, so taps would be lost when two
+people tap at once.
+
 ### 17. Oldest browsers: Safari on iOS 16 and an up-to-date Chrome on Android
 **Why:** the layout and the game logic use features that older browsers do not have.
 
