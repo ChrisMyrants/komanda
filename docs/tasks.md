@@ -28,7 +28,7 @@ Status: `todo`, `doing`, `review`, `done`.
 | 2.3 | Game screen: life, undo, history | done |
 | 2.4 | Commander damage, poison, elimination | done |
 | 2.5 | End of game screen | done |
-| 2.6 | Test version on GitHub Pages | doing |
+| 2.6 | Test version on GitHub Pages | review |
 
 **Checkpoint:** the owner plays a real game before step 3 begins.
 
