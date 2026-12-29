@@ -1,0 +1,47 @@
+# Puts the test version online: https://chrismyrants.github.io/komanda/
+# It starts only by hand: Actions > Publish > Run workflow.
+name: Publish
+
+on:
+  workflow_dispatch:
+
+# The token can read the code. Only the publish job below gets other rights.
+permissions:
+  contents: read
+
+# One run at a time: a second one waits, so two never publish together. A run that
+# is already publishing is not cancelled, because it could stop halfway.
+# The branch is in the name so that a run refused below cannot push out a waiting one.
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # All the steps of checks.yml, on the commit this run was started from.
+  checks:
+    # GitHub lets people pick any branch when they start a run. Others are skipped.
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/checks.yml
+    with:
+      keep-build: true
+
+  publish:
+    # Skipped if a check failed. It does not build again: it publishes the tested build.
+    needs: checks
+    # Said again here, so that the job with the rights to publish guards itself.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Longer than the 10 minutes after which deploy-pages gives up and cleans up.
+    timeout-minutes: 15
+    permissions:
+      # Publish to GitHub Pages.
+      pages: write
+      # Prove to Pages which repository and branch this run comes from.
+      id-token: write
+    # This environment also accepts only main (Settings > Environments on GitHub).
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

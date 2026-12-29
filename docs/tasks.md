@@ -28,6 +28,7 @@ Status: `todo`, `doing`, `review`, `done`.
 | 2.3 | Game screen: life, undo, history | done |
 | 2.4 | Commander damage, poison, elimination | done |
 | 2.5 | End of game screen | done |
+| 2.6 | Test version on GitHub Pages | done |
 
 **Checkpoint:** the owner plays a real game before step 3 begins.
 
@@ -47,7 +48,7 @@ Status: `todo`, `doing`, `review`, `done`.
 ## Step 5: Release
 | ID | Task | Status |
 |---|---|---|
-| 5.1 | Choose hosting; check the name and Wizards' fan content policy | todo |
+| 5.1 | Confirm the hosting; check the name and Wizards' fan content policy | todo |
 | 5.2 | Release started only by the owner | todo |
 | 5.3 | Full test, from idea to release, run from a phone | todo |
 
@@ -79,6 +80,8 @@ Found in reviews. None blocks other work.
 - Tests: a question about the same player whose reasons change while it is open, and the
   empty space under the last player on the result screen, are not protected by a test. The
   app handles both correctly.
+- The checks on GitHub stop after 10 minutes, and took about 6 at the end of step 2. Raise
+  the limit or make them faster when they get close to it.
 - Suggesting names and commanders used before needs saved data. Add it to the setup screen
   with 3.1.
 

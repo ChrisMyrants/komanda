@@ -6,6 +6,9 @@ keeps score, and the game history builds itself.
 Status: a game can be played from setup to the final standings, with life totals,
 commander damage, poison, elimination, undo and history. Games are not saved yet.
 
+Try it on any phone: **https://chrismyrants.github.io/komanda/**. This is a test
+version, and anyone with the address can open it.
+
 - [Requirements](docs/requirements.md): what version 1 does
 - [Architecture](docs/architecture.md): how it is built, and why
 - [Tasks](docs/tasks.md): the plan and its progress
@@ -37,3 +40,16 @@ The second command downloads the browser used by `npm run test:e2e`.
 
 GitHub runs all the checks above (lint, formatting, types, logic tests, build and
 browser tests) on every pull request and every push to `main`.
+
+## Publishing the test version
+
+Merging changes nothing online. Publishing is a separate step, started by hand, and it
+also works from the browser of a phone:
+
+1. On GitHub, open [Actions > Publish](https://github.com/ChrisMyrants/komanda/actions/workflows/publish.yml).
+2. Tap **Run workflow**, leave the branch on `main`, and confirm.
+3. When the run is green, reload the app on the phone.
+
+The run repeats all the checks and publishes only if they pass. From any other branch
+it is skipped. To publish again, start a new run instead of repeating an old one,
+because an old run publishes the old code.

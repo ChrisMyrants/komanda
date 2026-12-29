@@ -3,6 +3,9 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
+  // The page looks for its files next to itself, not at the top of the site. So one
+  // build works both at the root and in a folder, such as /komanda/ on GitHub Pages.
+  base: "./",
   build: {
     // The oldest browsers we support: decision 17 in docs/architecture.md.
     // This rewrites newer syntax for them. It does not add functions that a

@@ -5,6 +5,13 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Lets publish.yml run these same checks, so the list of steps exists only once.
+  workflow_call:
+    inputs:
+      keep-build:
+        description: Keep the tested build, so that the calling workflow can publish it
+        type: boolean
+        default: false
 
 # The token GitHub gives this run can read the code and do nothing else.
 permissions:
@@ -12,6 +19,7 @@ permissions:
 
 # A new push to a pull request cancels its older run, to save minutes.
 # Each push to main gets a group of its own (its run ID), so it is never cancelled.
+# The same holds for a run started by publish.yml.
 concurrency:
   group: checks-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
@@ -48,3 +56,11 @@ jobs:
       # the full browser window, which tests do not use.
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run test:e2e
+
+      # Runs only when publish.yml asks for it, and only if every step above passed.
+      # dist/ is the build that the browser tests have just used. This stores it
+      # with the run for one day; it does not put it online.
+      - if: inputs.keep-build
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
