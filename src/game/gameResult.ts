@@ -2,6 +2,7 @@ import type { Game } from "./game";
 
 /** Why data was refused. The screens decide which words to show for each one. */
 export type RefusalReason =
+  | "wrong-format"
   | "empty-id"
   | "duplicate-id"
   | "invalid-time"
