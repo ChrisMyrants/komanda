@@ -4,7 +4,8 @@ A life counter and match tracker for Commander games. One phone on the table
 keeps score, and the game history builds itself.
 
 Status: a game can be played from setup to the final standings, with life totals,
-commander damage, poison, elimination, undo and history. Games are not saved yet.
+commander damage, poison, elimination, undo and history. Every change is saved on the
+device, so closing or reloading the app loses nothing. There is no list of past games yet.
 
 Try it on any phone: **https://chrismyrants.github.io/komanda/**. This is a test
 version, and anyone with the address can open it.
