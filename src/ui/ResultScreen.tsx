@@ -44,9 +44,7 @@ export function ResultScreen({
       {saveProblem && (
         <Notice
           message={saveMessages[saveProblem]}
-          button={
-            saveProblem === "changed-elsewhere" ? reloadButton : undefined
-          }
+          button={saveProblem === "opened-elsewhere" ? reloadButton : undefined}
         />
       )}
       <StandingsList game={game} />

@@ -17,8 +17,6 @@ export const GAMES = "games";
 export const APP = "app";
 /** The tabs that lost a game to another tab: see indexedDbStorage.ts. */
 export const ENDED_TABS = "ended-tabs";
-/** The first change of a game, until it is checked: see indexedDbStorage.ts. */
-export const DRAFTS = "drafts";
 
 /** Longer than any phone needs. An open that never ends must not stop the app. */
 const LONGEST_OPEN_MS = 5000;
@@ -58,7 +56,6 @@ async function openDatabase(): Promise<IDBDatabase> {
       request.result.createObjectStore(GAMES, { keyPath: "id" });
       request.result.createObjectStore(APP);
       request.result.createObjectStore(ENDED_TABS);
-      request.result.createObjectStore(DRAFTS, { keyPath: "id" });
     };
     // Another tab still uses an older database, and does not let it go.
     request.onblocked = () => giveUp("blocked by another tab");
@@ -114,7 +111,7 @@ export async function runTransaction<Result>(
 }
 
 async function startTransaction(mode: IDBTransactionMode) {
-  const stores = [GAMES, APP, ENDED_TABS, DRAFTS];
+  const stores = [GAMES, APP, ENDED_TABS];
   const database = await connect();
   try {
     return database.transaction(stores, mode);

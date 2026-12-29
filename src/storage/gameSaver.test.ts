@@ -7,7 +7,12 @@ import {
   sampleNewGame,
 } from "../game/testGame";
 import { createGameSaver, type SaveProblem } from "./gameSaver";
-import type { ChangeResult, GameStorage, SavedGame } from "./gameStorage";
+import type {
+  ChangeResult,
+  GameStorage,
+  SavedGame,
+  StoredGame,
+} from "./gameStorage";
 
 const newGame = expectGame(createGame(sampleNewGame()));
 
@@ -34,12 +39,10 @@ function slowStorage() {
   }
   const storage: GameStorage = {
     loadOpenGame: () => Promise.resolve({ type: "no-game" }),
-    takeGame: ({ game: { events } }, revision) =>
-      write(`take ${revision}: ${amountOf(events[0])}`),
-    saveGame: ({ game: { events } }, revision) =>
-      write(`save ${revision}: ${amountOf(events[0])}`),
-    closeGame: (_id, revision) => write(`close ${revision}`),
-    deleteGame: (_id, revision) => write(`delete ${revision}`),
+    saveGame: ({ game: { events } }, isOnScreen) =>
+      write(`save ${amountOf(events[0])}${isOnScreen ? "" : ", left"}`),
+    closeGame: () => write("close"),
+    deleteGame: () => write("delete"),
   };
   async function end(result: ChangeResult | "failed" = "done") {
     endings.shift()?.(result);
@@ -53,57 +56,44 @@ const amountOf = (event: object) => "amount" in event && event.amount;
 /** Lets every promise that can go on do so. */
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 
-function startSaver(revision: number) {
+function startSaver(status: StoredGame["status"]) {
   const problems: (SaveProblem | undefined)[] = [];
   const { storage, calls, end } = slowStorage();
   const saver = createGameSaver(
     storage,
-    { saved: after(-1), revision },
+    { saved: after(-1), status },
     (problem) => problems.push(problem),
   );
   return { saver, calls, end, problems };
 }
 
-/** A saver that has taken the game with the change -2, as revision 2. */
-async function startWithTakenGame() {
-  const started = startSaver(1);
-  started.saver.save(after(-2));
-  await started.end();
-  return started;
-}
+test.each(["new", "taken", "not-taken"] as const)(
+  "every change of a %s game is sent at once and in order",
+  (status) => {
+    const { saver, calls } = startSaver(status);
+    saver.save(after(-2));
+    saver.save(after(-3));
+    saver.save(after(-4));
+    // Without waiting for anything: the page could be closed now.
+    expect(calls).toEqual(["save -2", "save -3", "save -4"]);
+  },
+);
 
-test("what changes while the game is taken waits, and only the latest is sent", async () => {
-  const { saver, calls, end } = startSaver(0);
-  saver.save(after(-1));
-  saver.save(after(-2));
-  saver.save(after(-3));
-  await settle();
-  expect(calls).toEqual(["take 1: -1"]);
+test("only a new game is written before it changes", () => {
+  const started = startSaver("new");
+  started.saver.save(after(-1));
+  expect(started.calls).toEqual(["save -1"]);
 
-  await end();
-  expect(calls).toEqual(["take 1: -1", "save 2: -3"]);
-});
-
-test("after that, every change is sent at once and in order", async () => {
-  const { saver, calls } = await startWithTakenGame();
-  saver.save(after(-3));
-  saver.save(after(-4));
-  // Without waiting for anything: the page could be closed now.
-  expect(calls).toEqual(["take 2: -2", "save 3: -3", "save 4: -4"]);
-});
-
-test("a game that was opened, or did not change, is not written", async () => {
-  const { saver, calls } = startSaver(4);
+  const { saver, calls } = startSaver("taken");
   saver.save(after(-1));
   expect(calls).toEqual([]);
-
   saver.save(after(-2));
   saver.save(after(-2));
-  expect(calls).toEqual(["take 5: -2"]);
+  expect(calls).toEqual(["save -2"]);
 });
 
 test("after a failure, the next change is saved, and also the same state", async () => {
-  const { saver, calls, end, problems } = startSaver(1);
+  const { saver, calls, end, problems } = startSaver("taken");
   saver.save(after(-2));
   await end("failed");
   saver.save(after(-2));
@@ -112,62 +102,58 @@ test("after a failure, the next change is saved, and also the same state", async
   await end("failed");
   saver.save(after(-4));
   await end();
-  expect(calls).toEqual([
-    "take 2: -2",
-    "take 2: -2",
-    "save 3: -3",
-    "save 4: -4",
-  ]);
+  expect(calls).toEqual(["save -2", "save -2", "save -3", "save -4"]);
   expect(problems).toEqual(["failed", undefined, "failed", undefined]);
 });
 
-test("closing first writes what could not be saved", async () => {
-  const { saver, calls, end } = await startWithTakenGame();
+test("closing first writes what could not be saved, as a game that was left", async () => {
+  const { saver, calls, end } = startSaver("taken");
   saver.save(after(-3));
-  await end("failed");
   void saver.close();
-  await settle();
+  // The answer comes when the next game may already be on the screen.
+  await end("failed");
   await end();
-  expect(calls.slice(1)).toEqual(["save 3: -3", "save 4: -3", "close 4"]);
+  expect(calls).toEqual(["save -3", "save -3, left", "close"]);
 });
 
 test("closing after an older failure does not write the older state", async () => {
-  const { saver, calls, end } = await startWithTakenGame();
+  const { saver, calls, end } = startSaver("taken");
   saver.save(after(-3));
   saver.save(after(-4));
   await end("failed");
   await end();
   void saver.close();
   await settle();
-  expect(calls.slice(1)).toEqual(["save 3: -3", "save 4: -4", "close 4"]);
+  expect(calls).toEqual(["save -3", "save -4", "close"]);
 });
 
-test("nothing is written any more after a change elsewhere", async () => {
-  const { saver, calls, end, problems } = startSaver(1);
+test("nothing is written any more after the game was opened elsewhere", async () => {
+  const { saver, calls, end, problems } = startSaver("taken");
   saver.save(after(-2));
-  await end("changed-elsewhere");
+  await end("opened-elsewhere");
   saver.save(after(-3));
+  void saver.close();
   await settle();
-  expect(calls).toEqual(["take 2: -2"]);
-  expect(problems).toEqual(["changed-elsewhere"]);
+  expect(calls).toEqual(["save -2", "close"]);
+  expect(problems).toEqual(["opened-elsewhere"]);
 });
 
 test("deleting waits for the writes before it, and says how it went", async () => {
-  const { saver, calls, end } = await startWithTakenGame();
+  const { saver, calls, end } = startSaver("taken");
   saver.save(after(-3));
   const deleted = saver.delete();
   await settle();
-  expect(calls).toHaveLength(2);
+  expect(calls).toHaveLength(1);
   await end();
-  await end("changed-elsewhere");
-  expect(calls.slice(1)).toEqual(["save 3: -3", "delete 3"]);
-  expect(await deleted).toBe("changed-elsewhere");
+  await end("opened-elsewhere");
+  expect(calls).toEqual(["save -3", "delete"]);
+  expect(await deleted).toBe("opened-elsewhere");
 });
 
 test("a game that could never be saved is not deleted either", async () => {
-  const { saver, calls, end } = startSaver(0);
+  const { saver, calls, end } = startSaver("new");
   saver.save(after(-1));
   await end("failed");
   expect(await saver.delete()).toBeUndefined();
-  expect(calls).toEqual(["take 1: -1"]);
+  expect(calls).toEqual(["save -1"]);
 });

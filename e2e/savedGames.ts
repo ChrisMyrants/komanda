@@ -9,7 +9,7 @@ import type { Page } from "@playwright/test";
 export interface TestRecord {
   id: string;
   version: number;
-  revision: number;
+  savedBy: string;
   game: { players: { name: string }[]; events: { type: string }[] };
 }
 
@@ -94,14 +94,61 @@ export async function keepDatabaseBusy(page: Page) {
 
 /** From now on every save fails, as on a full phone, or works again. */
 export function makeSavingFail(page: Page, fails: boolean) {
-  return page.evaluate((fails) => {
-    const stores = IDBObjectStore.prototype;
-    const own = window as unknown as { realPut?: typeof stores.put };
-    own.realPut ??= stores.put;
-    stores.put = fails
-      ? () => {
-          throw new DOMException("Full", "QuotaExceededError");
-        }
-      : own.realPut;
-  }, fails);
+  return page.evaluate(setSaving, fails);
+}
+
+/** The same, already while the page is loading. */
+export function makeSavingFailFromStart(page: Page) {
+  return page.addInitScript(setSaving, true);
+}
+
+function setSaving(fails: boolean) {
+  const stores = IDBObjectStore.prototype;
+  const own = window as unknown as { realPut?: typeof stores.put };
+  own.realPut ??= stores.put;
+  stores.put = fails
+    ? () => {
+        throw new DOMException("Full", "QuotaExceededError");
+      }
+    : own.realPut;
+}
+
+/** From now on the app never hears that something was saved. */
+export function holdBackAnswers(page: Page) {
+  return page.evaluate(() => {
+    Object.defineProperty(IDBTransaction.prototype, "oncomplete", {
+      set() {},
+    });
+  });
+}
+
+/**
+ * Keeps the next save of this page from ending. Returns the function that makes it
+ * fail, at a moment that the test chooses.
+ */
+export async function catchNextSave(page: Page) {
+  await page.evaluate(() => {
+    const transactions = IDBTransaction.prototype;
+    const { commit } = transactions;
+    transactions.commit = function () {
+      transactions.commit = commit;
+      const store = this.objectStore("app");
+      const goOn = () => (store.get("nothing").onsuccess = goOn);
+      goOn();
+      Object.assign(window, { failSave: () => this.abort() });
+    };
+  });
+  return () =>
+    page.evaluate(() =>
+      (window as unknown as { failSave: () => void }).failSave(),
+    );
+}
+
+/** What "Clear site data" does in the settings of the browser. */
+export async function clearSiteData(page: Page) {
+  const client = await page.context().newCDPSession(page);
+  await client.send("Storage.clearDataForOrigin", {
+    origin: new URL(page.url()).origin,
+    storageTypes: "indexeddb",
+  });
 }

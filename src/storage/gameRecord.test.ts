@@ -14,13 +14,13 @@ const saved: SavedGame = {
   putAside: ['["p1","life"]'],
   winnerPutAside: true,
 };
-const record = createRecord(saved, 7, "tab");
+const record = createRecord(saved, "tab");
 
-test("a good record gives back the same game and its revision", () => {
+test("a good record gives back the same game", () => {
   const data: unknown = JSON.parse(JSON.stringify(record));
 
   expect(record.version).toBe(1);
-  expect(readRecord(data)).toStrictEqual({ ok: true, saved, revision: 7 });
+  expect(readRecord(data)).toStrictEqual({ ok: true, saved });
 });
 
 test.each([
@@ -32,7 +32,6 @@ test.each([
   { ...record, version: 0 },
   { ...record, version: "2" },
   { ...record, id: "another-game" },
-  { ...record, revision: "7" },
   { ...record, savedBy: undefined },
   { ...record, putAside: undefined },
   { ...record, putAside: [1] },

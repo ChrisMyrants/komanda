@@ -47,7 +47,7 @@ export function GamePage({
     onLeave(game);
     const problem = await deleting;
     if (problem === "failed") onNotDeleted("delete-failed");
-    if (problem === "changed-elsewhere") onNotDeleted("not-deleted");
+    if (problem === "opened-elsewhere") onNotDeleted("not-deleted");
   }
 
   if (end) {

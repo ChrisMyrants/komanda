@@ -39,7 +39,7 @@ export function App({ storage }: { storage: GameStorage }) {
 
   function start(game: Game) {
     const saved = { game, putAside: [], winnerPutAside: false };
-    setPage({ type: "game", opened: { saved, revision: 0 } });
+    setPage({ type: "game", opened: { saved, status: "new" } });
     ignoreTapsForAMoment();
     void askToKeepData();
   }

@@ -15,6 +15,7 @@ import {
   expectResult,
   expectWaiting,
   expectWinnerQuestion,
+  fingerOn,
   inDialog,
   openEndGame,
   openPanel,
@@ -25,11 +26,16 @@ import {
   takeOut,
   tapTimes,
   undoEnd,
+  useFingers,
 } from "./gamePage";
 import {
+  catchNextSave,
   changeRecord,
+  clearSiteData,
+  holdBackAnswers,
   keepDatabaseBusy,
   makeSavingFail,
+  makeSavingFailFromStart,
   readDatabase,
 } from "./savedGames";
 import {
@@ -48,8 +54,8 @@ const DRAW = "The game ends in a draw";
 
 const NOT_SAVED =
   "Saving did not work. Keep this page open, or the last changes are lost.";
-const CHANGED_ELSEWHERE =
-  "This game was changed in another tab. Changes made here are not saved.";
+const OPENED_ELSEWHERE =
+  "This game was opened in another tab. Changes made here are not saved.";
 
 /** The message about saving. There is never more than one. */
 function notice(page: Page) {
@@ -101,7 +107,6 @@ test("a reload right after a tap counts it once", async ({ page }) => {
   await expectLife(page, "Anna", 37);
   await expectHistory(page, ["Anna loses 3, now at 37"]);
 
-  // The very first change after opening the app is saved in another way.
   await tapTimes(page, "Marco loses 1", 1);
   await page.reload();
   await expectLife(page, "Marco", 39);
@@ -129,6 +134,29 @@ test("a reload right after a tap counts it once", async ({ page }) => {
   await button(page, "Undo").tap();
   await page.reload();
   await expectHistory(page, lines);
+});
+
+test("two taps at the same time, right after opening a game, are both saved", async ({
+  page,
+}) => {
+  await startGame(page, TWO);
+  await page.reload();
+  await expectStarted(page, TWO);
+  await lookAtPage(page);
+
+  // No tap may wait for the answer to the one before.
+  await holdBackAnswers(page);
+  const fingers = await useFingers(page);
+  await fingers.down(
+    await fingerOn(page, "Anna loses 1", 1),
+    await fingerOn(page, "Marco loses 1", 2),
+  );
+  await fingers.up();
+  await expectLife(page, "Anna", 39);
+  await expectLife(page, "Marco", 39);
+  await page.reload();
+  await expectLife(page, "Anna", 39);
+  await expectLife(page, "Marco", 39);
 });
 
 test("a write that the page could not finish leaves the state before it", async ({
@@ -265,6 +293,38 @@ test("two games in a row are both saved, and leaving deletes only the second", a
   await expect(notice(page)).toHaveCount(0);
 });
 
+test("a late save of a game that was left does not change which game is open", async ({
+  page,
+}) => {
+  await startGame(page, TWO);
+  await expect.poll(() => savedEvents(page)).toEqual([0]);
+  const first = (await readDatabase(page)).openGameId;
+
+  // The end of the first game fails only when the second one has started.
+  const failSave = await catchNextSave(page);
+  await endWith(page, "Draw");
+  await expectResult(page, DRAW, [
+    [1, "Anna"],
+    [1, "Marco"],
+  ]);
+  await button(page, "New game").tap();
+  await expectNames(page, TWO);
+  await lookAtPage(page);
+  await button(page, "Start game").tap();
+  await expectStarted(page, TWO);
+  await failSave();
+
+  await expect
+    .poll(async () => (await savedEvents(page)).toSorted())
+    .toEqual([0, 1]);
+  const { records, openGameId } = await readDatabase(page);
+  expect(openGameId).not.toBe(first);
+  expect(records.map(({ id }) => id)).toContain(openGameId);
+  await page.reload();
+  await expectStarted(page, TWO);
+  await expectHistory(page, []);
+});
+
 test("without a storage the app says so, and a game can be played", async ({
   page,
   context,
@@ -358,6 +418,86 @@ for (const { kind, changes, message } of [
   });
 }
 
+test("a game that can be read but not taken opens, and is saved later", async ({
+  page,
+  context,
+}) => {
+  await startGame(page, TWO);
+  await button(page, "Anna loses 1").tap();
+  await expect.poll(() => savedEvents(page)).toEqual([1]);
+  const before = await readDatabase(page);
+
+  const full = await context.newPage();
+  await makeSavingFailFromStart(full);
+  await full.goto("/");
+  await expectLife(full, "Anna", 39);
+  await expect(notice(full)).toHaveText(NOT_SAVED);
+  await lookAtPage(full);
+  await button(full, "Anna loses 1").tap();
+  await expectLife(full, "Anna", 38);
+  await expect(notice(full)).toHaveText(NOT_SAVED);
+  expect(await readDatabase(page)).toEqual(before);
+
+  // The change that works brings the failed one with it, and takes the game.
+  await makeSavingFail(full, false);
+  await button(full, "Marco loses 1").tap();
+  await expect(notice(full)).toHaveCount(0);
+  await button(full, "Marco loses 1").tap();
+  await button(page, "Anna loses 1").tap();
+  await expect(notice(page)).toHaveText(OPENED_ELSEWHERE);
+  await button(page, "Reload").tap();
+  await expectLife(page, "Anna", 38);
+  await expectLife(page, "Marco", 38);
+});
+
+test("a game that could not be taken never overwrites newer changes", async ({
+  page,
+  context,
+}) => {
+  await startGame(page, TWO);
+  await expect.poll(() => savedEvents(page)).toEqual([0]);
+  const full = await context.newPage();
+  await makeSavingFailFromStart(full);
+  await full.goto("/");
+  await expect(notice(full)).toHaveText(NOT_SAVED);
+  await lookAtPage(full);
+
+  // The first tab still has the game, and goes on with it.
+  await button(page, "Anna loses 1").tap();
+  await expect.poll(() => savedEvents(page)).toEqual([1]);
+  const before = await readDatabase(page);
+  await makeSavingFail(full, false);
+  await button(full, "Marco loses 1").tap();
+  await expect(notice(full)).toHaveText(OPENED_ELSEWHERE);
+  expect(await readDatabase(page)).toEqual(before);
+  await expect(notice(page)).toHaveCount(0);
+});
+
+test("after the data of the browser was cleared, the game is saved again", async ({
+  page,
+}) => {
+  await startGame(page, TWO);
+  await button(page, "Anna loses 1").tap();
+  await expect.poll(() => savedEvents(page)).toEqual([1]);
+  for (const [life, isReloaded] of [
+    [38, false],
+    [37, true],
+  ] as const) {
+    if (isReloaded) {
+      await page.reload();
+      await expectLife(page, "Anna", 38);
+      await lookAtPage(page);
+    }
+    await clearSiteData(page);
+    await button(page, "Anna loses 1").tap();
+    await expectLife(page, "Anna", life);
+    await expect.poll(() => savedEvents(page)).toHaveLength(1);
+    await expect(notice(page)).toHaveCount(0);
+  }
+  await page.reload();
+  await expectLife(page, "Anna", 37);
+});
+
 test("the same game in two tabs: the older one never overwrites the newer", async ({
   page,
   context,
@@ -367,32 +507,80 @@ test("the same game in two tabs: the older one never overwrites the newer", asyn
   await other.goto("/");
   await expectStarted(other, TWO);
 
-  // Only looking at the game in the other tab changes nothing.
+  // Opening it was enough: the newer tab has the game now.
+  const { records: untouched } = await readDatabase(page);
+  await button(page, "Anna loses 1").tap();
+  await expect(notice(page)).toHaveText(OPENED_ELSEWHERE);
+  await button(page, "Anna loses 1").tap();
+  await expectLife(page, "Anna", 38);
+  expect((await readDatabase(page)).records).toEqual(untouched);
+  await button(other, "Marco gains 1").tap();
+  await expect.poll(() => savedEvents(page)).toEqual([1]);
+  await expect(notice(other)).toHaveCount(0);
+
+  // A reload takes the game back, with everything that the other tab has saved.
+  await button(page, "Reload").tap();
+  await expectLife(page, "Marco", 41);
+  await expectHistory(page, ["Marco gains 1, now at 41"]);
+  await button(page, "Anna loses 1").tap();
+  await expect.poll(() => savedEvents(page)).toEqual([2]);
+
+  // Now the other tab is the older one, although it has saved this game before. It
+  // must not delete the game either.
+  const { records } = await readDatabase(page);
+  await tapTimes(other, "Marco gains 1", 2);
+  await expect(notice(other)).toHaveText(OPENED_ELSEWHERE);
+  expect((await readDatabase(page)).records).toEqual(records);
+  await leaveGame(other);
+  await expect(notice(other)).toHaveText(/opened in another tab/);
+  expect(await savedEvents(page)).toEqual([2]);
+  await lookAtPage(other);
+  await button(other, "Reload").tap();
+  await expectLife(other, "Anna", 39);
+  await expectLife(other, "Marco", 41);
+});
+
+test("two tabs that load at the same moment: only one of them has the game", async ({
+  page,
+  context,
+}) => {
+  await startGame(page, TWO);
+  await expect.poll(() => savedEvents(page)).toEqual([0]);
+  const release = await keepDatabaseBusy(page);
+  const tabs = [await context.newPage(), await context.newPage()];
+  for (const tab of tabs) {
+    await tab.goto("/");
+    await expect(tab.getByText("Loading…")).toBeVisible();
+  }
+  await release();
+  for (const tab of tabs) {
+    await expectStarted(tab, TWO);
+    await lookAtPage(tab);
+    await button(tab, "Anna loses 1").tap();
+  }
+  const words = () =>
+    Promise.all(tabs.map((tab) => notice(tab).allTextContents()));
+  await expect
+    .poll(async () => (await words()).flat())
+    .toEqual([OPENED_ELSEWHERE]);
+  await expect.poll(() => savedEvents(page)).toEqual([1]);
+});
+
+test("a page that is closed while it is loading does not take the game", async ({
+  page,
+  context,
+}) => {
+  await startGame(page, TWO);
+  await expect.poll(() => savedEvents(page)).toEqual([0]);
+  const release = await keepDatabaseBusy(page);
+  const other = await context.newPage();
+  await other.goto("/");
+  await expect(other.getByText("Loading…")).toBeVisible();
+  await other.close();
+  await release();
   await button(page, "Anna loses 1").tap();
   await expect.poll(() => savedEvents(page)).toEqual([1]);
   await expect(notice(page)).toHaveCount(0);
-
-  await button(other, "Marco gains 1").tap();
-  await expect(notice(other)).toHaveText(CHANGED_ELSEWHERE);
-  await button(other, "Marco gains 1").tap();
-  await expectLife(other, "Marco", 42);
-  await button(other, "Reload").tap();
-  await expectLife(other, "Marco", 40);
-  await expectHistory(other, ["Anna loses 1, now at 39"]);
-
-  // Now the first tab is the older one, although it has saved this game before. It
-  // must not delete the game either.
-  await button(other, "Marco gains 1").tap();
-  await expect.poll(() => savedEvents(page)).toEqual([2]);
-  const { records } = await readDatabase(page);
-  await tapTimes(page, "Anna loses 1", 2);
-  await expect(notice(page)).toHaveText(CHANGED_ELSEWHERE);
-  expect((await readDatabase(page)).records).toEqual(records);
-  await leaveGame(page);
-  await expect(notice(page)).toHaveText(/changed in another tab/);
-  await lookAtPage(page);
-  await button(page, "Reload").tap();
-  await expectLife(page, "Marco", 41);
 });
 
 test("an open tab does not stop a newer version from changing the database", async ({

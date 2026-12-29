@@ -27,7 +27,10 @@ export function useGameState(opened: StoredGame, storage: GameStorage) {
   const [state, setState] = useState(() => restoreGameState(opened.saved));
   const { waitingTaps } = state;
 
-  const [saveProblem, setSaveProblem] = useState<SaveProblem>();
+  const [saveProblem, setSaveProblem] = useState<SaveProblem | undefined>(
+    // The game was loaded, but the device did not accept that this tab has it.
+    opened.status === "not-taken" ? "failed" : undefined,
+  );
   const [saver] = useState(() =>
     createGameSaver(storage, opened, setSaveProblem),
   );

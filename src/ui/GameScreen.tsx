@@ -129,9 +129,9 @@ export function GameScreen({ actions, onLeave }: GameScreenProps) {
     );
   }
 
-  /** Only a failure may be hidden: after a change elsewhere, nothing is saved. */
+  /** Only a failure may be hidden: in the older tab, nothing is saved. */
   function renderNotice() {
-    if (saveProblem === "changed-elsewhere") {
+    if (saveProblem === "opened-elsewhere") {
       return (
         <Notice message={saveMessages[saveProblem]} button={reloadButton} />
       );

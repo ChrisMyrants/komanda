@@ -1,19 +1,12 @@
 import {
   APP,
-  DRAFTS,
   ENDED_TABS,
   GAMES,
   resultOf,
   runTransaction,
 } from "./database";
-import {
-  createRecord,
-  fieldsOf,
-  readRecord,
-  type GameRecord,
-  type UnknownRecord,
-} from "./gameRecord";
-import type { ChangeResult, GameStorage } from "./gameStorage";
+import { createRecord, fieldsOf, readRecord } from "./gameRecord";
+import type { ChangeResult, GameStorage, OpenedGame } from "./gameStorage";
 
 /** The key in the store APP with the ID of the open game. */
 const OPEN_GAME = "open-game";
@@ -22,53 +15,44 @@ const OPEN_GAME = "open-game";
 const tabId = crypto.getRandomValues(new Uint32Array(4)).join("-");
 
 /**
+ * The game that this tab could load but not take, with its record as text. As long as
+ * the record is still the same, no other tab has taken or changed the game.
+ */
+let notTaken: { gameId: string; record: string } | undefined;
+
+/**
  * Saves the games on the device, in the database of the browser.
  *
  * Two things make this harder than writing a record. A phone can close the page right
  * after a tap, before the browser has answered anything. And a second tab can have the
- * same game open. So every change is sent at once, together with its own check, and
- * the browser refuses it if another tab has taken the game.
+ * same game open. So a tab takes the game while loading it. After that every change is
+ * sent at once, together with its own check, and the browser refuses it if a newer tab
+ * has taken the game.
  */
 export const indexedDbStorage: GameStorage = {
-  loadOpenGame() {
-    return runTransaction("readwrite", async (transaction) => {
-      const gameId: unknown = await resultOf(
-        transaction.objectStore(APP).get(OPEN_GAME),
-      );
-      if (typeof gameId !== "string") return { type: "no-game" };
-
-      await finishDraft(transaction, gameId);
-      const record = await getGame(transaction, gameId);
-      if (record === undefined) return { type: "no-game" };
-
-      const result = readRecord(record);
-      return result.ok
-        ? { type: "game", saved: result.saved, revision: result.revision }
-        : { type: "unreadable", reason: result.reason };
-    });
+  async loadOpenGame() {
+    try {
+      return await runTransaction("readwrite", readOpenGame);
+    } catch {
+      // A full device cannot write that this tab has the game, but it can still read.
+      return await runTransaction("readonly", readOpenGame);
+    }
   },
 
-  async takeGame(saved, revision) {
-    // A new game: no other tab can know its ID, so there is nothing to check.
-    if (revision === 1) return indexedDbStorage.saveGame(saved, revision);
+  async saveGame(saved, isOnScreen) {
+    const gameId = saved.game.id;
+    function put(transaction: IDBTransaction) {
+      transaction.objectStore(GAMES).put(createRecord(saved, tabId));
+      if (isOnScreen) transaction.objectStore(APP).put(gameId, OPEN_GAME);
+    }
 
-    // The check has to wait for an answer, and the page may be closed before it comes.
-    // So the change goes ahead as a draft, and loadOpenGame finishes what is left.
-    const draft = createRecord(saved, revision, tabId);
-    runTransaction("readwrite", async (transaction) => {
-      transaction.objectStore(DRAFTS).put(draft);
-      transaction.commit();
-    }).catch(() => {
-      // Then the change below fails too, and that is reported.
-    });
-    return changeGame(saved.game.id, revision - 1, (transaction, stored) => {
-      endOtherTab(transaction, stored);
-      putGame(transaction, draft);
-    });
-  },
+    if (notTaken?.gameId === gameId) {
+      const result = await changeGame(gameId, put);
+      if (result === "done") notTaken = undefined;
+      return result;
+    }
 
-  async saveGame(saved, revision) {
-    const mark = [saved.game.id, tabId];
+    const mark = [gameId, tabId];
     try {
       // Nothing here waits for an answer, and commit() says that nothing follows. So
       // all of it reaches the browser at once, before the page can be closed.
@@ -78,31 +62,53 @@ export const indexedDbStorage: GameStorage = {
         // is undone. That is the check that the game still belongs to this tab.
         endedTabs.add(true, mark);
         endedTabs.delete(mark);
-        putGame(transaction, createRecord(saved, revision, tabId));
+        put(transaction);
         transaction.commit();
       });
       return "done";
     } catch (error) {
       const { name } = error as DOMException;
-      if (name === "ConstraintError") return "changed-elsewhere";
+      if (name === "ConstraintError") return "opened-elsewhere";
       throw error;
     }
   },
 
-  closeGame(gameId, revision) {
-    return changeGame(gameId, revision, (transaction) =>
+  closeGame(gameId) {
+    return changeGame(gameId, (transaction) =>
       forgetOpenGame(transaction, gameId),
     );
   },
 
-  deleteGame(gameId, revision) {
-    return changeGame(gameId, revision, (transaction, stored) => {
-      endOtherTab(transaction, stored);
+  deleteGame(gameId) {
+    return changeGame(gameId, (transaction) => {
       transaction.objectStore(GAMES).delete(gameId);
       return forgetOpenGame(transaction, gameId);
     });
   },
 };
+
+/** Reads the open game, and takes it for this tab if the transaction may write. */
+async function readOpenGame(transaction: IDBTransaction): Promise<OpenedGame> {
+  const gameId: unknown = await resultOf(
+    transaction.objectStore(APP).get(OPEN_GAME),
+  );
+  if (typeof gameId !== "string") return { type: "no-game" };
+  const record = await getGame(transaction, gameId);
+  if (record === undefined) return { type: "no-game" };
+
+  const result = readRecord(record);
+  // Not taken either: a record that this app cannot read must stay as it is.
+  if (!result.ok) return { type: "unreadable", reason: result.reason };
+
+  const { saved } = result;
+  if (transaction.mode === "readonly") {
+    notTaken = { gameId, record: JSON.stringify(record) };
+    return { type: "game", saved, status: "not-taken" };
+  }
+  endOtherTab(transaction, gameId, record);
+  transaction.objectStore(GAMES).put({ ...fieldsOf(record), savedBy: tabId });
+  return { type: "game", saved, status: "taken" };
+}
 
 function getGame(
   transaction: IDBTransaction,
@@ -111,45 +117,28 @@ function getGame(
   return resultOf(transaction.objectStore(GAMES).get(gameId));
 }
 
-/** Saves the game and makes it the open one. */
-function putGame(transaction: IDBTransaction, record: GameRecord) {
-  transaction.objectStore(GAMES).put(record);
-  transaction.objectStore(APP).put(record.id, OPEN_GAME);
-}
-
-/** Does what takeGame could not do any more, because its page was closed. */
-async function finishDraft(transaction: IDBTransaction, gameId: string) {
-  const drafts = transaction.objectStore(DRAFTS);
-  const draft = (await resultOf(drafts.get(gameId))) as GameRecord | undefined;
-  if (!draft || !readRecord(draft).ok) return;
-
-  const stored = fieldsOf(await getGame(transaction, gameId));
-  // The same check as in takeGame. After a change elsewhere, that one stays.
-  if (stored.revision === draft.revision - 1) {
-    endOtherTab(transaction, stored);
-    putGame(transaction, draft);
-  }
-  drafts.delete(gameId);
-}
-
 /**
- * Changes a game only if it still has the revision that the caller knows. The check
- * and the change are one transaction, so no other tab can come between them.
+ * Changes a game only if it belongs to this tab, or could not be taken before and is
+ * still the same. The check and the change are one transaction, so no other tab can
+ * come between them. A game that is gone, because someone cleared the data of the
+ * browser, belongs to nobody else.
  */
 function changeGame(
   gameId: string,
-  revision: number,
-  change: (
-    transaction: IDBTransaction,
-    stored: UnknownRecord,
-  ) => Promise<void> | void,
+  change: (transaction: IDBTransaction) => Promise<void> | void,
 ): Promise<ChangeResult> {
   return runTransaction("readwrite", async (transaction) => {
-    const stored = fieldsOf(await getGame(transaction, gameId));
-    transaction.objectStore(DRAFTS).delete(gameId);
-    if (stored.revision !== revision) return "changed-elsewhere";
-
-    await change(transaction, stored);
+    const record = await getGame(transaction, gameId);
+    if (record !== undefined) {
+      const isSame =
+        notTaken?.gameId === gameId &&
+        notTaken.record === JSON.stringify(record);
+      if (fieldsOf(record).savedBy !== tabId && !isSame) {
+        return "opened-elsewhere";
+      }
+      endOtherTab(transaction, gameId, record);
+    }
+    await change(transaction);
     return "done";
   });
 }
@@ -157,14 +146,17 @@ function changeGame(
 /** Leaves a mark for the tab that had the game: it must not save it any more. */
 function endOtherTab(
   transaction: IDBTransaction,
-  { id, savedBy }: UnknownRecord,
+  gameId: string,
+  record: unknown,
 ) {
-  if (typeof id !== "string" || typeof savedBy !== "string") return;
-  if (savedBy === tabId) return;
-  transaction.objectStore(ENDED_TABS).put(true, [id, savedBy]);
+  const endedTabs = transaction.objectStore(ENDED_TABS);
+  const { savedBy } = fieldsOf(record);
+  if (savedBy !== tabId) endedTabs.put(true, [gameId, String(savedBy)]);
+  // In development a tab loads twice, and another tab can come in between.
+  endedTabs.delete([gameId, tabId]);
 }
 
-/** Another tab may have opened another game in the meantime. That one stays open. */
+/** Another game may be open in the meantime. That one stays open. */
 async function forgetOpenGame(transaction: IDBTransaction, gameId: string) {
   const app = transaction.objectStore(APP);
   const openGameId: unknown = await resultOf(app.get(OPEN_GAME));

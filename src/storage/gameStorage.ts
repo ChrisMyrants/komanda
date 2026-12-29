@@ -9,14 +9,15 @@ export interface SavedGame {
   readonly winnerPutAside: boolean;
 }
 
-/** A game as it is on the device now. */
+/** A game that goes on the screen. */
 export interface StoredGame {
   readonly saved: SavedGame;
   /**
-   * The number of its last change, or 0 for a game that was never saved. It shows
-   * whether someone else has changed the game, for example in a second tab.
+   * "new": it is not on the device yet. "taken": it was loaded, and belongs to this
+   * tab. "not-taken": it was loaded, but the device could not write that it belongs to
+   * this tab, for example because it is full. Every save tries that again.
    */
-  readonly revision: number;
+  readonly status: "new" | "taken" | "not-taken";
 }
 
 /** Why a saved game cannot be opened. */
@@ -27,34 +28,36 @@ export type OpenedGame =
   | { readonly type: "no-game" }
   | { readonly type: "unreadable"; readonly reason: UnreadableReason };
 
-/** "changed-elsewhere" means that nothing was saved. */
-export type ChangeResult = "done" | "changed-elsewhere";
+/** "opened-elsewhere" means that the game belongs to a newer tab. Nothing was changed. */
+export type ChangeResult = "done" | "opened-elsewhere";
 
 /**
  * What the app needs from a storage. The screens know only this, so they do not
  * depend on IndexedDB, and the tests can use a simple stand-in.
  *
- * At most one game is open, the one the app goes back to: the last one that was saved,
- * until it is closed or deleted. Every function fails (its promise is rejected) when
- * the device cannot save or load.
+ * At most one game is open, the one the app goes back to: the last one that was saved
+ * while it was on the screen, until it is closed or deleted. A game belongs to the tab
+ * that loaded it last, and only that tab can change it.
+ *
+ * Every function fails (its promise is rejected) when the device cannot save or load.
  */
 export interface GameStorage {
-  /** The open game, if there is one. Loading it twice gives the same. */
+  /**
+   * The open game, if there is one. From now on it belongs to this tab: another tab
+   * that had it is told so at its next change. Loading it twice does no harm.
+   */
   loadOpenGame(): Promise<OpenedGame>;
   /**
-   * The first change of a game since it was opened or started. It is saved only if the
-   * game on the device still has the revision before this one. From then on the game
-   * belongs to this tab: another tab that had it is told so at its next change.
+   * Saves the game. It is sent to the device before the browser does anything else, so
+   * it is saved even if the page is closed right after. Only a game that is
+   * "not-taken" first needs an answer from the device.
+   *
+   * `isOnScreen` makes it the open game. It is false for a late save of a game that
+   * people have left.
    */
-  takeGame(saved: SavedGame, revision: number): Promise<ChangeResult>;
-  /**
-   * Every later change, as long as no other tab has taken the game. It is sent
-   * to the device before the browser does anything else, so it is saved even if the
-   * page is closed right after.
-   */
-  saveGame(saved: SavedGame, revision: number): Promise<ChangeResult>;
-  /** No game is open any more. The game itself stays saved. */
-  closeGame(gameId: string, revision: number): Promise<ChangeResult>;
-  /** Deletes this game, unless it was changed elsewhere. */
-  deleteGame(gameId: string, revision: number): Promise<ChangeResult>;
+  saveGame(saved: SavedGame, isOnScreen: boolean): Promise<ChangeResult>;
+  /** The app does not go back to this game any more. The game itself stays saved. */
+  closeGame(gameId: string): Promise<ChangeResult>;
+  /** Deletes only this game. */
+  deleteGame(gameId: string): Promise<ChangeResult>;
 }
