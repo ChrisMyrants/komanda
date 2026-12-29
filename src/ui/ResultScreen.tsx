@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import type { Game, GameEndEvent } from "../game/game";
+import type { SaveProblem } from "../storage/gameSaver";
 import { describeEvent } from "./eventWords";
 import { HistoryPanel } from "./HistoryPanel";
 import { ignoreTapsForAMoment } from "./ignoreTaps";
-import { Question } from "./Question";
+import { Notice } from "./Notice";
+import { reloadButton, saveMessages } from "./savingMessages";
 import { StandingsList } from "./StandingsList";
 import { TapButton } from "./TapButton";
 
 interface ResultScreenProps {
   game: Game;
   end: GameEndEvent;
+  saveProblem: SaveProblem | undefined;
   onUndo: () => void;
   onNewGame: () => void;
 }
@@ -18,17 +21,18 @@ interface ResultScreenProps {
 export function ResultScreen({
   game,
   end,
+  saveProblem,
   onUndo,
   onNewGame,
 }: ResultScreenProps) {
-  const [openPanel, setOpenPanel] = useState<"history" | "new-game-question">();
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
 
   // As on the game screen: a screen reader starts reading the new page here.
   useEffect(() => heading.current?.focus(), []);
 
-  function changePanel(panel: typeof openPanel) {
-    setOpenPanel(panel);
+  function showHistory(isOpen: boolean) {
+    setIsHistoryOpen(isOpen);
     ignoreTapsForAMoment();
   }
 
@@ -37,31 +41,26 @@ export function ResultScreen({
       <h1 ref={heading} tabIndex={-1}>
         {describeEvent(game, end)}
       </h1>
+      {saveProblem && (
+        <Notice
+          message={saveMessages[saveProblem]}
+          button={
+            saveProblem === "changed-elsewhere" ? reloadButton : undefined
+          }
+        />
+      )}
       <StandingsList game={game} />
 
       <div className="line equal panel-bottom">
         <TapButton onTap={onUndo}>Undo</TapButton>
-        <TapButton onTap={() => changePanel("history")}>History</TapButton>
-        <TapButton
-          className="main-action"
-          onTap={() => changePanel("new-game-question")}
-        >
+        <TapButton onTap={() => showHistory(true)}>History</TapButton>
+        <TapButton className="main-action" onTap={onNewGame}>
           New game
         </TapButton>
       </div>
 
-      {openPanel === "history" && (
-        <HistoryPanel game={game} onClose={() => changePanel(undefined)} />
-      )}
-      {openPanel === "new-game-question" && (
-        <Question
-          question="Start a new game?"
-          explanation="The result is not saved yet, so it will be lost."
-          yes="Yes, start"
-          no="No, go back"
-          onYes={onNewGame}
-          onNo={() => changePanel(undefined)}
-        />
+      {isHistoryOpen && (
+        <HistoryPanel game={game} onClose={() => showHistory(false)} />
       )}
     </main>
   );

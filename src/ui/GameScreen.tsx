@@ -8,10 +8,12 @@ import { addAllTaps, canUndo, type OutEvent } from "./gameState";
 import { HistoryPanel } from "./HistoryPanel";
 import { ignoreTapsForAMoment } from "./ignoreTaps";
 import { LastChange } from "./LastChange";
+import { Notice } from "./Notice";
 import { OutQuestion } from "./OutQuestion";
 import { PlayerArea } from "./PlayerArea";
 import { PlayerPanel } from "./PlayerPanel";
 import { Question } from "./Question";
+import { reloadButton, saveMessages } from "./savingMessages";
 import { playersAboveBar, rowsAroundBar, seatOf } from "./seats";
 import { TapButton } from "./TapButton";
 import { waitingAmount } from "./tapGroups";
@@ -22,6 +24,7 @@ import { WinnerQuestion } from "./WinnerQuestion";
 interface GameScreenProps {
   /** The state of the game, and the functions that change it. */
   actions: GameActions;
+  /** Leaves without a result, which deletes the game. */
   onLeave: () => void;
 }
 
@@ -37,12 +40,16 @@ type OpenPanel =
  * player.
  */
 export function GameScreen({ actions, onLeave }: GameScreenProps) {
-  const { state } = actions;
+  const { state, saveProblem } = actions;
   const { game, waitingTaps } = state;
   const [openPanel, setOpenPanel] = useState<OpenPanel>();
+  const [hasReadProblem, setHasReadProblem] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const undoButton = useRef<HTMLButtonElement>(null);
   useScreenAwake();
+
+  // Saving works again, so the next failure is news.
+  if (hasReadProblem && !saveProblem) setHasReadProblem(false);
 
   // What people see counts the waiting taps. So these are the totals of the game
   // as it would be if all of them were added now.
@@ -68,6 +75,13 @@ export function GameScreen({ actions, onLeave }: GameScreenProps) {
       undoButton.current?.focus({ preventScroll: true });
     }
   }, [isCovered]);
+
+  /** Hides that saving fails, until it has worked and fails again. */
+  function hideProblem() {
+    setHasReadProblem(true);
+    // The button with the focus goes away.
+    heading.current?.focus({ preventScroll: true });
+  }
 
   function changePanel(panel: OpenPanel | undefined) {
     setOpenPanel(panel);
@@ -115,6 +129,23 @@ export function GameScreen({ actions, onLeave }: GameScreenProps) {
     );
   }
 
+  /** Only a failure may be hidden: after a change elsewhere, nothing is saved. */
+  function renderNotice() {
+    if (saveProblem === "changed-elsewhere") {
+      return (
+        <Notice message={saveMessages[saveProblem]} button={reloadButton} />
+      );
+    }
+    if (saveProblem === "failed" && !hasReadProblem) {
+      return (
+        <Notice
+          message={saveMessages[saveProblem]}
+          button={{ words: "OK", onTap: hideProblem }}
+        />
+      );
+    }
+  }
+
   function renderPanel(panel: OpenPanel) {
     switch (panel.type) {
       case "history":
@@ -137,7 +168,7 @@ export function GameScreen({ actions, onLeave }: GameScreenProps) {
         return (
           <Question
             question="Leave this game?"
-            explanation="The game is not saved yet, so it will be lost."
+            explanation="This game will be deleted. Your other games stay saved."
             yes="Yes, leave"
             no="No, keep playing"
             onYes={onLeave}
@@ -191,7 +222,7 @@ export function GameScreen({ actions, onLeave }: GameScreenProps) {
             End game
           </TapButton>
         </div>
-        <LastChange state={state} />
+        {renderNotice() ?? <LastChange state={state} />}
       </div>
 
       {players.slice(playersAboveBar(players.length)).map(renderArea)}

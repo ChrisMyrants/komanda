@@ -1,7 +1,14 @@
 import { expect, test } from "vitest";
+import { createGame } from "../game/createGame";
+import {
+  expectGame,
+  sampleNewGame,
+  samplePlayersWithTwoCommanders,
+} from "../game/testGame";
 import {
   addPlayer,
   createEmptyForm,
+  createFormFromGame,
   lowerStartingLife,
   raiseStartingLife,
   readWholeNumber,
@@ -42,4 +49,29 @@ test("the buttons change the life by 1, and never go below 1", () => {
 test("with text that is not a number, only the plus button works", () => {
   expect(raiseStartingLife("forty")).toBe("40");
   expect(lowerStartingLife("forty")).toBeUndefined();
+});
+
+test("the form after a game has the same players with new IDs", () => {
+  const players = samplePlayersWithTwoCommanders(3);
+  const game = expectGame(
+    createGame(
+      sampleNewGame({ players, firstPlayerId: "p2", startingLife: 25 }),
+    ),
+  );
+  const form = createFormFromGame(game);
+  const names = (list: typeof form.players) =>
+    list.map(({ name, commanders }) => [
+      name,
+      ...commanders.map((c) => c.name),
+    ]);
+  const ids = form.players.flatMap(({ id, commanders }) => [
+    id,
+    ...commanders.map((commander) => commander.id),
+  ]);
+
+  expect(form.startingLife).toBe("25");
+  expect(names(form.players)).toEqual(names(players));
+  expect(form.firstPlayerId).toBe(form.players[1].id);
+  expect(new Set(ids).size).toBe(9);
+  for (const id of ids) expect(id).toMatch(/^[0-9a-f]{32}$/);
 });

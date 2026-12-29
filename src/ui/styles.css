@@ -8,7 +8,7 @@
   color-scheme: dark;
   /* How high the sign is that there is more below: see .panel-bottom. */
   --fade: 48px;
-  /* Pulling the page down must not reload it: that would lose the game. */
+  /* Pulling the page down must not reload it: that would interrupt the game. */
   overscroll-behavior: none;
 }
 
@@ -137,6 +137,49 @@ input[aria-invalid="true"] {
   background: #fff;
   color: #a01020;
   font-weight: 600;
+}
+
+/* A problem with saving. It stands out like an error, but belongs to no field. */
+.notice {
+  padding: 4px 4px 4px 10px;
+  border-radius: 8px;
+  background: #fff;
+  color: #a01020;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.notice p {
+  flex: 1;
+  min-width: 0;
+}
+
+.notice button {
+  background: #a01020;
+  color: #fff;
+}
+
+/* The usual light blue cannot be seen on white. */
+.notice button:focus-visible {
+  outline-color: #111;
+}
+
+.bar .notice {
+  margin-top: 4px;
+}
+
+/* Until the saved game is there. It appears only when that takes a while. */
+.loading {
+  padding-top: 40vh;
+  text-align: center;
+  animation: appear 0s 400ms backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 /* A field or a label with its buttons. */

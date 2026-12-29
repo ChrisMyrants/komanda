@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { indexedDbStorage } from "./storage/indexedDbStorage";
 import { App } from "./ui/App";
 import "./ui/styles.css";
 
@@ -10,6 +11,6 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <App storage={indexedDbStorage} />
   </StrictMode>,
 );

@@ -10,6 +10,7 @@ import type {
   Time,
 } from "../game/game";
 import { undoLastEvent } from "../game/undoLastEvent";
+import type { SavedGame } from "../storage/gameStorage";
 import {
   findOutQuestion,
   forgetGoneReasons,
@@ -56,6 +57,24 @@ export interface GameState {
 
 export function startGameState(game: Game): GameState {
   return { game, waitingTaps: [], putAside: [], winnerPutAside: false };
+}
+
+/** Goes on with a game that was saved. A question without an answer is asked again. */
+export function restoreGameState(saved: SavedGame): GameState {
+  const { game, putAside, winnerPutAside } = saved;
+  return changeGame(
+    { ...startGameState(game), putAside, winnerPutAside },
+    game,
+  );
+}
+
+/**
+ * What to save: the game as if the time of all waiting taps were over. The state
+ * itself does not change, so on the screen the taps go on waiting for more.
+ */
+export function toSavedGame(state: GameState): SavedGame {
+  const { game, putAside, winnerPutAside } = addAllTaps(state);
+  return { game, putAside, winnerPutAside };
 }
 
 export function tap(state: GameState, tap: TapEvent): GameState {

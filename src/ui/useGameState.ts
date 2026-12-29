@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import type { EliminationSuggestion } from "../game/calculateEliminationSuggestions";
-import type { Game } from "../game/game";
+import { createGameSaver, type SaveProblem } from "../storage/gameSaver";
+import type { GameStorage, StoredGame } from "../storage/gameStorage";
 import { createId } from "./createId";
 import {
   addAllTaps,
@@ -9,21 +10,30 @@ import {
   goOut,
   keepPlaying,
   putWinnerAside,
-  startGameState,
+  restoreGameState,
   tap,
+  toSavedGame,
   undo,
   type OutEvent,
 } from "./gameState";
 import { finishTime, TAP_WAIT_MS, type TapEvent } from "./tapGroups";
 
 /**
- * Keeps the state of a game, from its start until people leave it. The rules for changing it are in
- * gameState.ts. This hook adds what they may not use: the clock, a timer and
- * random IDs.
+ * Keeps the state of a game, from its start until people leave it, and saves every
+ * change. The rules for changing it are in gameState.ts. This hook adds what they
+ * may not use: the clock, a timer, random IDs and the storage.
  */
-export function useGameState(startedGame: Game) {
-  const [state, setState] = useState(() => startGameState(startedGame));
+export function useGameState(opened: StoredGame, storage: GameStorage) {
+  const [state, setState] = useState(() => restoreGameState(opened.saved));
   const { waitingTaps } = state;
+
+  const [saveProblem, setSaveProblem] = useState<SaveProblem>();
+  const [saver] = useState(() =>
+    createGameSaver(storage, opened, setSaveProblem),
+  );
+  // A layout effect runs before the change is on the screen, so what people have
+  // seen is already on its way to the device.
+  useLayoutEffect(() => saver.save(toSavedGame(state)), [saver, state]);
 
   // One timer, for the group that is finished first. After every change React
   // stops it and starts a new one. If the phone was locked the timer comes late,
@@ -48,6 +58,8 @@ export function useGameState(startedGame: Game) {
   // function twice.
   return {
     state,
+    saver,
+    saveProblem,
     changeLife(playerId: string, amount: number) {
       addTap({ type: "life-change", ...newIdAndTime(), playerId, amount });
     },

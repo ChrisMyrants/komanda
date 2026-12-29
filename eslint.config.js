@@ -31,6 +31,12 @@ const noInlineImport = {
   message: "Use a normal import at the top of the file.",
 };
 
+// Every name that starts with "IDB" or "indexedDB", and the ways to reach it.
+const databaseGlobals = Object.keys(globals.browser).filter((name) =>
+  /^(IDB|indexedDB)/.test(name),
+);
+const noDatabase = "Only src/storage/ uses IndexedDB. Use GameStorage instead.";
+
 export default defineConfig(
   globalIgnores(["dist/", "coverage/", "playwright-report/", "test-results/"]),
   js.configs.recommended,
@@ -80,6 +86,33 @@ export default defineConfig(
           message: "src/game/ uses no randomness. Pass the result in.",
         },
       ],
+    },
+  },
+  {
+    files: ["src/ui/**"],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        ...databaseGlobals.map((name) => ({ name, message: noDatabase })),
+      ],
+      // window.indexedDB, globalThis.indexedDB, and so on.
+      "no-restricted-properties": [
+        "error",
+        { property: "indexedDB", message: noDatabase },
+      ],
+      // The two files that talk to it. main.tsx gives the storage to the screens.
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)storage/(database|indexedDbStorage)([.?]|$)",
+              message: noDatabase,
+            },
+          ],
+        },
+      ],
+      "no-restricted-syntax": ["error", noInlineImport],
     },
   },
   {

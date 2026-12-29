@@ -1,48 +1,101 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Game } from "../game/game";
+import { askToKeepData } from "../storage/askToKeepData";
+import type { GameStorage, StoredGame } from "../storage/gameStorage";
 import { GamePage } from "./GamePage";
 import { ignoreTapsForAMoment } from "./ignoreTaps";
-import { createEmptyForm } from "./setupForm";
+import { LoadingScreen } from "./LoadingScreen";
+import type { SetupNotice } from "./savingMessages";
+import { createEmptyForm, createFormFromGame } from "./setupForm";
 import { SetupScreen } from "./SetupScreen";
+
+type Page =
+  | { type: "loading" }
+  | { type: "setup"; notice?: SetupNotice }
+  /** The game as it was started or loaded. What happens in it is kept by GamePage. */
+  | { type: "game"; opened: StoredGame };
 
 /**
  * Decides which page to show: the setup screen or a game. The form
- * lives here, not in the setup screen, so that it is still filled in when
- * someone comes back from the game.
+ * lives here, not in the setup screen, so that it can be filled in with the
+ * players of the last game.
  */
-export function App() {
+export function App({ storage }: { storage: GameStorage }) {
+  const [page, setPage] = useState<Page>({ type: "loading" });
   const [form, setForm] = useState(createEmptyForm);
-  // The game as it was started. What happens in it is kept by GamePage.
-  const [startedGame, setStartedGame] = useState<Game>();
   const [hasPlayed, setHasPlayed] = useState(false);
 
+  // In development React runs this twice. That does no harm, and only the answer to
+  // the second one is used.
+  useEffect(() => {
+    let isCurrent = true;
+    loadFirstPage(storage).then((page) => {
+      if (isCurrent) setPage(page);
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [storage]);
+
   function start(game: Game) {
-    setStartedGame(game);
+    const saved = { game, putAside: [], winnerPutAside: false };
+    setPage({ type: "game", opened: { saved, revision: 0 } });
+    ignoreTapsForAMoment();
+    void askToKeepData();
+  }
+
+  function goToSetup(lastGame: Game) {
+    setForm(createFormFromGame(lastGame));
     setHasPlayed(true);
+    setPage({ type: "setup" });
     ignoreTapsForAMoment();
   }
 
-  function goToSetup() {
-    setStartedGame(undefined);
-    ignoreTapsForAMoment();
+  /** The answer can come late, when another game has already started. */
+  function showOnSetup(notice: SetupNotice) {
+    setPage((page) => (page.type === "setup" ? { ...page, notice } : page));
   }
 
-  if (startedGame) {
-    return (
-      <GamePage
-        // Never the state of an earlier game.
-        key={startedGame.id}
-        startedGame={startedGame}
-        onLeave={goToSetup}
-      />
-    );
+  switch (page.type) {
+    case "loading":
+      return <LoadingScreen />;
+    case "game":
+      return (
+        <GamePage
+          // Never the state of an earlier game.
+          key={page.opened.saved.game.id}
+          opened={page.opened}
+          storage={storage}
+          onLeave={goToSetup}
+          onNotDeleted={showOnSetup}
+        />
+      );
+    case "setup":
+      return (
+        <SetupScreen
+          form={form}
+          takesFocus={hasPlayed}
+          notice={page.notice}
+          onChange={setForm}
+          onStart={start}
+        />
+      );
   }
-  return (
-    <SetupScreen
-      form={form}
-      takesFocus={hasPlayed}
-      onChange={setForm}
-      onStart={start}
-    />
-  );
+}
+
+/** Goes back to the game that was open: decision 20 in docs/architecture.md. */
+async function loadFirstPage(storage: GameStorage): Promise<Page> {
+  try {
+    const opened = await storage.loadOpenGame();
+    switch (opened.type) {
+      case "game":
+        return { type: "game", opened };
+      case "no-game":
+        return { type: "setup" };
+      case "unreadable":
+        return { type: "setup", notice: opened.reason };
+    }
+  } catch {
+    return { type: "setup", notice: "load-failed" };
+  }
 }
