@@ -36,7 +36,7 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 ## Step 3: Saving
 | ID | Task | Status |
 |---|---|---|
-| 3.1 | Storage on the device, resume a game | doing |
+| 3.1 | Storage on the device, resume a game | review |
 | 3.2 | List and details of past games | todo |
 | 3.3 | Export and import | todo |
 | 3.4 | Suggest names and commanders used before; optional note | todo |

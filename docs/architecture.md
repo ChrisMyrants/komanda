@@ -138,6 +138,11 @@ events, because they change no total.
 **Why:** phones close pages in the background without warning, so there is no safe later
 moment. One record cannot be half saved.
 
+Every change is sent to the database at the moment of the tap, without waiting for the one
+before. Two small helper stores make this safe: `drafts` holds the first change after opening
+a game until it is checked, and `ended-tabs` marks tabs that lost a game to another tab.
+**Why:** a page that waits for an answer before it writes can be closed in between.
+
 ### 20. The app opens where it was left
 It goes straight back to the open game, without asking.
 **Why:** a phone may reload the page several times in one evening.
