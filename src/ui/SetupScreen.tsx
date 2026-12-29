@@ -23,17 +23,30 @@ import { StartingLifeField } from "./StartingLifeField";
 
 interface SetupScreenProps {
   form: SetupForm;
+  /** After a game, but not when the app opens: then nothing has the focus yet. */
+  takesFocus: boolean;
   onChange: (form: SetupForm) => void;
   onStart: (game: Game) => void;
 }
 
-export function SetupScreen({ form, onChange, onStart }: SetupScreenProps) {
+export function SetupScreen({
+  form,
+  takesFocus,
+  onChange,
+  onStart,
+}: SetupScreenProps) {
   // Found when "Start game" is tapped, not while typing: nobody wants to read
   // that a name is missing before having had the time to write it.
   const [problems, setProblems] = useState<SetupProblem[]>([]);
   const [playerToRemove, setPlayerToRemove] = useState<Player>();
   const screen = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const addPlayerButton = useRef<HTMLButtonElement>(null);
+
+  // The button that led here is gone. This also scrolls to the top.
+  useEffect(() => {
+    if (takesFocus) heading.current?.focus();
+  }, [takesFocus]);
 
   // An effect, because the fields are marked as invalid only after React has
   // drawn the problems. The page order decides which one is the first.
@@ -109,7 +122,9 @@ export function SetupScreen({ form, onChange, onStart }: SetupScreenProps) {
   return (
     <main ref={screen}>
       <h1 className="app-name">komanda</h1>
-      <h2>New game</h2>
+      <h2 ref={heading} tabIndex={-1}>
+        New game
+      </h2>
 
       <StartingLifeField
         value={form.startingLife}

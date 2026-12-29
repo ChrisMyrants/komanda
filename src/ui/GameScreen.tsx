@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { calculateTotals } from "../game/calculateTotals";
-import type { Game, Player } from "../game/game";
-import { describeOut } from "./eventWords";
+import { calculateSuggestedDraw } from "../game/calculateSuggestedDraw";
+import type { Player } from "../game/game";
+import { EndGamePanel } from "./EndGamePanel";
+import { describeOut, describeReasons } from "./eventWords";
 import { addAllTaps, canUndo, type OutEvent } from "./gameState";
 import { HistoryPanel } from "./HistoryPanel";
 import { ignoreTapsForAMoment } from "./ignoreTaps";
@@ -13,24 +15,28 @@ import { Question } from "./Question";
 import { playersAboveBar, rowsAroundBar, seatOf } from "./seats";
 import { TapButton } from "./TapButton";
 import { waitingAmount } from "./tapGroups";
-import { useGameState } from "./useGameState";
+import type { GameActions } from "./useGameState";
 import { useScreenAwake } from "./useScreenAwake";
+import { WinnerQuestion } from "./WinnerQuestion";
 
 interface GameScreenProps {
-  /** The game as it was started. From here on, useGameState keeps it. */
-  startedGame: Game;
+  /** The state of the game, and the functions that change it. */
+  actions: GameActions;
   onLeave: () => void;
 }
 
 type OpenPanel =
   | { type: "history" }
+  | { type: "end-game" }
   | { type: "leave-question" }
   /** Commander damage and poison of this player. */
   | { type: "player"; player: Player };
 
-/** The phone lies flat on the table, and each area faces its player. */
-export function GameScreen({ startedGame, onLeave }: GameScreenProps) {
-  const actions = useGameState(startedGame);
+/**
+ * The running game. The phone lies flat on the table, and each area faces its
+ * player.
+ */
+export function GameScreen({ actions, onLeave }: GameScreenProps) {
   const { state } = actions;
   const { game, waitingTaps } = state;
   const [openPanel, setOpenPanel] = useState<OpenPanel>();
@@ -44,7 +50,9 @@ export function GameScreen({ startedGame, onLeave }: GameScreenProps) {
     () => calculateTotals(addAllTaps(state).game),
     [state],
   );
-  const outQuestion = openPanel ? undefined : state.outQuestion;
+  // The two questions are never there at once: see gameState.ts.
+  const { outQuestion, winnerQuestion } = openPanel ? {} : state;
+  const canBeDraw = calculateSuggestedDraw(game);
 
   // The button that opened this page is gone. Without this, a screen reader
   // would not notice the new page.
@@ -52,7 +60,7 @@ export function GameScreen({ startedGame, onLeave }: GameScreenProps) {
 
   // A closed dialog gives the focus back to the button it came from. That one is
   // disabled when its player has just gone out, so the focus would be lost.
-  const isCovered = openPanel !== undefined || outQuestion !== undefined;
+  const isCovered = Boolean(openPanel || outQuestion || winnerQuestion);
   useLayoutEffect(() => {
     const focused = document.activeElement;
     const isLost = focused === document.body || focused?.matches(":disabled");
@@ -78,6 +86,11 @@ export function GameScreen({ startedGame, onLeave }: GameScreenProps) {
 
   function goOutFromPanel(player: Player, type: OutEvent["type"]) {
     actions.goOut(player.id, type);
+    changePanel(undefined);
+  }
+
+  function endGameFromPanel(end: () => void) {
+    end();
     changePanel(undefined);
   }
 
@@ -107,6 +120,18 @@ export function GameScreen({ startedGame, onLeave }: GameScreenProps) {
       case "history":
         return (
           <HistoryPanel game={game} onClose={() => changePanel(undefined)} />
+        );
+      case "end-game":
+        return (
+          <EndGamePanel
+            game={game}
+            onWin={(playerId) =>
+              endGameFromPanel(() => actions.endWithWinner(playerId))
+            }
+            onDraw={() => endGameFromPanel(actions.endWithDraw)}
+            onLeave={() => changePanel({ type: "leave-question" })}
+            onClose={() => changePanel(undefined)}
+          />
         );
       case "leave-question":
         return (
@@ -162,8 +187,8 @@ export function GameScreen({ startedGame, onLeave }: GameScreenProps) {
             Undo
           </TapButton>
           <TapButton onTap={openHistory}>History</TapButton>
-          <TapButton onTap={() => changePanel({ type: "leave-question" })}>
-            Leave
+          <TapButton onTap={() => changePanel({ type: "end-game" })}>
+            End game
           </TapButton>
         </div>
         <LastChange state={state} />
@@ -174,12 +199,27 @@ export function GameScreen({ startedGame, onLeave }: GameScreenProps) {
       {openPanel && renderPanel(openPanel)}
       {outQuestion && (
         <OutQuestion
-          // A new question for every player, with the focus on its first button.
-          key={outQuestion.playerId}
+          // Everything it says. When any of it changes, this is a new question:
+          // taps are ignored again, and the focus is on its first button.
+          key={JSON.stringify([
+            outQuestion.playerId,
+            describeReasons(game, outQuestion),
+            canBeDraw,
+          ])}
           game={game}
           suggestion={outQuestion}
+          canBeDraw={canBeDraw}
+          onDraw={actions.endWithDraw}
           onOut={() => actions.goOut(outQuestion.playerId, "elimination")}
           onKeepPlaying={() => actions.keepPlaying(outQuestion)}
+        />
+      )}
+      {winnerQuestion && (
+        <WinnerQuestion
+          game={game}
+          playerId={winnerQuestion}
+          onWin={() => actions.endWithWinner(winnerQuestion)}
+          onKeepPlaying={actions.putWinnerAside}
         />
       )}
     </main>

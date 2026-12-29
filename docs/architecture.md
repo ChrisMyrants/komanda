@@ -82,6 +82,8 @@ elimination is possible without a suggestion.
 After "Keep playing", the app asks again only for a new reason, or when the reason went away
 and came back.
 **Why:** a card can keep a player in the game at 0 life for many turns.
+The same holds for the winner: after "Keep playing", or after undoing the end of the game,
+the app asks again only when someone came back into the game and went out.
 
 ### 13. A player who is out no longer changes
 Later events for that player are refused, and a mistake is fixed with undo. Their

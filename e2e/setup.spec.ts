@@ -525,7 +525,8 @@ test.describe("a repeated tap on 'Start game'", () => {
       page.getByRole("region", { name: "Anna" }).getByRole("status"),
     ).toHaveText("39");
 
-    await button(page, "Leave").press("Enter");
+    await button(page, "End game").press("Enter");
+    await button(page, "Leave without a result").press("Enter");
     await button(page, "Yes, leave").press("Enter");
     await expectNames(page, SIX);
   });

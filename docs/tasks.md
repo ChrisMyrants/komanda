@@ -27,7 +27,7 @@ Status: `todo`, `doing`, `review`, `done`.
 | 2.2 | Setup screen | done |
 | 2.3 | Game screen: life, undo, history | done |
 | 2.4 | Commander damage, poison, elimination | done |
-| 2.5 | End of game screen | todo |
+| 2.5 | End of game screen | done |
 
 **Checkpoint:** the owner plays a real game before step 3 begins.
 
@@ -60,23 +60,25 @@ Found in reviews. None blocks other work.
   position. The app handles them correctly. No action planned.
 - Import: check the type of every event, because an unknown type makes the totals fail,
   and refuse a draw that has a winner. Do this in 3.3.
-- The optional note at the end of a game is not part of the game logic yet. Decide in 2.5
-  where it is kept.
+- The optional note at the end of a game comes with saving, because it would be lost until
+  then. Add it in 3.1 or 3.2, and decide there where it is kept.
 - Player IDs are made per form, so the same person has a different ID in every setup.
   Decide in 3.1 how to recognise people across games.
-- When the page changes or jumps, ignore taps for a moment (2.2). Keep this in mind in 2.5.
 - Setup screen: with text enlarged to 150%, the page scrolls sideways a little at 360 px.
   Check it on a phone that uses larger text, at the checkpoint after step 2.
 - Which suggestions were put aside with "Keep playing" is not part of the saved game. Decide
   in 3.1 whether a resumed game should remember it.
-- When every player still in the game reaches a limit at once, the way to a draw comes with
-  the end of the game. Do this in 2.5.
 - "Concede" is close to the poison buttons and acts at once. Ask at the checkpoint after
   step 2 whether anyone hit it by accident.
-- "Is ... out?" asked twice in a row about the same player does not start the half-second
-  pause again. Hardly reachable. Fix it in 2.5, where the question changes anyway.
 - Undoing "Yes, out" asks the same question again at once. Ask at the checkpoint whether that
   is annoying.
+- "New game" keeps who went first in the last game. Ask at the checkpoint whether the choice
+  should be cleared.
+- Two players at 0 moments apart: a quick "Yes, out" for the first can lead to "Did Marco
+  win?" instead of the offer of a draw. Undo fixes it. Ask at the checkpoint.
+- Tests: a question about the same player whose reasons change while it is open, and the
+  empty space under the last player on the result screen, are not protected by a test. The
+  app handles both correctly.
 - Suggesting names and commanders used before needs saved data. Add it to the setup screen
   with 3.1.
 

@@ -49,7 +49,7 @@ export async function tapTimes(page: Page, name: string, times: number) {
 export async function expectHistory(page: Page, lines: string[]) {
   await button(page, "History").tap();
   await expect(page.getByRole("dialog", { name: "History" })).toBeVisible();
-  await expect(page.getByRole("listitem")).toHaveText(lines);
+  await expect(dialog(page).getByRole("listitem")).toHaveText(lines);
   await lookAtPage(page);
   await button(page, "Close").tap();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -196,7 +196,16 @@ export async function expectNoQuestion(page: Page) {
   await expect(dialog(page)).toHaveCount(0);
 }
 
-export async function answer(page: Page, words: "Yes, out" | "Keep playing") {
+/** The same for the question about the last player in the game. */
+export async function expectWinnerQuestion(page: Page, name: string) {
+  await expect(dialog(page)).toHaveAccessibleName(`Did ${name} win?`);
+  await lookAtPage(page);
+}
+
+export async function answer(
+  page: Page,
+  words: "Yes, out" | "Keep playing" | "Yes" | "Draw",
+) {
   await inDialog(page, words).tap();
 }
 
@@ -205,4 +214,55 @@ export async function expectInGame(page: Page, name: string, isIn: boolean) {
   for (const one of await area(page, name).getByRole("button").all()) {
     await expect(one).toBeEnabled({ enabled: isIn });
   }
+}
+
+/** Uses "Out" or "Concede" in the panel of a player. */
+export async function takeOut(
+  page: Page,
+  name: string,
+  how: "is out" | "concedes" = "is out",
+) {
+  await openPanel(page, name);
+  await inDialog(page, `${name} ${how}`).tap();
+  await expect(area(page, name)).toContainText(
+    how === "is out" ? "Out" : "Conceded",
+  );
+  await lookAtPage(page);
+}
+
+export async function openEndGame(page: Page) {
+  await button(page, "End game").tap();
+  await expect(dialog(page)).toHaveAccessibleName("End game");
+  await lookAtPage(page);
+}
+
+/** Ends the game from the panel, with "Anna won" or "Draw". */
+export async function endWith(page: Page, words: string) {
+  await openEndGame(page);
+  await inDialog(page, words).tap();
+}
+
+export type Row = [place: number, name: string, out?: "Out" | "Conceded"];
+
+/** Checks the result screen, and waits until its buttons can be used. */
+export async function expectResult(page: Page, title: string, rows: Row[]) {
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+  await expect(page.getByRole("region")).toHaveCount(0);
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.getByRole("listitem")).toHaveText(
+    rows.map(
+      ([place, name, out = ""]) =>
+        `Place ${place}${name}Commander of ${name}${out}`,
+    ),
+  );
+  await lookAtPage(page);
+}
+
+/** Undo on the result screen: back to the game, which says what was undone. */
+export async function undoEnd(page: Page, undone: string) {
+  await button(page, "Undo").tap();
+  await expect(
+    page.getByText(`Undone: ${undone}`, { exact: true }),
+  ).toBeVisible();
+  await lookAtPage(page);
 }
