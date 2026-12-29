@@ -122,6 +122,15 @@ people tap at once.
 ### 17. Oldest browsers: Safari on iOS 16 and an up-to-date Chrome on Android
 **Why:** the layout and the game logic use features that older browsers do not have.
 
+### 18. The test version is on GitHub Pages, and the repository is public
+The owner chose this on 29 December 2026. Publishing is started by hand from `main`.
+**Why:** it needs no other account and is free for public repositories. Starting it by hand
+keeps publishing a decision of its own.
+
+Browsers tie saved data to the address. After saving exists (3.1), changing the address
+would leave saved games behind. All Pages sites of the same GitHub account share one
+storage area, so names of databases must start with `komanda`.
+
 ## Known risk
 
 Data lives on one device, and the browser can delete it. Export exists from
