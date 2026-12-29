@@ -36,7 +36,7 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 ## Step 3: Saving
 | ID | Task | Status |
 |---|---|---|
-| 3.1 | Storage on the device, resume a game | review |
+| 3.1 | Storage on the device, resume a game | doing |
 | 3.2 | List and details of past games | todo |
 | 3.3 | Export and import | todo |
 | 3.4 | Suggest names and commanders used before; optional note | todo |
@@ -76,8 +76,9 @@ Acceptance criteria:
    played, and nothing saved is deleted. It tries to save again at the next change.
 7. Every saved game has a version number. A saved game that is damaged, or made by a newer
    version, does not stop the app, is not changed, and the app says that it could not be opened.
-8. If the same game is open in two tabs, one never silently overwrites the changes of the
-   other: the older one says that the game was changed elsewhere and offers to reload.
+8. The tab that opened a game last owns it. An older tab with the same game never overwrites
+   it or deletes it: at its next change it says that the game was opened in another tab, and
+   offers to reload. Everything it saved before that is kept.
 9. The app asks the browser to keep its data (`navigator.storage.persist`) when a game
    starts, and works the same if that is refused or missing.
 10. `src/storage/` has an interface and its IndexedDB version, with no game rules. The
@@ -97,6 +98,7 @@ Browser tests, with the real IndexedDB:
 - c. Reload in the middle of a 4-player game with life, damage, poison and a player out:
   totals, history and undo.
 - d. Reload right after a tap, before the group is finished: once, not lost, not doubled.
+  Also when the first change after opening a saved game is two taps at the same time.
 - e. Reload with a question open, and after "Keep playing", for a player and for the winner.
 - f. Reload on the result screen, then undo, and then "New game" with the players filled in.
 - g. Two games in a row: both are saved, and the second starts clean.
@@ -104,7 +106,8 @@ Browser tests, with the real IndexedDB:
   and an earlier ended game is still saved.
 - i. Storage missing, and a save that fails and later works.
 - j. A damaged record and one from a newer version: the app opens and the record is unchanged.
-- k. The same game in two tabs.
+- k. The same game in two tabs: the newer one saves, the older one says so and changes nothing.
+- m. A late save of a game that was closed does not change which game is open.
 - l. A slow start: no setup screen and no taps before loading has finished.
 
 Out of scope: the list of past games, export and import, suggested names, the note, saving a

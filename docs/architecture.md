@@ -139,9 +139,10 @@ events, because they change no total.
 moment. One record cannot be half saved.
 
 Every change is sent to the database at the moment of the tap, without waiting for the one
-before. Two small helper stores make this safe: `drafts` holds the first change after opening
-a game until it is checked, and `ended-tabs` marks tabs that lost a game to another tab.
-**Why:** a page that waits for an answer before it writes can be closed in between.
+before. To make that safe, a tab takes the game while loading it: the tab that opened a game
+last owns it, and the database refuses changes from an older one.
+**Why:** a page that waits for an answer before it writes can be closed in between. A first
+version took the game at the first change instead, and could lose a tap there.
 
 ### 20. The app opens where it was left
 It goes straight back to the open game, without asking.
