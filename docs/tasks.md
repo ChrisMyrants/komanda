@@ -28,7 +28,7 @@ Status: `todo`, `doing`, `review`, `done`.
 | 2.3 | Game screen: life, undo, history | done |
 | 2.4 | Commander damage, poison, elimination | done |
 | 2.5 | End of game screen | done |
-| 2.6 | Test version on GitHub Pages | review |
+| 2.6 | Test version on GitHub Pages | done |
 
 **Checkpoint:** the owner plays a real game before step 3 begins.
 
@@ -51,35 +51,6 @@ Status: `todo`, `doing`, `review`, `done`.
 | 5.1 | Confirm the hosting; check the name and Wizards' fan content policy | todo |
 | 5.2 | Release started only by the owner | todo |
 | 5.3 | Full test, from idea to release, run from a phone | todo |
-
-## Current task
-
-### 2.6: Test version on GitHub Pages
-Goal: open the app from any phone, without the Mac, at https://chrismyrants.github.io/komanda/.
-
-Acceptance criteria:
-1. A separate workflow, `.github/workflows/publish.yml`, builds the app and publishes `dist/`
-   to GitHub Pages. It starts only by hand, and only `main` can be published.
-2. It runs lint, format:check, typecheck, the logic tests, the build and the browser tests
-   first, and publishes nothing if one of them fails.
-3. Its rights are the smallest that work: reading the code, and only for the job that
-   publishes, `pages: write` and `id-token: write`. Actions are official and pinned to a
-   commit. No secret or token is stored. Two runs never publish at the same time.
-4. The built app works under `/komanda/` as well as at the root, without a different build
-   for each: no file is asked for outside its folder.
-5. `npm run dev`, `npm run dev -- --host` and the browser tests work as before.
-6. `README.md` has the address and says, in a few lines, how the owner publishes.
-7. No new packages. All six commands in `README.md` that check the project pass.
-
-Required tests:
-- a. A browser test, or a check of the build in the existing test setup, that fails if the
-  app asks for a file outside its folder when it is served under `/komanda/`.
-- b. By hand: the build served under `/komanda/` opens and a short game can be played.
-
-Can be checked only after the merge: the workflow itself, the secure address, and the screen
-staying on.
-
-Out of scope: publishing on every merge, an own domain, offline use, the home screen icon.
 
 ## Small follow-ups
 
@@ -109,6 +80,8 @@ Found in reviews. None blocks other work.
 - Tests: a question about the same player whose reasons change while it is open, and the
   empty space under the last player on the result screen, are not protected by a test. The
   app handles both correctly.
+- The checks on GitHub stop after 10 minutes, and took about 6 at the end of step 2. Raise
+  the limit or make them faster when they get close to it.
 - Suggesting names and commanders used before needs saved data. Add it to the setup screen
   with 3.1.
 
