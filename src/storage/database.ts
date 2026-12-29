@@ -18,8 +18,8 @@ export const APP = "app";
 /** The tabs that lost a game to another tab: see indexedDbStorage.ts. */
 export const ENDED_TABS = "ended-tabs";
 
-/** Longer than any phone needs. An open that never ends must not stop the app. */
-const LONGEST_OPEN_MS = 5000;
+/** Longer than any phone needs. A database without an answer must not stop the app. */
+export const LONGEST_WAIT_MS = 5000;
 
 let connection: Promise<IDBDatabase> | undefined;
 
@@ -49,7 +49,7 @@ async function openDatabase(): Promise<IDBDatabase> {
       hasGivenUp = true;
       reject(new Error(`Database not opened: ${reason}`));
     }
-    const timer = setTimeout(() => giveUp("too slow"), LONGEST_OPEN_MS);
+    const timer = setTimeout(() => giveUp("too slow"), LONGEST_WAIT_MS);
 
     // Only for a new or older database.
     request.onupgradeneeded = () => {
@@ -82,16 +82,25 @@ async function openDatabase(): Promise<IDBDatabase> {
  *
  * In `work`, wait only for `resultOf`. The browser ends a transaction that has
  * nothing to do, so waiting for anything else would end it too early.
+ *
+ * `limit` stops the transaction and fails, so that it does nothing any more later.
  */
 export async function runTransaction<Result>(
   mode: IDBTransactionMode,
   work: (transaction: IDBTransaction) => Promise<Result>,
+  limit?: AbortSignal,
 ): Promise<Result> {
   const transaction = await startTransaction(mode);
+  limit?.throwIfAborted();
   const finished = new Promise<void>((resolve, reject) => {
     transaction.oncomplete = () => resolve();
     transaction.onabort = () =>
       reject(transaction.error ?? new Error("Transaction stopped"));
+    limit?.addEventListener("abort", () => {
+      stop(transaction);
+      // Without waiting for "abort": this database may never answer again.
+      reject(new Error("Transaction too slow"));
+    });
   });
   // Without this, half of the work would be saved when the other half fails.
   const working = work(transaction).catch((error: unknown) => {

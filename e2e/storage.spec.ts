@@ -640,6 +640,31 @@ test("a slow start shows neither the setup screen nor a button", async ({
   expect(seen).toEqual(["Game"]);
 });
 
+test("loading that gets no answer ends with a message, and does nothing later", async ({
+  page,
+  context,
+}) => {
+  await startGame(page, TWO);
+  await expect.poll(() => savedEvents(page)).toEqual([0]);
+  const before = await readDatabase(page);
+  const release = await keepDatabaseBusy(page);
+
+  const slow = await context.newPage();
+  await slow.clock.install();
+  await slow.goto("/");
+  await expect(slow.getByText("Loading…")).toBeVisible();
+  await slow.clock.runFor(5000);
+  await expect(notice(slow)).toHaveText(/^Saved games cannot be opened/);
+  await expectNames(slow, EMPTY);
+
+  // The first tab still has the game.
+  await release();
+  expect(await readDatabase(page)).toEqual(before);
+  await button(page, "Anna loses 1").tap();
+  await expect.poll(() => savedEvents(page)).toEqual([1]);
+  await expect(notice(page)).toHaveCount(0);
+});
+
 for (const kind of ["works", "is refused", "is missing"] as const) {
   test(`a game starts and is saved when keeping the data ${kind}`, async ({
     page,

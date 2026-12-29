@@ -2,6 +2,7 @@ import {
   APP,
   ENDED_TABS,
   GAMES,
+  LONGEST_WAIT_MS,
   resultOf,
   runTransaction,
 } from "./database";
@@ -31,11 +32,16 @@ let notTaken: { gameId: string; record: string } | undefined;
  */
 export const indexedDbStorage: GameStorage = {
   async loadOpenGame() {
+    const limit = new AbortController();
+    const timer = setTimeout(() => limit.abort(), LONGEST_WAIT_MS);
     try {
-      return await runTransaction("readwrite", readOpenGame);
+      return await runTransaction("readwrite", readOpenGame, limit.signal);
     } catch {
+      limit.signal.throwIfAborted();
       // A full device cannot write that this tab has the game, but it can still read.
-      return await runTransaction("readonly", readOpenGame);
+      return await runTransaction("readonly", readOpenGame, limit.signal);
+    } finally {
+      clearTimeout(timer);
     }
   },
 
