@@ -10,18 +10,25 @@ export interface GameRecord extends SavedGame {
   readonly id: string;
   readonly version: number;
   readonly revision: number;
+  /** The tab that the game belongs to: see indexedDbStorage.ts. */
+  readonly savedBy: string;
 }
 
 export type ReadResult =
   | ({ readonly ok: true } & StoredGame)
   | { readonly ok: false; readonly reason: UnreadableReason };
 
-export function createRecord(saved: SavedGame, revision: number): GameRecord {
+export function createRecord(
+  saved: SavedGame,
+  revision: number,
+  savedBy: string,
+): GameRecord {
   const { game, putAside, winnerPutAside } = saved;
   return {
     id: game.id,
     version: RECORD_VERSION,
     revision,
+    savedBy,
     game,
     putAside,
     winnerPutAside,
@@ -33,7 +40,7 @@ export function createRecord(saved: SavedGame, revision: number): GameRecord {
  * version of the app may have written it, or someone may have changed it by hand.
  */
 export function readRecord(data: unknown): ReadResult {
-  const { id, version, revision, game, putAside, winnerPutAside } =
+  const { id, version, revision, savedBy, game, putAside, winnerPutAside } =
     fieldsOf(data);
 
   // First of all: nothing is known about the other fields of a newer version.
@@ -45,6 +52,7 @@ export function readRecord(data: unknown): ReadResult {
   if (
     version !== RECORD_VERSION ||
     !isWholeNumber(revision) ||
+    typeof savedBy !== "string" ||
     !result.ok ||
     result.game.id !== id ||
     !isListOfTexts(putAside) ||
@@ -59,13 +67,11 @@ export function readRecord(data: unknown): ReadResult {
   };
 }
 
-/** The revision of a record, or 0 when there is no record yet. */
-export function revisionOf(data: unknown): unknown {
-  return data === undefined ? 0 : fieldsOf(data).revision;
-}
+/** What a record is before it is checked: any field can be missing or wrong. */
+export type UnknownRecord = Partial<Record<keyof GameRecord, unknown>>;
 
-/** The fields of any data, all of them still unknown. */
-function fieldsOf(data: unknown): Partial<Record<keyof GameRecord, unknown>> {
+/** The fields of any data. */
+export function fieldsOf(data: unknown): UnknownRecord {
   return typeof data === "object" && data !== null ? data : {};
 }
 

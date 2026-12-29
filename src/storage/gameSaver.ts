@@ -11,9 +11,9 @@ export type GameSaver = ReturnType<typeof createGameSaver>;
 /**
  * Saves one game after every change, for as long as it is on the screen.
  *
- * It writes one thing at a time, so an older state can never arrive after a newer
- * one. What changes during a write waits for the next one, and only the latest
- * state is written, because it has everything.
+ * The first change takes the game for this tab, and what changes meanwhile waits for
+ * the answer. After that, every change is sent at once. The storage writes in the
+ * order in which it was asked, so an older state never arrives after a newer one.
  */
 export function createGameSaver(
   storage: GameStorage,
@@ -22,37 +22,47 @@ export function createGameSaver(
   onResult: (problem: SaveProblem | undefined) => void,
 ) {
   const gameId = start.saved.game.id;
-  let { revision } = start;
   /** The last state that was given to save, as text, to notice a real change. */
-  let latest = revision > 0 ? JSON.stringify(start.saved) : undefined;
-  /** What is not written yet. */
+  let latest = start.revision > 0 ? JSON.stringify(start.saved) : undefined;
+  /** What is not sent yet, or could not be saved. */
   let waiting: SavedGame | undefined;
-  let isChangedElsewhere = false;
-  /** Ends when everything that was asked so far is done. It never fails. */
-  let lastTurn: Promise<unknown> = Promise.resolve();
+  /** The revision on the device, and the last one that was sent. */
+  let savedRevision = start.revision;
+  let sentRevision = start.revision;
+  let step: "not-taken" | "taking" | "taken" | "lost" = "not-taken";
+  /** Ends when everything that was sent so far has an answer. It never fails. */
+  let answers: Promise<unknown> = Promise.resolve();
 
-  function inTurn<Result>(work: () => Promise<Result>): Promise<Result> {
-    const turn = lastTurn.then(work);
-    lastTurn = turn.catch(() => {});
-    return turn;
-  }
-
-  async function writeWaiting() {
-    // Nothing is left when an earlier turn has already written the latest state.
-    if (!waiting || isChangedElsewhere) return;
+  async function send(): Promise<void> {
+    if (!waiting || step === "taking" || step === "lost") return;
     const saved = waiting;
     waiting = undefined;
+    sentRevision += 1;
+    const revision = sentRevision;
+    const isTaken = step === "taken";
+    if (!isTaken) step = "taking";
+
     try {
-      const result = await storage.saveGame(saved, revision);
-      if (result === "done") revision += 1;
-      else isChangedElsewhere = true;
+      const result = isTaken
+        ? await storage.saveGame(saved, revision)
+        : await storage.takeGame(saved, revision);
+      if (result === "done") savedRevision = revision;
+      step = result === "done" ? "taken" : "lost";
       onResult(result === "done" ? undefined : result);
     } catch {
-      // Tried again at the next change, with the newer state if there is one.
-      waiting ??= saved;
+      // The next change tries again. It has everything, so an older state is only
+      // kept while there is no newer one.
+      if (sentRevision === revision) waiting ??= saved;
       latest = undefined;
+      if (!isTaken) {
+        step = "not-taken";
+        sentRevision = savedRevision;
+      }
       onResult("failed");
+      return;
     }
+    // What has changed while the game was being taken.
+    await send();
   }
 
   return {
@@ -65,29 +75,32 @@ export function createGameSaver(
       if (text === latest) return;
       latest = text;
       waiting = saved;
-      void inTurn(writeWaiting);
+      answers = Promise.all([answers, send()]);
     },
 
     /** The game stays saved, but the app does not go back to it. */
-    async close() {
-      await inTurn(writeWaiting);
-      // If this fails, the app only opens this game again.
-      await inTurn(() => storage.closeGame(gameId, revision)).catch(() => {});
+    async close(): Promise<void> {
+      await answers;
+      // One more try, if the last change could not be saved.
+      await send();
+      try {
+        await storage.closeGame(gameId, savedRevision);
+      } catch {
+        // The app only opens this game again.
+      }
     },
 
     /** Deletes the game, and says why if that did not work. */
-    delete(): Promise<SaveProblem | undefined> {
-      return inTurn(async () => {
-        waiting = undefined;
-        // It was never saved, so there is nothing to delete.
-        if (revision === 0) return undefined;
-        try {
-          const result = await storage.deleteGame(gameId, revision);
-          return result === "done" ? undefined : result;
-        } catch {
-          return "failed";
-        }
-      });
+    async delete(): Promise<SaveProblem | undefined> {
+      await answers;
+      // It was never saved, so there is nothing to delete.
+      if (savedRevision === 0) return undefined;
+      try {
+        const result = await storage.deleteGame(gameId, savedRevision);
+        return result === "done" ? undefined : result;
+      } catch {
+        return "failed";
+      }
     },
   };
 }

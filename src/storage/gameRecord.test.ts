@@ -14,7 +14,7 @@ const saved: SavedGame = {
   putAside: ['["p1","life"]'],
   winnerPutAside: true,
 };
-const record = createRecord(saved, 7);
+const record = createRecord(saved, 7, "tab");
 
 test("a good record gives back the same game and its revision", () => {
   const data: unknown = JSON.parse(JSON.stringify(record));
@@ -33,6 +33,7 @@ test.each([
   { ...record, version: "2" },
   { ...record, id: "another-game" },
   { ...record, revision: "7" },
+  { ...record, savedBy: undefined },
   { ...record, putAside: undefined },
   { ...record, putAside: [1] },
   { ...record, winnerPutAside: "yes" },

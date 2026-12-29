@@ -13,9 +13,8 @@ export interface SavedGame {
 export interface StoredGame {
   readonly saved: SavedGame;
   /**
-   * How many times it has been saved, or 0 for a game that never was. Whoever
-   * changes a game says which revision they know. If the device has another one,
-   * someone else changed the game, for example in a second tab.
+   * The number of its last change, or 0 for a game that was never saved. It shows
+   * whether someone else has changed the game, for example in a second tab.
    */
   readonly revision: number;
 }
@@ -28,21 +27,30 @@ export type OpenedGame =
   | { readonly type: "no-game" }
   | { readonly type: "unreadable"; readonly reason: UnreadableReason };
 
+/** "changed-elsewhere" means that nothing was saved. */
 export type ChangeResult = "done" | "changed-elsewhere";
 
 /**
  * What the app needs from a storage. The screens know only this, so they do not
  * depend on IndexedDB, and the tests can use a simple stand-in.
  *
- * At most one game is open: the one the app goes back to. Every function fails (its
- * promise is rejected) when the device cannot save or load.
+ * At most one game is open, the one the app goes back to: the last one that was saved,
+ * until it is closed or deleted. Every function fails (its promise is rejected) when
+ * the device cannot save or load.
  */
 export interface GameStorage {
-  /** The open game, if there is one. It changes nothing. */
+  /** The open game, if there is one. Loading it twice gives the same. */
   loadOpenGame(): Promise<OpenedGame>;
   /**
-   * Saves the whole game, and makes it the open one. "done" means that its revision
-   * is now one higher, and "changed-elsewhere" that nothing was saved.
+   * The first change of a game since it was opened or started. It is saved only if the
+   * game on the device still has the revision before this one. From then on the game
+   * belongs to this tab: another tab that had it is told so at its next change.
+   */
+  takeGame(saved: SavedGame, revision: number): Promise<ChangeResult>;
+  /**
+   * Every later change, as long as no other tab has taken the game. It is sent
+   * to the device before the browser does anything else, so it is saved even if the
+   * page is closed right after.
    */
   saveGame(saved: SavedGame, revision: number): Promise<ChangeResult>;
   /** No game is open any more. The game itself stays saved. */
