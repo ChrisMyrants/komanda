@@ -131,6 +131,22 @@ Browsers tie saved data to the address. After saving exists (3.1), changing the 
 would leave saved games behind. All Pages sites of the same GitHub account share one
 storage area, so names of databases must start with `komanda`.
 
+### 19. The whole game is saved after every change
+One record per game, replaced each time, with its version number. Waiting taps are saved as
+if their group were finished. The answers "Keep playing" are saved next to the game, not as
+events, because they change no total.
+**Why:** phones close pages in the background without warning, so there is no safe later
+moment. One record cannot be half saved.
+
+### 20. The app opens where it was left
+It goes straight back to the open game, without asking.
+**Why:** a phone may reload the page several times in one evening.
+
+### 21. People are recognised across games by their name
+Two games have the same person, or the same commander, when the names are equal in the way of
+decision 10. IDs stay unique per setup. **Why:** there are no accounts, and the name is all
+people type. Two people with the same name must write it differently.
+
 ## Known risk
 
 Data lives on one device, and the browser can delete it. Export exists from
