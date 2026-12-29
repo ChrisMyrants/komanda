@@ -380,9 +380,14 @@ test("the same game in two tabs: the older one never overwrites the newer", asyn
   await expectLife(other, "Marco", 40);
   await expectHistory(other, ["Anna loses 1, now at 39"]);
 
-  // Now the first tab is the older one. It must not delete the game either.
+  // Now the first tab is the older one, although it has saved this game before. It
+  // must not delete the game either.
   await button(other, "Marco gains 1").tap();
   await expect.poll(() => savedEvents(page)).toEqual([2]);
+  const { records } = await readDatabase(page);
+  await tapTimes(page, "Anna loses 1", 2);
+  await expect(notice(page)).toHaveText(CHANGED_ELSEWHERE);
+  expect((await readDatabase(page)).records).toEqual(records);
   await leaveGame(page);
   await expect(notice(page)).toHaveText(/changed in another tab/);
   await lookAtPage(page);
