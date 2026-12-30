@@ -129,14 +129,14 @@ export function GameScreen({ actions, onLeave }: GameScreenProps) {
     );
   }
 
-  /** Only a failure may be hidden: in the older tab, nothing is saved. */
+  /** Only a failure may be hidden: after the others, nothing is saved any more. */
   function renderNotice() {
-    if (saveProblem === "opened-elsewhere") {
+    if (saveProblem && saveProblem !== "failed") {
       return (
         <Notice message={saveMessages[saveProblem]} button={reloadButton} />
       );
     }
-    if (saveProblem === "failed" && !hasReadProblem) {
+    if (saveProblem && !hasReadProblem) {
       return (
         <Notice
           message={saveMessages[saveProblem]}

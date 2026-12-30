@@ -1,11 +1,17 @@
 import { LONGEST_WAIT_MS } from "./database";
-import type { GameStorage, SavedGame, StoredGame } from "./gameStorage";
+import type {
+  ChangeResult,
+  GameStorage,
+  SavedGame,
+  StoredGame,
+} from "./gameStorage";
 
 /**
  * Why the game on the screen is not the game on the device. "failed" can go away with
- * the next change. After "opened-elsewhere" nothing is saved any more.
+ * the next change. After the others, which come from another tab, nothing is saved any
+ * more.
  */
-export type SaveProblem = "failed" | "opened-elsewhere";
+export type SaveProblem = "failed" | Exclude<ChangeResult, "done">;
 
 export type GameSaver = ReturnType<typeof createGameSaver>;
 
@@ -38,7 +44,7 @@ export function createGameSaver(
   let answers: Promise<unknown> = Promise.resolve();
 
   function report(problem: SaveProblem | undefined) {
-    // "opened-elsewhere" stays: nothing that comes later can change it.
+    // What another tab did stays: nothing that comes later can change it.
     if (!isLost) onResult(problem);
   }
 

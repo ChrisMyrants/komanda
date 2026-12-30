@@ -7,6 +7,8 @@ export const saveMessages: Record<SaveProblem, string> = {
     "Saving did not work. Keep this page open, or the last changes are lost.",
   "opened-elsewhere":
     "This game was opened in another tab. Changes made here are not saved.",
+  "deleted-elsewhere":
+    "This game was deleted in another tab. Changes made here are not saved.",
 };
 
 /** Why the setup screen appears although there may be a saved game. */
@@ -29,7 +31,8 @@ export const setupMessages: Record<SetupNotice, string> = {
   "not-deleted":
     "The game was not deleted, because it was opened in another tab. Reload to open it.",
   "delete-failed":
-    "The game could not be deleted. It opens again when you reload.",
+    // "May": the device can still delete it later, or may never have saved it.
+    "The game could not be deleted. It may open again when you reload.",
 };
 
 /** Damaged data stays damaged, and a reload loses what is not saved yet. */
@@ -37,6 +40,10 @@ export const problemsWithoutReload: readonly SetupNotice[] = [
   "damaged",
   "not-saved",
 ];
+
+/** Added to another message, when there is also the result of a game before that one. */
+export const olderResultMessage =
+  "The result of an earlier game is not saved yet. Keep this page open, or it is lost.";
 
 /** For every problem that another try, or the latest data, can solve. */
 export const reloadButton = {

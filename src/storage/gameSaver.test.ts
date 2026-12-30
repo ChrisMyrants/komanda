@@ -43,6 +43,12 @@ function slowStorage() {
       write(`save ${amountOf(events[0])}${isOnScreen ? "" : ", left"}`),
     closeGame: () => write("close"),
     deleteGame: () => write("delete"),
+    // Only the list of past games uses these.
+    openGame: () => Promise.reject(new Error("Not used here")),
+    loadPastGames: () => {
+      throw new Error("Not used here");
+    },
+    deletePastGame: () => Promise.reject(new Error("Not used here")),
   };
   async function end(result: ChangeResult | "failed" = "done") {
     endings.shift()?.(result);
@@ -151,6 +157,18 @@ test("nothing is written any more after the game was opened elsewhere", async ()
   expect(calls).toEqual(["save -2", "close"]);
   expect(problems).toEqual(["opened-elsewhere"]);
 });
+
+test.each(["opened-elsewhere", "deleted-elsewhere"] as const)(
+  "'%s' stays after a later failure",
+  async (result) => {
+    const { saver, end, problems } = startSaver("taken");
+    saver.save(after(-2));
+    saver.save(after(-3));
+    await end(result);
+    await end("failed");
+    expect(problems).toEqual([result]);
+  },
+);
 
 test("deleting waits for the writes before it, and says how it went", async () => {
   const { saver, calls, end } = startSaver("taken");
