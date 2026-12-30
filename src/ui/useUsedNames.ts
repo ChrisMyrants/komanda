@@ -8,9 +8,10 @@ import type { GameStorage } from "../storage/gameStorage";
 
 /**
  * The names in all saved games, for the suggestions. They are loaded when the setup screen
- * opens, and again when `gamesVersion` changes, because then a game was added in the
- * meantime. Without a `gamesVersion` it is too early to load them. Until then, and when loading fails, there are no names: the
- * screen works without them, so it says nothing about it.
+ * opens, and again when `gamesVersion` changes, because then the saved games did too.
+ * While it is undefined, it is too early to load them. Until they are there, and when
+ * loading fails, there are no names: the screen works without them, so it says nothing
+ * about it.
  */
 export function useUsedNames(
   storage: GameStorage,
@@ -29,7 +30,7 @@ export function useUsedNames(
         const games = await storage.loadGamesForNames(search.signal);
         if (!search.signal.aborted) setNames(collectUsedNames(games));
       } catch {
-        // Stopped, because people have left the screen or a newer search has started.
+        // When the search was stopped, nobody waits for its names any more.
         if (!search.signal.aborted) setNames(NO_USED_NAMES);
       }
     }
