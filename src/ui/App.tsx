@@ -10,6 +10,7 @@ import { PastGamesPage } from "./PastGamesPage";
 import type { SetupNotice } from "./savingMessages";
 import { createEmptyForm, createFormFromGame } from "./setupForm";
 import { SetupScreen } from "./SetupScreen";
+import { useCopies } from "./useCopies";
 
 type Page =
   | { type: "loading" }
@@ -37,6 +38,7 @@ export function App({ storage }: { storage: GameStorage }) {
   const [notices, setNotices] = useState<Notices>({});
   /** The setup screen shows the notice about this game. */
   const [lastGameId, setLastGameId] = useState(UNKNOWN_GAME);
+  const copies = useCopies(storage);
 
   // In development React runs this twice. That does no harm, and only the answer to
   // the second one is used.
@@ -84,6 +86,7 @@ export function App({ storage }: { storage: GameStorage }) {
 
   function openGame(opened: StoredGame) {
     setPage({ type: "game", opened });
+    copies.forgetMessage();
     ignoreTapsForAMoment();
   }
 
@@ -126,6 +129,7 @@ export function App({ storage }: { storage: GameStorage }) {
           onOpenDetails={openPastGames}
           onContinue={openGame}
           onDeleted={(gameId) => changeNotice(gameId, undefined)}
+          copies={copies}
         />
       );
     case "setup":

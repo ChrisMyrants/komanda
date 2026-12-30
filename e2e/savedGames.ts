@@ -1,4 +1,5 @@
-import type { Page } from "@playwright/test";
+import { expect, type BrowserContext, type Page } from "@playwright/test";
+import { button } from "./setupPage";
 
 /**
  * What the tests do with the real database of the browser. They reach it from
@@ -18,8 +19,19 @@ interface Database {
   openGameId: string | undefined;
 }
 
+interface DatabaseWithMarks extends Database {
+  /** The marks of the tabs that lost a game, as pairs of a game and a tab. */
+  marks: string[][];
+}
+
 /** Everything that is saved. The page must have opened the app before. */
-export function readDatabase(page: Page): Promise<Database> {
+export async function readDatabase(page: Page): Promise<Database> {
+  const { records, openGameId } = await readDatabaseWithMarks(page);
+  return { records, openGameId };
+}
+
+/** The same, with what the app keeps about tabs. */
+export function readDatabaseWithMarks(page: Page): Promise<DatabaseWithMarks> {
   return page.evaluate(
     () =>
       new Promise((resolve, reject) => {
@@ -27,12 +39,21 @@ export function readDatabase(page: Page): Promise<Database> {
         opening.onerror = () => reject(opening.error);
         opening.onsuccess = () => {
           const database = opening.result;
-          const transaction = database.transaction(["games", "app"]);
+          const transaction = database.transaction([
+            "games",
+            "app",
+            "ended-tabs",
+          ]);
           const records = transaction.objectStore("games").getAll();
           const openGameId = transaction.objectStore("app").get("open-game");
+          const marks = transaction.objectStore("ended-tabs").getAllKeys();
           transaction.oncomplete = () => {
             database.close();
-            resolve({ records: records.result, openGameId: openGameId.result });
+            resolve({
+              records: records.result,
+              openGameId: openGameId.result,
+              marks: marks.result as string[][],
+            });
           };
         };
       }),
@@ -179,4 +200,39 @@ export async function clearSiteData(page: Page) {
     origin: new URL(page.url()).origin,
     storageTypes: "indexeddb",
   });
+}
+
+/** A page of the same site without the app, which can look at the database. */
+export async function openHelper(page: Page) {
+  const helper = await page.context().newPage();
+  await helper.route("**/blank", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<p>Blank</p>" }),
+  );
+  await helper.goto("/blank");
+  return helper;
+}
+
+/**
+ * A new tab with the app that does not go back to the open game, and does not take it.
+ * In development React loads the open game twice, so the stand-in stays until the page
+ * is there. After a reload the tab does go back to the open game.
+ */
+export async function openWithoutGame(context: BrowserContext) {
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("was-opened")) return;
+    const stores = IDBObjectStore.prototype;
+    const { get } = stores;
+    stores.get = function (key) {
+      return get.call(this, key === "open-game" ? "nothing" : key);
+    };
+    Object.assign(window, { showOpenGame: () => (stores.get = get) });
+  });
+  await page.goto("/");
+  await expect(button(page, "Start game")).toBeVisible();
+  await page.evaluate(() => {
+    sessionStorage.setItem("was-opened", "yes");
+    (window as unknown as { showOpenGame: () => void }).showOpenGame();
+  });
+  return page;
 }

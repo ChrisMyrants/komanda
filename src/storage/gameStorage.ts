@@ -56,6 +56,39 @@ export interface UnreadablePastGame {
  */
 export type ChangeResult = "done" | "opened-elsewhere" | "deleted-elsewhere";
 
+/** One file with every saved game. */
+export interface GameCopy {
+  /** With a name to save it under. */
+  readonly file: File;
+  readonly gameCount: number;
+  /** A change made in this tab could not be saved, or not yet, so it is not in the file. */
+  readonly isMissingChanges: boolean;
+}
+
+/** Why a file is refused as a whole. */
+export type FileProblem =
+  | "not-from-app"
+  | "damaged"
+  | "empty"
+  | "too-large"
+  | "newer-version"
+  /** The phone does not hand over what is in the file. */
+  | "not-readable";
+
+export type ImportResult =
+  | {
+      readonly type: "loaded";
+      readonly added: number;
+      /** They were on the device before, and were not changed. */
+      readonly alreadyHere: number;
+      readonly unreadable: number;
+    }
+  | { readonly type: "refused"; readonly problem: FileProblem }
+  /** The device could not save the games. None was added. */
+  | { readonly type: "failed" }
+  /** The device gave no answer in time. All games were added, or none. */
+  | { readonly type: "unknown" };
+
 /**
  * What the app needs from a storage. The screens know only this, so they do not
  * depend on IndexedDB, and the tests can use a simple stand-in.
@@ -64,7 +97,7 @@ export type ChangeResult = "done" | "opened-elsewhere" | "deleted-elsewhere";
  * while it was on the screen, until it is closed or deleted. A game belongs to the tab
  * that loaded it last, and only that tab can change it.
  *
- * Every function fails (its promise is rejected) when the device cannot save or load.
+ * Every function but one fails (its promise is rejected) when the device cannot save or load.
  */
 export interface GameStorage {
   /**
@@ -94,7 +127,20 @@ export interface GameStorage {
   loadPastGames(): AsyncIterable<readonly PastGame[]>;
   /**
    * Deletes this game, whichever tab it belongs to. No tab that has it open can save it
-   * again. When this fails, the game is still there, and is not deleted later either.
+   * again. When the device refuses, the game is still there. When it gives no answer in
+   * time, this fails too, and tries to stop the deletion. But if the device had already
+   * deleted the game and only its answer is late, the game is gone.
    */
   deletePastGame(gameId: string): Promise<void>;
+  /**
+   * Every saved game in one file, also the ones that cannot be opened. It changes nothing
+   * on the device.
+   */
+  exportGames(): Promise<GameCopy>;
+  /**
+   * Adds the games in a file that are not on the device yet, all together or none. A game
+   * that is on the device never changes, and the open game stays the open one. Unlike the
+   * other functions, this one never fails: the result says what went wrong.
+   */
+  importGames(file: Blob): Promise<ImportResult>;
 }

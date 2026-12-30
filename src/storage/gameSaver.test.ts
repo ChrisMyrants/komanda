@@ -49,6 +49,8 @@ function slowStorage() {
       throw new Error("Not used here");
     },
     deletePastGame: () => Promise.reject(new Error("Not used here")),
+    exportGames: () => Promise.reject(new Error("Not used here")),
+    importGames: () => Promise.reject(new Error("Not used here")),
   };
   async function end(result: ChangeResult | "failed" = "done") {
     endings.shift()?.(result);

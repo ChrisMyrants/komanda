@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { preview } from "vite";
-import { expectLife, FOUR, tapTimes } from "./gamePage";
+import { endWith, expectLife, FOUR, tapTimes } from "./gamePage";
+import { saveCopy } from "./copiesPage";
 import { openPastGames } from "./pastGamesPage";
 import { button, expectStarted, fillPlayers, lookAtPage } from "./setupPage";
 
@@ -45,6 +46,19 @@ for (const base of ["/komanda/", "/"]) {
       await lookAtPage(page);
       await tapTimes(page, "Anna loses 1", 1);
       await expectLife(page, "Anna", 39);
+      expect(outside).toEqual([]);
+
+      // A copy is a file that the page makes itself.
+      await endWith(page, "Draw");
+      await expect(button(page, "New game")).toBeVisible();
+      await lookAtPage(page);
+      await button(page, "New game").tap();
+      await expect(button(page, "Start game")).toBeVisible();
+      await lookAtPage(page);
+      await openPastGames(page);
+      const { text } = await saveCopy(page);
+      expect(text).toContain('"name":"Anna"');
+      expect(page.url()).toBe(folder);
       expect(outside).toEqual([]);
     } finally {
       await server.close();

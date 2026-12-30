@@ -6,6 +6,7 @@ import { goBack, readPlace } from "./pageHistory";
 import { PastGameDetails } from "./PastGameDetails";
 import { PastGamesScreen, type ListPosition } from "./PastGamesScreen";
 import { describePastGame } from "./pastGameWords";
+import type { Copies } from "./useCopies";
 import { usePastGames } from "./usePastGames";
 
 interface PastGamesPageProps {
@@ -16,6 +17,8 @@ interface PastGamesPageProps {
   /** Called when the game belongs to this tab and can go on the screen. */
   onContinue: (opened: StoredGame) => void;
   onDeleted: (gameId: string) => void;
+  /** Saving and loading a copy. It lives in App, because it goes on after this page. */
+  copies: Copies;
 }
 
 /**
@@ -28,8 +31,12 @@ export function PastGamesPage({
   onOpenDetails,
   onContinue,
   onDeleted,
+  copies,
 }: PastGamesPageProps) {
-  const { status, games, reload, remove } = usePastGames(storage);
+  const { status, games, reload, remove } = usePastGames(
+    storage,
+    copies.loadCount,
+  );
   /** It names the game, because another one may be on the screen by then. */
   const [notice, setNotice] = useState<string>();
   /** The game that "Continue this game" is loading. */
@@ -48,6 +55,7 @@ export function PastGamesPage({
 
   function openDetails(id: string) {
     setNotice(undefined);
+    copies.forgetMessage();
     setPosition({ scrollY: window.scrollY, openedId: id });
     onOpenDetails(id);
   }
@@ -114,6 +122,17 @@ export function PastGamesPage({
       position={position}
       onOpen={openDetails}
       onTryAgain={reload}
+      copies={{
+        ...copies,
+        save() {
+          setNotice(undefined);
+          copies.save();
+        },
+        load(file) {
+          setNotice(undefined);
+          copies.load(file);
+        },
+      }}
     />
   );
 }

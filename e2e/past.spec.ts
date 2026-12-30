@@ -15,6 +15,7 @@ import {
   concession,
   deleteGame,
   draw,
+  expectAllFits,
   expectList,
   expectListPage,
   history,
@@ -33,6 +34,8 @@ import {
   keepDatabaseBusy,
   makeSavingFail,
   makeSavingFailFromStart,
+  openHelper,
+  openWithoutGame,
   putRecords,
   readDatabase,
 } from "./savedGames";
@@ -74,16 +77,6 @@ function notice(page: Page) {
 async function savedIds(page: Page) {
   const { records } = await readDatabase(page);
   return records.map(({ id }) => id).toSorted();
-}
-
-/** A page of the same site without the app, which can look at the database. */
-async function openHelper(page: Page) {
-  const helper = await page.context().newPage();
-  await helper.route("**/blank", (route) =>
-    route.fulfill({ contentType: "text/html", body: "<p>Blank</p>" }),
-  );
-  await helper.goto("/blank");
-  return helper;
 }
 
 test("two games that were played are in the list, with their details", async ({
@@ -186,9 +179,12 @@ test("a storage without an answer ends with the message, and never looks empty",
   const release = await keepDatabaseBusy(await openHelper(page));
   await openPastGames(page);
   await expect(page.getByText("Loading…")).toBeVisible();
-  await expect(page.getByText(/^No games yet/)).toHaveCount(0);
+  // Looks only once. An `expect` that waits would pass as soon as the text goes away.
+  const looksEmpty = () => page.getByText(/^No games yet/).isVisible();
+  expect(await looksEmpty()).toBe(false);
   await page.clock.runFor(5000);
   await expect(notice(page)).toHaveText(/^Saved games cannot be loaded/);
+  expect(await looksEmpty()).toBe(false);
   await release();
   await button(page, "Try again").tap();
   await expectList(page, [NEW, OPEN, OLD]);
@@ -436,18 +432,7 @@ for (const kind of ["that has it", "that could not take it"] as const) {
     if (kind === "that could not take it") await makeSavingFail(other, false);
 
     const helper = await openHelper(page);
-    // A third tab, which opens the list without taking the open game.
-    const list = await context.newPage();
-    await list.addInitScript(() => {
-      const stores = IDBObjectStore.prototype;
-      const { get } = stores;
-      stores.get = function (key) {
-        if (key !== "open-game") return get.call(this, key);
-        stores.get = get;
-        return get.call(this, "nothing");
-      };
-    });
-    await list.goto("/");
+    const list = await openWithoutGame(context);
     await openPastGames(list);
     await openDetails(list, "Not finished", "Not finished");
     await deleteGame(list);
@@ -658,7 +643,8 @@ test("the keyboard only: list, details, history, delete and back", async ({
   await expect(title(page)).toBeFocused();
   await expect(lines).toHaveCount(4);
 
-  for (let i = 0; i < 4; i++) await keyboard.press("Tab");
+  // The two buttons for a copy, and then the games.
+  for (let i = 0; i < 6; i++) await keyboard.press("Tab");
   await expect(lines.nth(3)).toBeFocused();
   await keyboard.press("Enter");
   await expect(title(page)).toHaveText("Not finished");
@@ -729,38 +715,6 @@ test("6 players, two commanders and long names fit on both pages", async ({
     }
   }
 });
-
-/**
- * No text is cut off, nothing scrolls sideways, every button is large enough, and the
- * end of the page is not hidden behind the buttons at the bottom.
- */
-async function expectAllFits(page: Page) {
-  const problems = await page.evaluate(() => {
-    window.scrollTo(0, document.body.scrollHeight);
-    const found: string[] = [];
-    const root = document.querySelector("dialog") ?? document.body;
-    for (const part of root.querySelectorAll("*")) {
-      if (part.matches(".only-for-screen-readers, script")) continue;
-      const { left, right, width, height } = part.getBoundingClientRect();
-      const isInline = getComputedStyle(part).display === "inline";
-      const isCut =
-        left < 0 ||
-        right > innerWidth ||
-        (!isInline && part.scrollWidth > part.clientWidth + 1);
-      const isSmall = part.matches("button") && (width < 44 || height < 44);
-      if (isCut || isSmall) found.push(`${part.tagName} ${part.textContent}`);
-    }
-    const bottom = document.querySelector(".panel-bottom")!;
-    const last = [...document.querySelectorAll("main li")].at(-1)!;
-    const isHidden =
-      last.getBoundingClientRect().bottom > bottom.getBoundingClientRect().top;
-    if (isHidden) found.push("The last line is hidden");
-    if (document.documentElement.scrollWidth > innerWidth) found.push("Wide");
-    window.scrollTo(0, 0);
-    return found;
-  });
-  expect(problems).toEqual([]);
-}
 
 test("300 games of 300 events: the list is quick, and keeps its place", async ({
   page,
