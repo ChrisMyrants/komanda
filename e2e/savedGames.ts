@@ -143,6 +143,11 @@ export async function holdReads(page: Page) {
   await page.addInitScript(() => {
     const reads = { waiting: 0, ended: 0, allowed: 0 };
     Object.assign(window, { reads });
+    // The app gives up after 5 seconds without an answer. On a slow computer a test needs
+    // longer than that, and then it would not test the read any more.
+    const { setTimeout } = window;
+    window.setTimeout = ((work: () => void, ms?: number) =>
+      ms === 5000 ? 0 : setTimeout(work, ms)) as typeof window.setTimeout;
     const stores = IDBObjectStore.prototype;
     const { getAll } = stores;
     stores.getAll = function (...query) {
