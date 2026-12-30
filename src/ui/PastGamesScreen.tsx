@@ -2,7 +2,10 @@ import { useLayoutEffect, useRef } from "react";
 import { goBack } from "./pageHistory";
 import { Notice } from "./Notice";
 import { PastGameButton } from "./PastGameButton";
+import { CopyButtons } from "./CopyButtons";
+import { busyMessages } from "./copyMessages";
 import { TapButton } from "./TapButton";
+import type { Copies } from "./useCopies";
 import type { PastGamesList } from "./usePastGames";
 
 /** Where people were in the list when they opened a game. */
@@ -18,6 +21,7 @@ interface PastGamesScreenProps extends PastGamesList {
   position: ListPosition;
   onOpen: (gameId: string) => void;
   onTryAgain: () => void;
+  copies: Copies;
 }
 
 /** All saved games, newest first. */
@@ -28,8 +32,10 @@ export function PastGamesScreen({
   position,
   onOpen,
   onTryAgain,
+  copies,
 }: PastGamesScreenProps) {
   const { scrollY, openedId } = position;
+  const { busyWith, message } = copies;
   const heading = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLUListElement>(null);
 
@@ -53,6 +59,7 @@ export function PastGamesScreen({
       <h1 ref={heading} tabIndex={-1}>
         Past games
       </h1>
+      <CopyButtons copies={copies} canSave={games.length > 0} />
       {status === "failed" && (
         <Notice
           message="Saved games cannot be loaded right now. Nothing was deleted."
@@ -76,9 +83,15 @@ export function PastGamesScreen({
         ))}
       </ul>
 
-      {/* The message is here because the list can be scrolled far down. */}
+      {/* The messages are here because the list can be scrolled far down. */}
       <div className="panel-bottom">
         {notice && <Notice message={notice} />}
+        {message?.isProblem && <Notice message={message.words} />}
+        {/* Always there: a screen reader reads only what changes in it. */}
+        <p role="status" className="copy-status">
+          {busyWith && busyMessages[busyWith]}
+          {message && !message.isProblem && message.words}
+        </p>
         <div className="line equal">
           <TapButton onTap={goBack}>Back</TapButton>
         </div>

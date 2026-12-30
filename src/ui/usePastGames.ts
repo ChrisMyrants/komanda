@@ -9,8 +9,11 @@ export interface PastGamesList {
 
 const NOTHING_YET: PastGamesList = { status: "loading", games: [] };
 
-/** Loads all saved games when the page opens, and again after `reload`. */
-export function usePastGames(storage: GameStorage) {
+/**
+ * Loads all saved games when the page opens, and again after `reload`. It also loads them
+ * again when `loadCount` changes, which happens after games came from a file.
+ */
+export function usePastGames(storage: GameStorage, loadCount: number) {
   const [list, setList] = useState(NOTHING_YET);
   /** A new number makes the effect run again. */
   const [attempt, setAttempt] = useState(1);
@@ -25,11 +28,15 @@ export function usePastGames(storage: GameStorage) {
           // People have left the page, so the rest is not needed.
           if (!isCurrent) return;
           games = [...games, ...part];
-          setList({ status: "loading", games });
+          setList((list) => ({
+            status: "loading",
+            // The rest of the list stays until its turn comes, so that nothing jumps.
+            games: [...games, ...withoutGames(list.games, games)],
+          }));
         }
         if (isCurrent) setList({ status: "loaded", games });
       } catch {
-        if (isCurrent) setList({ status: "failed", games: [] });
+        if (isCurrent) setList(({ games }) => ({ status: "failed", games }));
       }
     }
 
@@ -37,7 +44,7 @@ export function usePastGames(storage: GameStorage) {
     return () => {
       isCurrent = false;
     };
-  }, [storage, attempt]);
+  }, [storage, attempt, loadCount]);
 
   return {
     ...list,
@@ -53,4 +60,12 @@ export function usePastGames(storage: GameStorage) {
       }));
     },
   };
+}
+
+function withoutGames(
+  games: readonly PastGame[],
+  unwanted: readonly PastGame[],
+): readonly PastGame[] {
+  const ids = new Set(unwanted.map(({ id }) => id));
+  return games.filter(({ id }) => !ids.has(id));
 }

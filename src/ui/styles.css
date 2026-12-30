@@ -90,7 +90,8 @@ button {
   line-height: 1;
 }
 
-button:disabled {
+button:disabled,
+button[aria-disabled="true"] {
   border: 1px dashed #ffffff80;
   background: none;
 }
@@ -767,6 +768,27 @@ dialog::backdrop {
 
 .past-games .panel-bottom .notice {
   margin-bottom: 8px;
+}
+
+/* Saving and loading a copy of all games. */
+.copy {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #2a2a2a;
+}
+
+/* Two words of the longer button must not push the other one out. */
+.copy .line {
+  flex-wrap: wrap;
+}
+
+.copy-status:not(:empty) {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #2a2a2a;
 }
 
 .actions {
