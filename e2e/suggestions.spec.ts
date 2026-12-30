@@ -316,6 +316,29 @@ test("a game that is saved only after people left it counts too", async ({
   await expectSuggested(nameField(page, 1), ["Anna"]);
 });
 
+test("when the device answers again, the names are loaded without a reload", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await startGame(page, TWO);
+  const release = await keepDatabaseBusy(await openHelper(page));
+  await page.bringToFront();
+  await endWith(page, "Draw");
+  await lookAtPage(page);
+  await button(page, "New game").tap();
+  await expectNames(page, TWO);
+  // Now both the saving and the loading of the names have taken too long.
+  await page.clock.runFor(6000);
+  await expect(page.getByRole("alert")).toBeVisible();
+  await lookAtPage(page);
+  await nameField(page, 1).fill("");
+  await expect(list(page)).toHaveCount(0);
+
+  await release();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expectSuggested(nameField(page, 1), ["Anna"]);
+});
+
 for (const kind of ["fail", "never answer"] as const) {
   test(`when the games ${kind}, nothing is suggested and a game starts`, async ({
     page,
