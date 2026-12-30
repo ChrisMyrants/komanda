@@ -206,11 +206,12 @@ export async function openHelper(page: Page) {
 /**
  * A new tab with the app that does not go back to the open game, and does not take it.
  * In development React loads the open game twice, so the stand-in stays until the page
- * is there.
+ * is there. After a reload the tab does go back to the open game.
  */
 export async function openWithoutGame(context: BrowserContext) {
   const page = await context.newPage();
   await page.addInitScript(() => {
+    if (sessionStorage.getItem("was-opened")) return;
     const stores = IDBObjectStore.prototype;
     const { get } = stores;
     stores.get = function (key) {
@@ -220,8 +221,9 @@ export async function openWithoutGame(context: BrowserContext) {
   });
   await page.goto("/");
   await expect(button(page, "Start game")).toBeVisible();
-  await page.evaluate(() =>
-    (window as unknown as { showOpenGame: () => void }).showOpenGame(),
-  );
+  await page.evaluate(() => {
+    sessionStorage.setItem("was-opened", "yes");
+    (window as unknown as { showOpenGame: () => void }).showOpenGame();
+  });
   return page;
 }
