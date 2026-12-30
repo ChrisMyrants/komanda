@@ -17,12 +17,21 @@ export interface TestRecord {
 interface Database {
   records: TestRecord[];
   openGameId: string | undefined;
+}
+
+interface DatabaseWithMarks extends Database {
   /** The marks of the tabs that lost a game, as pairs of a game and a tab. */
   marks: string[][];
 }
 
 /** Everything that is saved. The page must have opened the app before. */
-export function readDatabase(page: Page): Promise<Database> {
+export async function readDatabase(page: Page): Promise<Database> {
+  const { records, openGameId } = await readDatabaseWithMarks(page);
+  return { records, openGameId };
+}
+
+/** The same, with what the app keeps about tabs. */
+export function readDatabaseWithMarks(page: Page): Promise<DatabaseWithMarks> {
   return page.evaluate(
     () =>
       new Promise((resolve, reject) => {

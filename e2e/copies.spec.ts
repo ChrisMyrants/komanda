@@ -45,7 +45,7 @@ import {
   openHelper,
   openWithoutGame,
   putRecords,
-  readDatabase,
+  readDatabaseWithMarks,
 } from "./savedGames";
 import {
   button,
@@ -74,7 +74,7 @@ const OLD = "28 Dec 2026, 21:30DrawAnna, Marco";
 
 /** The records without the tab they belong to, which a loaded game must not keep. */
 async function savedGames(page: Page) {
-  const { records } = await readDatabase(page);
+  const { records } = await readDatabaseWithMarks(page);
   return records.map((record) => ({ ...record, savedBy: "" }));
 }
 
@@ -128,8 +128,8 @@ test("a copy brings the same games to an empty browser", async ({
   await expectList(phone, lines);
   await expect(button(phone, "Save a copy")).toBeVisible();
 
-  const before = await readDatabase(page);
-  const after = await readDatabase(phone);
+  const before = await readDatabaseWithMarks(page);
+  const after = await readDatabaseWithMarks(phone);
   expect(withoutTabs(after.records)).toEqual(withoutTabs(before.records));
   expect(after.openGameId).toBeUndefined();
   // A name of a tab in the file must not count here.
@@ -160,13 +160,13 @@ test("loading twice adds nothing, and never changes a game that is there", async
     events: [lifeChange(2, -5), lifeChange(1, -1), lifeChange(1, -1)],
   });
   await openListWith(page, [longer]);
-  const [before] = (await readDatabase(page)).records;
+  const [before] = (await readDatabaseWithMarks(page)).records;
   await chooseFile(page, copyFile(THREE_GAMES));
   await expect(copyStatus(page)).toHaveText(
     "2 games were added. 1 game was already here and did not change.",
   );
   await expectList(page, [NEW, OPEN, OLD]);
-  const first = await readDatabase(page);
+  const first = await readDatabaseWithMarks(page);
   expect(first.records).toContainEqual(before);
   expect(first.records).toHaveLength(3);
 
@@ -176,7 +176,7 @@ test("loading twice adds nothing, and never changes a game that is there", async
     await expect(copyStatus(page)).toHaveText(
       "No games were added. 3 games were already here and did not change.",
     );
-    expect(await readDatabase(page)).toEqual(first);
+    expect(await readDatabaseWithMarks(page)).toEqual(first);
   }
   await expectList(page, [NEW, OPEN, OLD]);
 });
@@ -185,12 +185,12 @@ test("a shorter version on the device is not replaced by a longer one", async ({
   page,
 }) => {
   await openListWith(page, [savedGame("open", { daysAgo: 1 })]);
-  const before = await readDatabase(page);
+  const before = await readDatabaseWithMarks(page);
   await chooseFile(page, copyFile([THREE_GAMES[2]]));
   await expect(copyStatus(page)).toHaveText(
     /^No games were added\. 1 game was/,
   );
-  expect(await readDatabase(page)).toEqual(before);
+  expect(await readDatabaseWithMarks(page)).toEqual(before);
 });
 
 test("a deleted game comes back, and can be continued in every tab", async ({
@@ -209,7 +209,7 @@ test("a deleted game comes back, and can be continued in every tab", async ({
   await chooseFile(list, file);
   await expect(copyStatus(list)).toHaveText(LOADED_ONE);
   // The mark for everyone is gone.
-  const { marks, openGameId } = await readDatabase(list);
+  const { marks, openGameId } = await readDatabaseWithMarks(list);
   expect(marks.filter(([, tab]) => tab === "deleted")).toEqual([]);
   expect(openGameId).toBeUndefined();
 
@@ -269,17 +269,17 @@ for (const kind of ["had it", "could not take it"] as const) {
     await lookAtPage(page);
     await chooseFile(page, kind === "had it" ? own : file);
     await expect(copyStatus(page)).toHaveText(LOADED_ONE);
-    const loaded = await readDatabase(page);
+    const loaded = await readDatabaseWithMarks(page);
     expect(loaded.records).toHaveLength(1);
 
     await tapTimes(older, "Marco loses 1", 1);
     await expect(problem(older)).toHaveText(OPENED_ELSEWHERE);
-    expect(await readDatabase(page)).toEqual(loaded);
+    expect(await readDatabaseWithMarks(page)).toEqual(loaded);
     // Leaving would delete the game, if the tab still had it.
     await leaveGame(older);
     await expect(problem(older)).toHaveText(/opened in another tab/);
     await lookAtPage(older);
-    expect((await readDatabase(page)).records).toEqual(loaded.records);
+    expect((await readDatabaseWithMarks(page)).records).toEqual(loaded.records);
 
     // After opening it again, the same tab can save it.
     await openPastGames(older);
@@ -308,7 +308,7 @@ test("a copy has the damaged and newer records too, and changes nothing", async 
   const list = await openWithoutGame(page.context());
   await openPastGames(list);
   await expect(list.getByRole("listitem")).toHaveCount(7);
-  const before = await readDatabase(list);
+  const before = await readDatabaseWithMarks(list);
 
   const { text } = await saveCopy(list);
   const content = JSON.parse(text) as { games: object[] };
@@ -318,7 +318,7 @@ test("a copy has the damaged and newer records too, and changes nothing", async 
     games: before.records,
   });
   expect(content.games).toEqual(expect.arrayContaining(strange));
-  expect(await readDatabase(list)).toEqual(before);
+  expect(await readDatabaseWithMarks(list)).toEqual(before);
   await tapTimes(page, "Anna loses 1", 1);
   await expectLife(page, "Anna", 38);
   await page.reload();
@@ -363,7 +363,10 @@ test("a copy says so when the last change could not be saved", async ({
   await startGame(page, TWO);
   await tapTimes(page, "Anna loses 1", 1);
   await expect
-    .poll(async () => (await readDatabase(page)).records[0]?.game.events.length)
+    .poll(
+      async () =>
+        (await readDatabaseWithMarks(page)).records[0]?.game.events.length,
+    )
     .toBe(1);
   await makeSavingFail(page, true);
   await endWith(page, "Draw");
@@ -408,7 +411,7 @@ test("a file that is refused changes nothing, and the app works on", async ({
   page,
 }, testInfo) => {
   await openListWith(page, THREE_GAMES.slice(0, 2));
-  const before = await readDatabase(page);
+  const before = await readDatabaseWithMarks(page);
   const good = copyFile(THREE_GAMES);
   const large = testInfo.outputPath("large.json");
   await writeFile(large, good.text.padEnd(50_000_001));
@@ -426,7 +429,7 @@ test("a file that is refused changes nothing, and the app works on", async ({
     await expect(problem(page)).toHaveText(words);
     await expect(problem(page)).toHaveText(/Nothing was added\./);
     await expect(copyStatus(page)).toHaveText("");
-    expect(await readDatabase(page)).toEqual(before);
+    expect(await readDatabaseWithMarks(page)).toEqual(before);
   }
   await expectList(page, [NEW, OLD]);
 
@@ -478,7 +481,7 @@ for (const kind of ["at once", "a moment later"] as const) {
     await deleteGame(page);
     await expect(page.getByText(/^No games yet/)).toBeVisible();
     await lookAtPage(page);
-    const before = await readDatabase(page);
+    const before = await readDatabaseWithMarks(page);
     await page.evaluate((isAtOnce) => {
       const stores = IDBObjectStore.prototype;
       const { add } = stores;
@@ -505,7 +508,7 @@ for (const kind of ["at once", "a moment later"] as const) {
     await expect(problem(page)).toHaveText(
       /^The device could not save the games, so nothing was added\./,
     );
-    expect(await readDatabase(page)).toEqual(before);
+    expect(await readDatabaseWithMarks(page)).toEqual(before);
 
     await page.evaluate(() =>
       (window as unknown as { repair: () => void }).repair(),
@@ -593,11 +596,11 @@ test("loading does not change which game is open, here or in another tab", async
   await tapTimes(page, "Anna loses 1", 1);
   const list = await openWithoutGame(page.context());
   await openPastGames(list);
-  const { openGameId } = await readDatabase(list);
+  const { openGameId } = await readDatabaseWithMarks(list);
   expect(openGameId).toBeDefined();
   await chooseFile(list, copyFile(THREE_GAMES));
   await expect(copyStatus(list)).toHaveText("3 games were added.");
-  expect((await readDatabase(list)).openGameId).toBe(openGameId);
+  expect((await readDatabaseWithMarks(list)).openGameId).toBe(openGameId);
   await tapTimes(page, "Anna loses 1", 1);
   await page.reload();
   await expectLife(page, "Anna", 38);
@@ -629,7 +632,7 @@ test("choosing no file changes nothing and shows no message", async ({
   page,
 }) => {
   await openListWith(page, THREE_GAMES);
-  const before = await readDatabase(page);
+  const before = await readDatabaseWithMarks(page);
   const opening = page.waitForEvent("filechooser");
   await button(page, "Load a copy").tap();
   const chooser = await opening;
@@ -639,7 +642,7 @@ test("choosing no file changes nothing and shows no message", async ({
   await lookAtPage(page);
   await expect(copyStatus(page)).toHaveText("");
   await expect(problem(page)).toHaveCount(0);
-  expect(await readDatabase(page)).toEqual(before);
+  expect(await readDatabaseWithMarks(page)).toEqual(before);
 });
 
 test("the keyboard only: save a copy and load it", async ({ page }) => {
