@@ -43,6 +43,9 @@ export async function chooseFile(page: Page, file: TestFile | string) {
   const opening = page.waitForEvent("filechooser");
   await button(page, "Load a copy").tap();
   const chooser = await opening;
+  // Otherwise a real browser would not notice when people choose the same file again.
+  // Playwright cannot show that: it always reports a change.
+  expect(await chooser.element().inputValue()).toBe("");
   if (typeof file === "string") return chooser.setFiles(file);
   await chooser.setFiles({
     name: file.name,

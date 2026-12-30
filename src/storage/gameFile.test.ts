@@ -156,17 +156,27 @@ test.each([
     name: "an event with lists inside lists",
     bad: wrongRecord("bad", { events: [{ ...lifeChange, more: deepList }] }),
   },
-  {
-    name: "more events than anyone can tap",
-    bad: wrongRecord("bad", {
-      events: Array(MOST_EVENTS + 1).fill(lifeChange),
-    }),
-  },
 ])("one bad game does not stop the good ones: $name", async ({ bad }) => {
   const file = fileWith([record("one"), bad, record("two")]);
   expect(await readGameFile(file)).toStrictEqual({
     ok: true,
     games: [saved("one"), saved("two")],
+    unreadable: 1,
+  });
+});
+
+test("a game can have 5000 events, and not one more", async () => {
+  const events = Array.from({ length: MOST_EVENTS + 1 }, (_, index) =>
+    sampleLifeChange({ id: `event-${index}` }),
+  );
+  expect(MOST_EVENTS).toBe(5000);
+  const file = fileWith([
+    wrongRecord("too long", { events }),
+    wrongRecord("long", { events: events.slice(1) }),
+  ]);
+  const content = await readGameFile(file);
+  expect(content).toMatchObject({
+    games: [{ game: { id: "long" } }],
     unreadable: 1,
   });
 });
