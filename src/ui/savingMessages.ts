@@ -11,11 +11,17 @@ export const saveMessages: Record<SaveProblem, string> = {
 
 /** Why the setup screen appears although there may be a saved game. */
 export type SetupNotice =
-  "load-failed" | "not-deleted" | "delete-failed" | UnreadableReason;
+  | "load-failed"
+  | "not-saved"
+  | "not-deleted"
+  | "delete-failed"
+  | UnreadableReason;
 
 export const setupMessages: Record<SetupNotice, string> = {
   "load-failed":
     "Saved games cannot be opened right now. Nothing was deleted. You can still play a new game.",
+  // Of the game that people have just left.
+  "not-saved": saveMessages.failed,
   damaged:
     "The last game could not be opened, because its data is damaged. It was not changed or deleted. You can start a new game.",
   "newer-version":
@@ -25,6 +31,12 @@ export const setupMessages: Record<SetupNotice, string> = {
   "delete-failed":
     "The game could not be deleted. It opens again when you reload.",
 };
+
+/** Damaged data stays damaged, and a reload loses what is not saved yet. */
+export const problemsWithoutReload: readonly SetupNotice[] = [
+  "damaged",
+  "not-saved",
+];
 
 /** For every problem that another try, or the latest data, can solve. */
 export const reloadButton = {

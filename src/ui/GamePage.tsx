@@ -1,5 +1,6 @@
 import type { Game } from "../game/game";
 import { findGameEnd } from "../game/gameStatus";
+import type { SaveProblem } from "../storage/gameSaver";
 import type { GameStorage, StoredGame } from "../storage/gameStorage";
 import { GameScreen } from "./GameScreen";
 import { ignoreTapsForAMoment } from "./ignoreTaps";
@@ -12,9 +13,9 @@ interface GamePageProps {
   opened: StoredGame;
   storage: GameStorage;
   /** Goes to the setup screen, with the players of this game. */
-  onLeave: (game: Game) => void;
-  /** Called after onLeave, if the game that should be deleted is still there. */
-  onNotDeleted: (notice: SetupNotice) => void;
+  onLeave: (game: Game, notice?: SetupNotice) => void;
+  /** Called after onLeave, when the storage answers or takes too long. */
+  onNoticeChange: (game: Game, notice: SetupNotice | undefined) => void;
 }
 
 /**
@@ -25,7 +26,7 @@ export function GamePage({
   opened,
   storage,
   onLeave,
-  onNotDeleted,
+  onNoticeChange,
 }: GamePageProps) {
   const actions = useGameState(opened, storage);
   const { game } = actions.state;
@@ -38,16 +39,18 @@ export function GamePage({
 
   // Neither waits for the storage: a slow or broken one must not keep people here.
   function startNewGame() {
-    void actions.saver.close();
-    onLeave(game);
+    void actions.saver.close((problem) =>
+      onNoticeChange(game, noticeAfterClosing(problem)),
+    );
+    onLeave(game, noticeAfterClosing(actions.saveProblem));
   }
 
   async function deleteGame() {
-    const deleting = actions.saver.delete();
+    const deleting = actions.saver.delete(() =>
+      onNoticeChange(game, "delete-failed"),
+    );
     onLeave(game);
-    const problem = await deleting;
-    if (problem === "failed") onNotDeleted("delete-failed");
-    if (problem === "opened-elsewhere") onNotDeleted("not-deleted");
+    onNoticeChange(game, noticeAfterDeleting(await deleting));
   }
 
   if (end) {
@@ -62,4 +65,14 @@ export function GamePage({
     );
   }
   return <GameScreen actions={actions} onLeave={deleteGame} />;
+}
+
+/** A game that was opened in another tab is safe there. */
+function noticeAfterClosing(problem: SaveProblem | undefined) {
+  return problem === "failed" ? "not-saved" : undefined;
+}
+
+function noticeAfterDeleting(problem: SaveProblem | undefined) {
+  if (problem === "failed") return "delete-failed";
+  if (problem === "opened-elsewhere") return "not-deleted";
 }

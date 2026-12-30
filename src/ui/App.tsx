@@ -11,7 +11,7 @@ import { SetupScreen } from "./SetupScreen";
 
 type Page =
   | { type: "loading" }
-  | { type: "setup"; notice?: SetupNotice }
+  | { type: "setup"; notice?: SetupNotice; lastGameId?: string }
   /** The game as it was started or loaded. What happens in it is kept by GamePage. */
   | { type: "game"; opened: StoredGame };
 
@@ -44,16 +44,20 @@ export function App({ storage }: { storage: GameStorage }) {
     void askToKeepData();
   }
 
-  function goToSetup(lastGame: Game) {
+  function goToSetup(lastGame: Game, notice?: SetupNotice) {
     setForm(createFormFromGame(lastGame));
     setHasPlayed(true);
-    setPage({ type: "setup" });
+    setPage({ type: "setup", notice, lastGameId: lastGame.id });
     ignoreTapsForAMoment();
   }
 
-  /** The answer can come late, when another game has already started. */
-  function showOnSetup(notice: SetupNotice) {
-    setPage((page) => (page.type === "setup" ? { ...page, notice } : page));
+  /** The answer can come late, when another game has already started or ended. */
+  function showOnSetup(lastGame: Game, notice: SetupNotice | undefined) {
+    setPage((page) =>
+      page.type === "setup" && page.lastGameId === lastGame.id
+        ? { ...page, notice }
+        : page,
+    );
   }
 
   switch (page.type) {
@@ -67,7 +71,7 @@ export function App({ storage }: { storage: GameStorage }) {
           opened={page.opened}
           storage={storage}
           onLeave={goToSetup}
-          onNotDeleted={showOnSetup}
+          onNoticeChange={showOnSetup}
         />
       );
     case "setup":

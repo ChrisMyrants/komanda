@@ -12,6 +12,7 @@ import { PlayerCard } from "./PlayerCard";
 import { problemMessages } from "./problemMessages";
 import { Question } from "./Question";
 import {
+  problemsWithoutReload,
   reloadButton,
   setupMessages,
   type SetupNotice,
@@ -138,8 +139,9 @@ export function SetupScreen({
       {notice && (
         <Notice
           message={setupMessages[notice]}
-          // Damaged data stays damaged.
-          button={notice === "damaged" ? undefined : reloadButton}
+          button={
+            problemsWithoutReload.includes(notice) ? undefined : reloadButton
+          }
         />
       )}
 
