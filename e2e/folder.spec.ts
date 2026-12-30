@@ -36,6 +36,7 @@ for (const base of ["/komanda/", "/"]) {
       await page.goBack();
       await expect(button(page, "Start game")).toBeVisible();
       expect(page.url()).toBe(folder);
+      await lookAtPage(page);
 
       // Play a little, in case a screen asks for a file only when it opens.
       await fillPlayers(page, FOUR);

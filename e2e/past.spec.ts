@@ -439,9 +439,12 @@ for (const kind of ["that has it", "that could not take it"] as const) {
     // A third tab, which opens the list without taking the open game.
     const list = await context.newPage();
     await list.addInitScript(() => {
-      const { get } = IDBObjectStore.prototype;
-      IDBObjectStore.prototype.get = function (key) {
-        return get.call(this, key === "open-game" ? "nothing" : key);
+      const stores = IDBObjectStore.prototype;
+      const { get } = stores;
+      stores.get = function (key) {
+        if (key !== "open-game") return get.call(this, key);
+        stores.get = get;
+        return get.call(this, "nothing");
       };
     });
     await list.goto("/");
