@@ -378,6 +378,12 @@ test("a copy says so when the last change could not be saved", async ({
   await expect(problem(page)).toHaveText(
     /The last change of a game is not saved yet, so it is not in the copy\./,
   );
+  // The longest message of all.
+  for (const height of [640, 360]) {
+    await page.setViewportSize({ width: 360, height });
+    await expectAllFits(page);
+    await expect(problem(page)).toBeInViewport({ ratio: 1 });
+  }
 });
 
 test("a copy that cannot be made says so, and downloads nothing", async ({
