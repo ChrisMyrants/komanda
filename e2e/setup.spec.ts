@@ -570,8 +570,8 @@ test.describe("on a phone 360 px wide, with 6 players and two commanders each", 
 
   test("buttons and fields are large enough", async ({ page }) => {
     const controls = await page.locator("button, input").all();
-    // 6 x (3 fields + 3 buttons), starting life with 2 buttons, and 3 more.
-    expect(controls).toHaveLength(42);
+    // 6 x (3 fields + 3 buttons), starting life with 2 buttons, and 4 more.
+    expect(controls).toHaveLength(43);
     for (const control of controls) {
       const box = await control.boundingBox();
       expect(box?.height).toBeGreaterThanOrEqual(44);

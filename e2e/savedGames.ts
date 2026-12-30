@@ -61,6 +61,27 @@ export async function changeRecord(page: Page, changes: object) {
   return changed;
 }
 
+/** Adds records, or replaces those with the same ID. They can be anything. */
+export function putRecords(page: Page, records: object[]) {
+  return page.evaluate(
+    (records) =>
+      new Promise<void>((resolve) => {
+        const opening = indexedDB.open("komanda");
+        opening.onsuccess = () => {
+          const transaction = opening.result.transaction("games", "readwrite");
+          for (const record of records) {
+            transaction.objectStore("games").put(record);
+          }
+          transaction.oncomplete = () => {
+            opening.result.close();
+            resolve();
+          };
+        };
+      }),
+    records,
+  );
+}
+
 /**
  * Makes the database busy from this page, so that every other page has to wait.
  * Returns the function that lets them go on.
@@ -142,6 +163,13 @@ export async function catchNextSave(page: Page) {
     page.evaluate(() =>
       (window as unknown as { failSave: () => void }).failSave(),
     );
+}
+
+/** From now on the app never hears that a change was refused, or that it was stopped. */
+export function holdBackRefusals(page: Page) {
+  return page.evaluate(() => {
+    Object.defineProperty(IDBTransaction.prototype, "onabort", { set() {} });
+  });
 }
 
 /** What "Clear site data" does in the settings of the browser. */
