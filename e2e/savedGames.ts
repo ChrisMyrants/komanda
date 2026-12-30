@@ -134,6 +134,62 @@ export async function keepDatabaseBusy(page: Page) {
     page.evaluate(() => void Object.assign(window, { isDatabaseFree: true }));
 }
 
+/**
+ * Makes reading many games so slow in this page that no read ends by itself, already while
+ * the page is loading. Each one keeps its transaction busy, as a long read does, until the
+ * test lets it end or the app stops it.
+ */
+export async function holdReads(page: Page) {
+  await page.addInitScript(() => {
+    const reads = { waiting: 0, ended: 0, allowed: 0 };
+    Object.assign(window, { reads });
+    const stores = IDBObjectStore.prototype;
+    const { getAll } = stores;
+    stores.getAll = function (...query) {
+      const answer = {} as { result: unknown; onsuccess?: () => void };
+      const { transaction } = this;
+      reads.waiting++;
+      // The transaction must stay open, also when the app has nothing more to ask.
+      transaction.commit = () => {};
+      transaction.addEventListener("complete", () => reads.ended++);
+      const goOn = () => {
+        if (reads.allowed === 0) {
+          this.get("nothing").onsuccess = goOn;
+          return;
+        }
+        reads.allowed--;
+        reads.waiting--;
+        const request = getAll.apply(this, query);
+        request.onsuccess = () => {
+          answer.result = request.result;
+          answer.onsuccess?.();
+        };
+      };
+      goOn();
+      return answer as unknown as IDBRequest<unknown[]>;
+    };
+  });
+  const look = () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { reads: { waiting: number; ended: number } })
+          .reads,
+    );
+  return {
+    /** Waits until the app is in the middle of a read. */
+    expectReading: () =>
+      expect.poll(async () => (await look()).waiting).toBeGreaterThan(0),
+    /** How many transactions with a read have ended. */
+    countEnded: async () => (await look()).ended,
+    /** Lets this many reads end, now or later. */
+    letEnd: (count: number) =>
+      page.evaluate((count) => {
+        const own = window as unknown as { reads: { allowed: number } };
+        own.reads.allowed += count;
+      }, count),
+  };
+}
+
 /** From now on every save fails, as on a full phone, or works again. */
 export function makeSavingFail(page: Page, fails: boolean) {
   return page.evaluate(setSaving, fails);

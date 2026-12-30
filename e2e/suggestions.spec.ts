@@ -12,6 +12,7 @@ import {
   title,
 } from "./pastGamesPage";
 import {
+  holdReads,
   keepDatabaseBusy,
   makeSavingFail,
   openHelper,
@@ -350,10 +351,10 @@ for (const kind of ["fail", "never answer"] as const) {
     const errors: Error[] = [];
     page.on("pageerror", (error) => errors.push(error));
     await page.addInitScript((kind) => {
-      IDBObjectStore.prototype.getAllKeys = () => {
+      IDBObjectStore.prototype.getAll = () => {
         Object.assign(window, { wasAsked: true });
         if (kind === "fail") throw new DOMException("Broken", "UnknownError");
-        return {} as IDBRequest<IDBValidKey[]>;
+        return {} as IDBRequest<unknown[]>;
       };
     }, kind);
     await page.reload();
@@ -407,6 +408,117 @@ test("looking for names writes nothing, and takes no game from another tab", asy
   expect(await readDatabaseWithMarks(page)).toEqual(before);
   await tapTimes(page, "Anna loses 1", 1);
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+/** Enough for several reads. Each game has a player of its own. */
+const thirty = Array.from({ length: 30 }, (_, index) =>
+  savedGame(`game-${index}`, {
+    names: [`Anna ${index}`, "Marco"],
+    daysAgo: index + 1,
+  }),
+);
+
+test("a game that starts while names are looked for is saved, also if the page is closed at once", async ({
+  page,
+}) => {
+  await openWith(page, thirty);
+  const helper = await openHelper(page);
+  const app = await page.context().newPage();
+  const reads = await holdReads(app);
+  await app.goto("/");
+  await fillPlayers(app, ["Zoe", "Ugo", "Ida", "Leo"]);
+  await reads.expectReading();
+  // Without the pause of a finger between the tap and closing the page.
+  await app.evaluate(() =>
+    [...document.querySelectorAll("button")]
+      .find(({ textContent }) => textContent === "Start game")!
+      .click(),
+  );
+  await app.close();
+
+  await expect
+    .poll(async () => {
+      const { records } = await readDatabaseWithMarks(helper);
+      return records.map(({ game }) => game.players[0].name);
+    })
+    .toContain("Zoe");
+});
+
+test("a game in another tab waits for one short read, not for the whole search", async ({
+  page,
+}) => {
+  await openWith(page, thirty);
+  const helper = await openHelper(page);
+  const other = await page.context().newPage();
+  const reads = await holdReads(other);
+  await other.goto("/");
+  await reads.expectReading();
+
+  await page.bringToFront();
+  await fillPlayers(page, ["Zoe", "Ugo", "Ida", "Leo"]);
+  await button(page, "Start game").tap();
+  await expectStarted(page, ["Zoe", "Ugo", "Ida", "Leo"]);
+  await lookAtPage(page);
+  await tapTimes(page, "Zoe loses 1", 1);
+  // The rest of the search is still to come, and does not end during this test.
+  await reads.letEnd(1);
+  await expect.poll(reads.countEnded).toBe(1);
+  await page.close();
+
+  await expect
+    .poll(async () => {
+      const { records } = await readDatabaseWithMarks(helper);
+      return records
+        .filter(({ game }) => game.players[0].name === "Zoe")
+        .map(({ game }) => game.events.length);
+    })
+    .toEqual([1]);
+  await reads.expectReading();
+  // The search goes on, and finds its names.
+  await reads.letEnd(100);
+  await other.bringToFront();
+  await nameField(other, 1).fill("anna 29");
+  await expectSuggested(nameField(other, 1), ["Anna 29"]);
+});
+
+test("after 'New game' every game is read once, also the one that just ended", async ({
+  page,
+}) => {
+  await openWith(page, thirty);
+  await fillPlayers(page, ["Zoe", "Ugo", "Ida", "Leo"]);
+  await button(page, "Start game").tap();
+  await lookAtPage(page);
+  await endWith(page, "Draw");
+  await lookAtPage(page);
+  await page.evaluate(() => {
+    const names: string[] = [];
+    Object.assign(window, { names });
+    const stores = IDBObjectStore.prototype;
+    const { getAll } = stores;
+    stores.getAll = function (...query) {
+      const request = getAll.apply(this, query);
+      request.addEventListener("success", () => {
+        const games = request.result as ReturnType<typeof savedGame>[];
+        names.push(...games.map(({ game }) => game.players[0].name));
+      });
+      return request;
+    };
+  });
+  await button(page, "New game").tap();
+  await nameField(page, 1).fill("");
+  await expectSuggested(nameField(page, 1), [
+    "Zoe",
+    "Anna 0",
+    "Marco",
+    "Anna 1",
+    "Anna 2",
+  ]);
+  const names = await page.evaluate(
+    () => (window as unknown as { names: string[] }).names,
+  );
+  expect(names.toSorted()).toEqual(
+    ["Zoe", ...thirty.map(({ game }) => game.players[0].name)].toSorted(),
+  );
 });
 
 const six = savedGame("six", {
