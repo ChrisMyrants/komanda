@@ -79,7 +79,7 @@ function isEmptyName(name: string): boolean {
 }
 
 /** Two names with the same key count as the same name. */
-function nameKey(name: string): string {
+export function nameKey(name: string): string {
   // Not toLocaleLowerCase: its result depends on the language of the phone.
   return normalizeName(name).toLowerCase();
 }
