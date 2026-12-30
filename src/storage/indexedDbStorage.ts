@@ -6,32 +6,40 @@ import {
   resultOf,
   runTransaction,
 } from "./database";
+import { createGameFile, readGameFile } from "./gameFile";
 import {
   createRecord,
   fieldsOf,
   readPastGame,
   readRecord,
   sortNewestFirst,
+  type GameRecord,
 } from "./gameRecord";
-import type { ChangeResult, GameStorage, OpenedGame } from "./gameStorage";
+import type {
+  ChangeResult,
+  GameStorage,
+  OpenedGame,
+  SavedGame,
+} from "./gameStorage";
+import { GAMES_PER_PART, inParts } from "./inParts";
 
 /** The key in the store APP with the ID of the open game. */
 const OPEN_GAME = "open-game";
 
 /** Different in every tab, and after every reload. */
-const tabId = crypto.getRandomValues(new Uint32Array(4)).join("-");
+const tabId = createRandomId();
 
 /** Stands where the ID of a tab would be, in the mark of a game that was deleted. */
 const DELETED = "deleted";
-
-/** More than fit on a screen, but quick to check, also on a slow phone. */
-const GAMES_PER_PART = 20;
 
 /**
  * The games that this tab could load but not take, by ID, with their record as text. As
  * long as the record is still the same, no other tab has taken or changed the game.
  */
 const notTaken = new Map<string, string>();
+
+/** The last change of each game, by ID, until this tab has saved it. */
+const notSaved = new Map<string, SavedGame>();
 
 /**
  * Saves the games on the device, in the database of the browser.
@@ -49,36 +57,11 @@ export const indexedDbStorage: GameStorage = {
 
   async saveGame(saved, isOnScreen) {
     const gameId = saved.game.id;
-    function put(transaction: IDBTransaction) {
-      transaction.objectStore(GAMES).put(createRecord(saved, tabId));
-      if (isOnScreen) transaction.objectStore(APP).put(gameId, OPEN_GAME);
-    }
-
-    if (notTaken.has(gameId)) {
-      const result = await changeGame(gameId, put);
-      if (result === "done") notTaken.delete(gameId);
-      return result;
-    }
-
-    const mark = [gameId, tabId];
-    try {
-      // Nothing here waits for an answer, and commit() says that nothing follows. So
-      // all of it reaches the browser at once, before the page can be closed.
-      await runTransaction("readwrite", async (transaction) => {
-        const endedTabs = transaction.objectStore(ENDED_TABS);
-        // `add` fails if the mark is already there, and then the whole transaction
-        // is undone. That is the check that the game still belongs to this tab.
-        endedTabs.add(true, mark);
-        endedTabs.delete(mark);
-        put(transaction);
-        transaction.commit();
-      });
-      return "done";
-    } catch (error) {
-      const { name } = error as DOMException;
-      if (name === "ConstraintError") return findWhoEndedThisTab(gameId);
-      throw error;
-    }
+    notSaved.set(gameId, saved);
+    const result = await sendGame(saved, isOnScreen);
+    // Also when another tab has the game: then the page says that nothing is saved.
+    if (notSaved.get(gameId) === saved) notSaved.delete(gameId);
+    return result;
   },
 
   closeGame(gameId) {
@@ -87,32 +70,22 @@ export const indexedDbStorage: GameStorage = {
     );
   },
 
-  deleteGame(gameId) {
-    return changeGame(gameId, (transaction) => {
+  async deleteGame(gameId) {
+    const result = await changeGame(gameId, (transaction) => {
       transaction.objectStore(GAMES).delete(gameId);
       return forgetOpenGame(transaction, gameId);
     });
+    notSaved.delete(gameId);
+    return result;
   },
 
   async *loadPastGames() {
-    // All of them at once, and without the right to write.
-    const records: unknown[] = await withLimit((limit) =>
-      runTransaction(
-        "readonly",
-        (transaction) => resultOf(transaction.objectStore(GAMES).getAll()),
-        limit,
-      ),
-    );
-    const newestFirst = sortNewestFirst(records);
-    for (let i = 0; i < newestFirst.length; i += GAMES_PER_PART) {
-      yield newestFirst.slice(i, i + GAMES_PER_PART).map(readPastGame);
-      // Lets the browser show this part and handle taps before the next one.
-      await new Promise((resolve) => setTimeout(resolve));
-    }
+    const newestFirst = sortNewestFirst(await readAllRecords());
+    for await (const part of inParts(newestFirst)) yield part.map(readPastGame);
   },
 
-  deletePastGame(gameId) {
-    return withLimit((limit) =>
+  async deletePastGame(gameId) {
+    await withLimit((limit) =>
       runTransaction(
         "readwrite",
         async (transaction) => {
@@ -128,17 +101,142 @@ export const indexedDbStorage: GameStorage = {
         limit,
       ),
     );
+    notSaved.delete(gameId);
+  },
+
+  async exportGames() {
+    // The browser lets this wait for every change that was sent before. A change that
+    // failed, and is perhaps being tried again, is not in the records.
+    const records = await readAllRecords();
+    const isMissingChanges = notSaved.size > 0;
+    const file = await createGameFile(records, new Date());
+    return { file, gameCount: records.length, isMissingChanges };
+  },
+
+  async importGames(file) {
+    // All the slow work comes first. While a transaction is open, other tabs wait.
+    const content = await readGameFile(file);
+    if (!content.ok) return { type: "refused", problem: content.problem };
+    const { games, unreadable } = content;
+
+    // The games belong to no tab until one opens them. The file can have the ID of a
+    // living tab, so that one is not used. It is a new one each time: otherwise a game
+    // that is deleted and loaded again would look unchanged to a tab in `notTaken`.
+    const nobody = `imported-${createRandomId()}`;
+    const records = games.map((saved) => createRecord(saved, nobody));
+
+    return withLimit(async (limit, startAgain) => {
+      try {
+        const added = await runTransaction(
+          "readwrite",
+          (transaction) => addMissingGames(transaction, records, startAgain),
+          limit,
+        );
+        const alreadyHere = records.length - added;
+        return { type: "loaded", added, alreadyHere, unreadable };
+      } catch {
+        // After the limit nobody knows: the answer may only be late.
+        return { type: limit.aborted ? "unknown" : "failed" };
+      }
+    });
   },
 };
 
-/** Stops the work when the database does not answer, so that nothing happens later. */
+/** All of them at once, and without the right to write. */
+function readAllRecords(): Promise<unknown[]> {
+  return withLimit((limit) =>
+    runTransaction(
+      "readonly",
+      (transaction) => resultOf(transaction.objectStore(GAMES).getAll()),
+      limit,
+    ),
+  );
+}
+
+/**
+ * Adds the games whose ID is not on the device, and returns how many. The look and the
+ * adding are one transaction, so no other tab can come between them.
+ */
+async function addMissingGames(
+  transaction: IDBTransaction,
+  records: readonly GameRecord[],
+  onAnswer: () => void,
+): Promise<number> {
+  const games = transaction.objectStore(GAMES);
+  const endedTabs = transaction.objectStore(ENDED_TABS);
+  const idsHere = new Set(await resultOf(games.getAllKeys()));
+  onAnswer();
+  const missing = records.filter(({ id }) => !idsHere.has(id));
+
+  for (let i = 0; i < missing.length; i += GAMES_PER_PART) {
+    const requests = missing.slice(i, i + GAMES_PER_PART).map((record) => {
+      // The game is not deleted any more. The marks of single tabs stay: a tab that had
+      // the game before it was deleted must not overwrite this one.
+      endedTabs.delete([record.id, DELETED]);
+      // Unlike `put`, `add` can never replace a game.
+      return games.add(record);
+    });
+    // The page can be drawn while this waits.
+    await Promise.all(requests.map(resultOf));
+    onAnswer();
+  }
+  return missing.length;
+}
+
+/** Sends a change to the device: see saveGame in gameStorage.ts. */
+async function sendGame(
+  saved: SavedGame,
+  isOnScreen: boolean,
+): Promise<ChangeResult> {
+  const gameId = saved.game.id;
+  function put(transaction: IDBTransaction) {
+    transaction.objectStore(GAMES).put(createRecord(saved, tabId));
+    if (isOnScreen) transaction.objectStore(APP).put(gameId, OPEN_GAME);
+  }
+
+  if (notTaken.has(gameId)) {
+    const result = await changeGame(gameId, put);
+    if (result === "done") notTaken.delete(gameId);
+    return result;
+  }
+
+  const mark = [gameId, tabId];
+  try {
+    // Nothing here waits for an answer, and commit() says that nothing follows. So
+    // all of it reaches the browser at once, before the page can be closed.
+    await runTransaction("readwrite", async (transaction) => {
+      const endedTabs = transaction.objectStore(ENDED_TABS);
+      // `add` fails if the mark is already there, and then the whole transaction
+      // is undone. That is the check that the game still belongs to this tab.
+      endedTabs.add(true, mark);
+      endedTabs.delete(mark);
+      put(transaction);
+      transaction.commit();
+    });
+    return "done";
+  } catch (error) {
+    const { name } = error as DOMException;
+    if (name === "ConstraintError") return findWhoEndedThisTab(gameId);
+    throw error;
+  }
+}
+
+/**
+ * Stops the work when the database does not answer, so that nothing happens later. Work
+ * with many steps calls `startAgain` after each answer, because only silence counts.
+ */
 async function withLimit<Result>(
-  work: (limit: AbortSignal) => Promise<Result>,
+  work: (limit: AbortSignal, startAgain: () => void) => Promise<Result>,
 ): Promise<Result> {
   const limit = new AbortController();
-  const timer = setTimeout(() => limit.abort(), LONGEST_WAIT_MS);
+  const start = () => setTimeout(() => limit.abort(), LONGEST_WAIT_MS);
+  let timer = start();
+  function startAgain() {
+    clearTimeout(timer);
+    timer = start();
+  }
   try {
-    return await work(limit.signal);
+    return await work(limit.signal, startAgain);
   } finally {
     clearTimeout(timer);
   }
@@ -252,4 +350,8 @@ async function forgetOpenGame(transaction: IDBTransaction, gameId: string) {
   const app = transaction.objectStore(APP);
   const openGameId: unknown = await resultOf(app.get(OPEN_GAME));
   if (openGameId === gameId) app.delete(OPEN_GAME);
+}
+
+function createRandomId(): string {
+  return crypto.getRandomValues(new Uint32Array(4)).join("-");
 }
