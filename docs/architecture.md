@@ -156,6 +156,14 @@ Two games have the same person, or the same commander, when the names are equal 
 decision 10. IDs stay unique per setup. **Why:** there are no accounts, and the name is all
 people type. Two people with the same name must write it differently.
 
+### 22. A copy is one file, and loading it only adds games
+The file contains every saved game as it is stored, also the ones that cannot be opened.
+**Why:** a copy that leaves something out without saying so is not a safe copy.
+
+A game that is already on the device is never changed by a file. **Why:** the file is
+usually the older version, and a mistake here could destroy a real game. A game that was
+deleted comes back, because someone chose to load the file.
+
 ## Known risk
 
 Data lives on one device, and the browser can delete it. Export exists from
