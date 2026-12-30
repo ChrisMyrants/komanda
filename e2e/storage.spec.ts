@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import {
   answer,
   area,
@@ -663,6 +663,122 @@ test("loading that gets no answer ends with a message, and does nothing later", 
   await button(page, "Anna loses 1").tap();
   await expect.poll(() => savedEvents(page)).toEqual([1]);
   await expect(notice(page)).toHaveCount(0);
+});
+
+/**
+ * A two-player game on a page with a clock that the test can move, and another page
+ * that keeps the database busy until `release`.
+ */
+async function startStuckGame(page: Page, context: BrowserContext) {
+  await page.clock.install();
+  await startGame(page, TWO);
+  await expect.poll(() => savedEvents(page)).toEqual([0]);
+  const gameId = (await readDatabase(page)).openGameId;
+  const helper = await context.newPage();
+  // A page of the same site without the app, which would take the game.
+  await helper.route("**/blank", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<p>Blank</p>" }),
+  );
+  await helper.goto("/blank");
+  const release = await keepDatabaseBusy(helper);
+  return { helper, release, gameId };
+}
+
+test("a save that gets no answer is reported, and goes away when it is saved", async ({
+  page,
+  context,
+}) => {
+  const { helper, release } = await startStuckGame(page, context);
+  // A tap every second does not start the wait again.
+  for (let second = 0; second < 6; second++) {
+    await button(page, "Anna loses 1").tap();
+    await page.clock.runFor(1000);
+  }
+  await expect(notice(page)).toHaveText(NOT_SAVED);
+  await button(page, "Marco loses 1").tap();
+  await expectLife(page, "Marco", 39);
+  await expect(notice(page)).toHaveText(NOT_SAVED);
+
+  await release();
+  await expect(notice(page)).toHaveCount(0);
+  await expect.poll(() => savedEvents(helper)).toEqual([2]);
+  await page.reload();
+  await expectLife(page, "Anna", 34);
+  await expectLife(page, "Marco", 39);
+});
+
+test("'New game' without an answer says so, and closes only that game later", async ({
+  page,
+  context,
+}) => {
+  const {
+    helper,
+    release,
+    gameId: first,
+  } = await startStuckGame(page, context);
+  await endWith(page, "Draw");
+  await expectResult(page, DRAW, [
+    [1, "Anna"],
+    [1, "Marco"],
+  ]);
+  await button(page, "New game").tap();
+  await expectNames(page, TWO);
+  await page.clock.runFor(5000);
+  await expect(notice(page)).toHaveText(NOT_SAVED);
+  // A reload would lose the result.
+  await expect(notice(page).locator("..").getByRole("button")).toHaveCount(0);
+  await lookAtPage(page);
+
+  await button(page, "Start game").tap();
+  await expectStarted(page, TWO);
+  await lookAtPage(page);
+  await button(page, "Anna loses 1").tap();
+  await release();
+  await expect
+    .poll(async () => (await savedEvents(helper)).toSorted())
+    .toEqual([1, 1]);
+  const { records, openGameId } = await readDatabase(helper);
+  expect(records.map(({ id }) => id)).toContain(first);
+  expect(openGameId).not.toBe(first);
+  await page.reload();
+  await expectLife(page, "Anna", 39);
+});
+
+test("leaving without an answer says so, and deletes only that game later", async ({
+  page,
+  context,
+}) => {
+  const { helper, release } = await startStuckGame(page, context);
+  await button(page, "Anna loses 1").tap();
+  await leaveGame(page);
+  await page.clock.runFor(5000);
+  await expect(notice(page)).toHaveText(/^The game could not be deleted/);
+  await lookAtPage(page);
+
+  await button(page, "Start game").tap();
+  await expectStarted(page, TWO);
+  await lookAtPage(page);
+  await button(page, "Marco loses 1").tap();
+  await release();
+  await expect.poll(() => savedEvents(helper)).toEqual([1]);
+  const { records, openGameId } = await readDatabase(helper);
+  expect(openGameId).toBe(records[0].id);
+  await page.reload();
+  await expectLife(page, "Anna", 40);
+  await expectLife(page, "Marco", 39);
+});
+
+test("the message about a slow deletion goes away when the game is deleted", async ({
+  page,
+  context,
+}) => {
+  const { helper, release } = await startStuckGame(page, context);
+  await leaveGame(page);
+  await page.clock.runFor(5000);
+  await expect(notice(page)).toHaveText(/^The game could not be deleted/);
+  await release();
+  await expect(notice(page)).toHaveCount(0);
+  await expect.poll(() => readDatabase(helper)).toEqual({ records: [] });
 });
 
 for (const kind of ["works", "is refused", "is missing"] as const) {
