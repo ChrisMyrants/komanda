@@ -630,6 +630,7 @@ test("a slow start shows neither the setup screen nor a button", async ({
   await expect(slow.getByText("Loading…")).toBeVisible();
   await expect(slow.getByRole("button")).toHaveCount(0);
   await expect(slow.getByRole("textbox")).toHaveCount(0);
+  await expect(slow.getByRole("combobox")).toHaveCount(0);
   await slow.touchscreen.tap(90, 200);
   await release();
 

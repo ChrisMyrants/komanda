@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { createGame, MAX_PLAYERS, MIN_PLAYERS } from "../game/createGame";
 import { findSetupProblems } from "../game/findSetupProblems";
 import type { SetupProblem } from "../game/findSetupProblems";
 import type { Game, Player } from "../game/game";
 import { normalizeName } from "../game/normalizeName";
+import type { GameStorage } from "../storage/gameStorage";
 import { createId } from "./createId";
 import { ignoreTapsForAMoment } from "./ignoreTaps";
 import { Notice } from "./Notice";
@@ -28,9 +29,13 @@ import {
 } from "./setupForm";
 import type { SetupForm } from "./setupForm";
 import { StartingLifeField } from "./StartingLifeField";
+import { useUsedNames } from "./useUsedNames";
 
 interface SetupScreenProps {
   form: SetupForm;
+  storage: GameStorage;
+  /** Changes when the saved games may have changed while this screen is open. */
+  gamesVersion: number;
   /** After another page, but not when the app opens: then nothing has the focus yet. */
   takesFocus: boolean;
   /** A problem with the saved games, to show above the form. */
@@ -44,6 +49,8 @@ interface SetupScreenProps {
 
 export function SetupScreen({
   form,
+  storage,
+  gamesVersion,
   takesFocus,
   notice,
   hasUnsavedResult,
@@ -58,6 +65,15 @@ export function SetupScreen({
   const screen = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const addPlayerButton = useRef<HTMLButtonElement>(null);
+
+  // Loading them can end while people are typing, and then the list of suggestions opens
+  // or changes under the finger. No other change of the names does that.
+  const usedNames = useUsedNames(storage, gamesVersion);
+  useLayoutEffect(() => {
+    if (screen.current?.querySelector('[role="listbox"]')) {
+      ignoreTapsForAMoment();
+    }
+  }, [usedNames]);
 
   // The button that led here is gone. This also scrolls to the top.
   useEffect(() => {
@@ -173,6 +189,8 @@ export function SetupScreen({
         <PlayerCard
           key={player.id}
           player={player}
+          players={form.players}
+          usedNames={usedNames}
           number={index + 1}
           goesFirst={player.id === form.firstPlayerId}
           canRemove={form.players.length > MIN_PLAYERS}

@@ -2,12 +2,20 @@ import { useId } from "react";
 import { MAX_COMMANDERS } from "../game/createGame";
 import type { SetupProblem } from "../game/findSetupProblems";
 import type { Player } from "../game/game";
+import {
+  suggestCommanderNames,
+  suggestPlayerNames,
+  type UsedNames,
+} from "../game/suggestNames";
 import { NameField } from "./NameField";
 import { problemMessages } from "./problemMessages";
 import { emptyCommander } from "./setupForm";
 
 interface PlayerCardProps {
   player: Player;
+  /** Everyone in the new game. A name in another field is not suggested. */
+  players: readonly Player[];
+  usedNames: UsedNames;
   /** The place in the list, from 1. It also decides the colour. */
   number: number;
   goesFirst: boolean;
@@ -21,6 +29,8 @@ interface PlayerCardProps {
 /** The fields of one player. The data itself lives in App. */
 export function PlayerCard({
   player,
+  players,
+  usedNames,
   number,
   goesFirst,
   canRemove,
@@ -76,6 +86,7 @@ export function PlayerCard({
         placeholder="Name"
         value={player.name}
         error={nameProblem && problemMessages[nameProblem.reason]}
+        suggest={() => suggestPlayerNames(usedNames, players, player.id)}
         onChange={(name) => onChange({ ...player, name })}
       >
         <button
@@ -109,6 +120,7 @@ export function PlayerCard({
           placeholder={index === 0 ? "Commander" : "Second commander"}
           value={commander.name}
           error={commanderError(commander.id)}
+          suggest={() => suggestCommanderNames(usedNames, player, commander.id)}
           onChange={(name) => renameCommander(commander.id, name)}
         >
           {/* One button that adds and removes, so that it stays in place and
