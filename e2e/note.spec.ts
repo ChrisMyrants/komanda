@@ -342,3 +342,20 @@ test("the keyboard only: write a note and start a new game", async ({
   await expectNames(page, TWO);
   expect(await noteOf(page)).toBe("One\nTwo");
 });
+
+test("the line that is being written stays above the buttons", async ({
+  page,
+}) => {
+  await endGame(page);
+  await noteField(page).tap();
+  for (let line = 0; line < 25; line++) {
+    await page.keyboard.type("line");
+    await page.keyboard.press("Enter");
+  }
+  const room = await noteField(page).evaluate(
+    (field) =>
+      document.querySelector(".panel-bottom")!.getBoundingClientRect().top -
+      field.getBoundingClientRect().bottom,
+  );
+  expect(room).toBeGreaterThanOrEqual(0);
+});

@@ -827,8 +827,12 @@ dialog::backdrop {
   overflow: hidden;
   resize: none;
   background: #0006;
-  /* With the keyboard, it does not stop behind the part at the bottom. */
-  scroll-margin: 14px 0 calc(90px + var(--fade));
+}
+
+/* The line that people are writing stays above the part at the bottom, when the page
+   scrolls along. */
+:root:has(.result) {
+  scroll-padding-bottom: calc(90px + var(--fade));
 }
 
 /* The past games: the list, and the details of one. */
