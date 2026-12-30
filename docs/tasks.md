@@ -39,7 +39,7 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 | 3.1 | Storage on the device, resume a game | done |
 | 3.2 | List and details of past games | done |
 | 3.3 | Export and import | done |
-| 3.4 | Suggest names and commanders used before; optional note | review |
+| 3.4 | Suggest names and commanders used before; optional note | done |
 
 ## Step 4: Statistics and offline
 | ID | Task | Status |
@@ -54,84 +54,14 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 | 5.2 | Release started only by the owner | todo |
 | 5.3 | Full test, from idea to release, run from a phone | todo |
 
-## Current task
+## Waiting for the owner
 
-### 3.4: Suggested names and commanders, and a note
-Goal: less typing before a game, and room for a few words after it.
-
-Acceptance criteria:
-
-Suggestions
-1. While a name field on the setup screen has the focus, the app suggests names of players from
-   the saved games. A tap on one fills the field. The same works for commanders.
-2. An empty field shows the most recently used ones. Typing keeps the ones in which a word
-   starts with the typed text, ignoring capitals and accents. At most 5 are shown.
-3. Commanders that this player used before come first, then the others. The most recently used
-   comes first in both groups.
-4. The same name is suggested once, in the way it was written last (decisions 10 and 21). Names
-   that are already in another player field are not suggested, nor is the other commander of
-   the same player. Nothing is suggested that is already exactly in the field.
-5. Any other name can still be typed. Nothing is filled in without a tap or a key press, and
-   suggestions never cover the field that is being typed in.
-6. Opening and closing the suggestions does not move the page, so that a tap never lands on
-   something else. A tap on a suggestion presses nothing behind it.
-7. Suggestions come from all saved games that can be read, also unfinished and loaded ones. The
-   names of a deleted game are gone, unless another game has them. A game that just ended
-   counts without a reload.
-8. The setup screen never waits for the suggestions. If the games cannot be loaded there are
-   none, without a message, and a game can be started. With 300 games of 300 events and the
-   processor slowed down 6 times, typing is never held up for more than 0.3 seconds.
-9. Looking for names changes nothing on the device and takes no game from another tab. It never
-   makes a save wait noticeably, in this tab or another one: a new game or a tap is saved as
-   surely as before this task, also when the page is closed right after. The search stops when
-   people leave the setup screen.
-
-Note
-10. The result screen has an optional field "Note" with room for several lines, up to 500
-    characters. It is saved while typing: closing the page right after the last letter loses
-    nothing. A problem with saving is shown as for any other change.
-11. The note is in the details of the game in "Past games", with its line breaks, as plain text.
-    Without a note there is nothing about it. It cannot be changed there.
-12. Undo on the result screen keeps the note, and it is there again when the game ends again.
-    Undo never removes a letter of the note. The next game starts without a note.
-13. A note is part of a copy: it is in the file and comes back when the file is loaded. The line
-    about the file says that it contains names and notes.
-14. Games saved or copied before this task open as before and have no note. The version online
-    now can still open a game that has a note. A record in which the note is not a text, or is
-    too long, counts as damaged, like any other wrong field.
-
-Both
-15. At 360x640, with 6 players, two commanders and names of 30 characters, nothing scrolls
-    sideways and nothing is cut off, also with the longest note. Buttons and suggestions are at
-    least 44 px high, contrast is at least 4.5 to 1, and everything works with the keyboard
-    only. Screen readers are told that there are suggestions and which one is chosen.
-16. What worked before still works, and no test is removed or weakened. The database keeps its
-    name and version. No new packages. No rule or calculation is in `src/ui/`. All six check
-    commands pass. The README is true.
-
-Required tests. The review checks this list. Other gaps in the tests are noted, and block
-the task only if the app itself behaves wrongly.
-Logic tests:
-- a. Which names are suggested and in which order: criteria 2, 3 and 4, with accents, capitals
-  and the same name written in two ways.
-- b. Records without a note, with a note, with a wrong one and with one that is too long.
-Browser tests, with the real IndexedDB:
-- c. Play a game, then find its names and commanders suggested, by tap and by keyboard, and
-  start a game with them.
-- d. The commanders of the chosen player come first. Names in other fields are left out.
-- e. Delete a game: its names are gone. Load a copy: its names are there.
-- f. Games that cannot be loaded, or never answer: no suggestions, and a game can be started.
-- g. The page does not move, and a tap on a suggestion presses nothing behind it.
-- h. Write a note and close the page at once: it is there after opening, and in the details.
-- i. Note, undo, end again; then a new game without a note.
-- j. A note goes through a copy to an empty browser, with line breaks, emoji and HTML.
-- k. A note that cannot be saved shows the message. A tab that lost the game cannot save one.
-- l. 6 players, two commanders, long names and the longest note at 360x640; the keyboard only.
-- m. While the names of many games are being read: start a game and close the page at once, and
-  tap in another tab and close that one. Nothing is lost.
-
-Out of scope: card search, suggestions from outside the phone, changing a note later, notes in
-the list, search, statistics, renaming people across games.
+- Try on a real phone, which no review can do: saving and reopening a game (3.1), past games and
+  the back button or back swipe (3.2), saving and loading a copy (3.3), and the suggestions on
+  the last card with the phone keyboard open, and the note (3.4). He confirmed only the version
+  of 2.5. Problems with saving come before new tasks.
+- The checkpoint after step 2: a real game with the group, and the questions in the follow-ups.
+- The repository is public and has no licence. He knows; decide it in step 5.
 
 ## Small follow-ups
 
@@ -169,6 +99,15 @@ Found in reviews. None blocks other work.
 - Copies: a quick double tap on "Save a copy" can download the same file twice. Saving does not
   warn when the file is over 50 MB, which is over 1000 long games, and could not be loaded. A
   file in a cloud that never arrives leaves "Loading the copy…" until a reload.
+- Suggestions, all minor: typing "o" does not find "Ø"; names added or deleted in another tab
+  are noticed when the setup screen opens again; a tap within half a second after choosing a
+  suggestion is ignored; if the storage never answers about the last game there are none.
+- Another tab that looks for names can make a save wait for a few milliseconds. A page closed in
+  just that moment loses its last tap. Measured in 3.4, very unlikely, see decision 24.
+- Tests, for 3.4: nothing fails if the search for names stops in `useEffect` instead of
+  `useLayoutEffect`, if names are not loaded again when a copy finishes on the setup screen, or
+  if the bar with the message about saving no longer sticks to the bottom of the result screen.
+- With a phone keyboard open, the message about saving may be behind it on the result screen.
 - `src/storage/.gitkeep` is no longer needed. Deleting it needs the owner's approval.
 
 ## Task template
