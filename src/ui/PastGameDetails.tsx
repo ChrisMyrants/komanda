@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import type { Game } from "../game/game";
 import { findGameEnd } from "../game/gameStatus";
-import type { PastGame } from "../storage/gameStorage";
+import { normalizeName } from "../game/normalizeName";
+import type { PastGame, ReadablePastGame } from "../storage/gameStorage";
 import { playerName } from "./eventWords";
 import { HistoryList } from "./HistoryList";
 import { ignoreTapsForAMoment } from "./ignoreTaps";
@@ -54,7 +54,7 @@ export function PastGameDetails({
       <p className="game-date">{date}</p>
 
       {past.type === "game" ? (
-        <GameFacts game={past.game} />
+        <GameFacts past={past} />
       ) : (
         <p>{unreadableMessages[past.reason]}</p>
       )}
@@ -107,7 +107,10 @@ export function PastGameDetails({
 }
 
 /** Everything that is known about a game that can be read. */
-function GameFacts({ game }: { game: Game }) {
+function GameFacts({ past }: { past: ReadablePastGame }) {
+  const { game, note = "" } = past;
+  // Only spaces look like no note at all.
+  const hasNote = normalizeName(note) !== "";
   return (
     <>
       <p>
@@ -118,6 +121,12 @@ function GameFacts({ game }: { game: Game }) {
         <StandingsList game={game} />
       ) : (
         <LifeTotalsList game={game} />
+      )}
+      {hasNote && (
+        <section className="note">
+          <h2>Note</h2>
+          <p>{note}</p>
+        </section>
       )}
       <section className="history">
         <h2>History</h2>

@@ -28,7 +28,7 @@ export function CopyButtons({ copies, canSave }: CopyButtonsProps) {
     <section className="copy" aria-label="Copy of all games">
       <p>
         Keep a copy of all games in a file, or load one from this or another
-        phone. The file contains the names of the players.
+        phone. The file contains the names of the players and your notes.
       </p>
       <div className="line equal">
         {canSave && (

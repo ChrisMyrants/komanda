@@ -58,7 +58,9 @@ export function GamePage({
       <ResultScreen
         game={game}
         end={end}
+        note={actions.state.note}
         saveProblem={actions.saveProblem}
+        onNoteChange={actions.changeNote}
         onUndo={undoEnd}
         onNewGame={startNewGame}
       />
