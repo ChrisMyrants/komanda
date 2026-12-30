@@ -173,6 +173,10 @@ input[aria-invalid="true"] {
 .loading {
   padding-top: 40vh;
   text-align: center;
+}
+
+.loading,
+.after-a-moment {
   animation: appear 0s 400ms backwards;
 }
 
@@ -554,11 +558,13 @@ dialog::backdrop {
   background: #181818;
 }
 
-.panel-top h2 {
+.panel-top h2,
+.page-title {
   flex: 1;
 }
 
-.panel li {
+.panel li,
+.history li {
   padding: 10px;
   border-radius: 10px;
 }
@@ -659,13 +665,15 @@ dialog::backdrop {
 }
 
 /* The result of the game. It scrolls as a page, with its buttons in sight. */
-.result {
+.result,
+.past-games {
   min-height: 100dvh;
   padding-bottom: 0;
   overflow-wrap: anywhere;
 }
 
-.result h1 {
+.result h1,
+.past-games h1 {
   margin: 10px 0;
   text-align: center;
   font-size: 26px;
@@ -687,9 +695,10 @@ dialog::backdrop {
 }
 
 .place {
-  /* Room for one digit in any font, and round. */
+  /* Round with one or two digits. A life total can have more. */
   flex: none;
-  width: 44px;
+  min-width: 44px;
+  padding: 0 6px;
   border-radius: 22px;
   background: #0005;
   line-height: 44px;
@@ -715,4 +724,65 @@ dialog::backdrop {
 .standing-out {
   flex: none;
   font-weight: 600;
+}
+
+/* The past games: the list, and the details of one. */
+.game-date {
+  color: #ccc;
+}
+
+.past-games > .game-date {
+  text-align: center;
+}
+
+/* The empty space at the end, below the sign that there is more: see .panel-bottom. */
+.game-list,
+.history {
+  margin-bottom: var(--fade);
+}
+
+.game-list button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+  /* A button reached with the keyboard is not hidden behind the part at the bottom. */
+  scroll-margin: 14px 0 calc(90px + var(--fade));
+}
+
+.game-list strong {
+  font-size: 18px;
+}
+
+.history {
+  display: grid;
+  gap: 10px;
+}
+
+/* The history follows, so there is no need for the empty space of the result screen. */
+.past-games .standings {
+  margin-bottom: 6px;
+}
+
+.past-games .panel-bottom .notice {
+  margin-bottom: 8px;
+}
+
+.actions {
+  display: grid;
+  gap: 8px;
+}
+
+/* A phone in landscape is low, so all the buttons stand on one line. */
+@media (max-height: 420px) {
+  .actions {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 6px;
+  }
+
+  .actions button {
+    padding: 0 4px;
+  }
 }

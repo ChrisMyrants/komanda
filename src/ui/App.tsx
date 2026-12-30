@@ -5,59 +5,103 @@ import type { GameStorage, StoredGame } from "../storage/gameStorage";
 import { GamePage } from "./GamePage";
 import { ignoreTapsForAMoment } from "./ignoreTaps";
 import { LoadingScreen } from "./LoadingScreen";
+import { addStep, leavePastGames, onMove, readPlace } from "./pageHistory";
+import { PastGamesPage } from "./PastGamesPage";
 import type { SetupNotice } from "./savingMessages";
 import { createEmptyForm, createFormFromGame } from "./setupForm";
 import { SetupScreen } from "./SetupScreen";
 
 type Page =
   | { type: "loading" }
-  | { type: "setup"; notice?: SetupNotice; lastGameId?: string }
+  | { type: "setup" }
+  /** The list, or with an ID the details of a game. */
+  | { type: "past-games"; gameId?: string }
   /** The game as it was started or loaded. What happens in it is kept by GamePage. */
   | { type: "game"; opened: StoredGame };
 
+/** What to say about each game that is not on the screen any more, by its ID. */
+type Notices = Readonly<Record<string, SetupNotice | undefined>>;
+
+/** Stands for the ID when it is not known which game could not be loaded. */
+const UNKNOWN_GAME = "";
+
 /**
- * Decides which page to show: the setup screen or a game. The form
- * lives here, not in the setup screen, so that it can be filled in with the
- * players of the last game.
+ * Decides which page to show: the setup screen, the past games or a game. The form
+ * lives here, not in the setup screen, so that it is still there after another page,
+ * and can be filled in with the players of the last game.
  */
 export function App({ storage }: { storage: GameStorage }) {
   const [page, setPage] = useState<Page>({ type: "loading" });
   const [form, setForm] = useState(createEmptyForm);
-  const [hasPlayed, setHasPlayed] = useState(false);
+  const [hasMoved, setHasMoved] = useState(false);
+  const [notices, setNotices] = useState<Notices>({});
+  /** The setup screen shows the notice about this game. */
+  const [lastGameId, setLastGameId] = useState(UNKNOWN_GAME);
 
   // In development React runs this twice. That does no harm, and only the answer to
   // the second one is used.
   useEffect(() => {
     let isCurrent = true;
-    loadFirstPage(storage).then((page) => {
-      if (isCurrent) setPage(page);
+    loadFirstPage(storage).then(({ page, gameId = UNKNOWN_GAME, notice }) => {
+      if (!isCurrent) return;
+      setPage(page);
+      setLastGameId(gameId);
+      setNotices({ [gameId]: notice });
     });
     return () => {
       isCurrent = false;
     };
   }, [storage]);
 
+  // The back and forward buttons lead through the past games, and to the setup screen.
+  const usesHistory = page.type === "setup" || page.type === "past-games";
+  useEffect(() => {
+    // The game does not take part in this: there, the back button leaves the app. So
+    // does the first page after a reload, which is never a past game.
+    if (!usesHistory) {
+      leavePastGames();
+      return onMove(leavePastGames);
+    }
+    return onMove(() => {
+      const place = readPlace();
+      setPage(place ? { type: "past-games", ...place } : { type: "setup" });
+      ignoreTapsForAMoment();
+    });
+  }, [usesHistory]);
+
+  function openPastGames(gameId?: string) {
+    addStep({ gameId });
+    setPage({ type: "past-games", gameId });
+    setHasMoved(true);
+    ignoreTapsForAMoment();
+  }
+
   function start(game: Game) {
     const saved = { game, putAside: [], winnerPutAside: false };
-    setPage({ type: "game", opened: { saved, status: "new" } });
-    ignoreTapsForAMoment();
+    openGame({ saved, status: "new" });
     void askToKeepData();
+  }
+
+  function openGame(opened: StoredGame) {
+    setPage({ type: "game", opened });
+    ignoreTapsForAMoment();
   }
 
   function goToSetup(lastGame: Game, notice?: SetupNotice) {
     setForm(createFormFromGame(lastGame));
-    setHasPlayed(true);
-    setPage({ type: "setup", notice, lastGameId: lastGame.id });
+    setHasMoved(true);
+    setPage({ type: "setup" });
+    setLastGameId(lastGame.id);
+    changeNotice(lastGame.id, notice);
     ignoreTapsForAMoment();
   }
 
-  /** The answer can come late, when another game has already started or ended. */
-  function showOnSetup(lastGame: Game, notice: SetupNotice | undefined) {
-    setPage((page) =>
-      page.type === "setup" && page.lastGameId === lastGame.id
-        ? { ...page, notice }
-        : page,
-    );
+  /**
+   * An answer of the storage can come late, when another game has already started or
+   * ended. It changes only what is said about its own game, never the page.
+   */
+  function changeNotice(gameId: string, notice: SetupNotice | undefined) {
+    setNotices((notices) => ({ ...notices, [gameId]: notice }));
   }
 
   switch (page.type) {
@@ -71,35 +115,60 @@ export function App({ storage }: { storage: GameStorage }) {
           opened={page.opened}
           storage={storage}
           onLeave={goToSetup}
-          onNoticeChange={showOnSetup}
+          onNoticeChange={(game, notice) => changeNotice(game.id, notice)}
+        />
+      );
+    case "past-games":
+      return (
+        <PastGamesPage
+          storage={storage}
+          gameId={page.gameId}
+          onOpenDetails={openPastGames}
+          onContinue={openGame}
+          onDeleted={(gameId) => changeNotice(gameId, undefined)}
         />
       );
     case "setup":
       return (
         <SetupScreen
           form={form}
-          takesFocus={hasPlayed}
-          notice={page.notice}
+          takesFocus={hasMoved}
+          notice={notices[lastGameId]}
+          hasUnsavedResult={Object.entries(notices).some(
+            ([id, notice]) => id !== lastGameId && notice === "not-saved",
+          )}
           onChange={setForm}
           onStart={start}
+          onOpenPastGames={() => openPastGames()}
         />
       );
   }
 }
 
+interface FirstPage {
+  page: Page;
+  /** Only for a game that cannot be opened. */
+  gameId?: string;
+  notice?: SetupNotice;
+}
+
 /** Goes back to the game that was open: decision 20 in docs/architecture.md. */
-async function loadFirstPage(storage: GameStorage): Promise<Page> {
+async function loadFirstPage(storage: GameStorage): Promise<FirstPage> {
   try {
     const opened = await storage.loadOpenGame();
     switch (opened.type) {
       case "game":
-        return { type: "game", opened };
+        return { page: { type: "game", opened } };
       case "no-game":
-        return { type: "setup" };
+        return { page: { type: "setup" } };
       case "unreadable":
-        return { type: "setup", notice: opened.reason };
+        return {
+          page: { type: "setup" },
+          gameId: opened.gameId,
+          notice: opened.reason,
+        };
     }
   } catch {
-    return { type: "setup", notice: "load-failed" };
+    return { page: { type: "setup" }, notice: "load-failed" };
   }
 }
