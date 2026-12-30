@@ -6,6 +6,7 @@ import { createId } from "./createId";
 import {
   addAllTaps,
   addFinishedTaps,
+  changeNote,
   endGame,
   goOut,
   keepPlaying,
@@ -105,6 +106,9 @@ export function useGameState(opened: StoredGame, storage: GameStorage) {
     },
     addAllTaps: () => setState(addAllTaps),
     undo: () => setState(undo),
+    changeNote(text: string) {
+      setState((state) => changeNote(state, text));
+    },
   };
 }
 

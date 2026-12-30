@@ -7,6 +7,8 @@ export interface SavedGame {
   readonly putAside: readonly string[];
   /** Whether the question about the winner was answered with "Keep playing". */
   readonly winnerPutAside: boolean;
+  /** What people wrote about the game. Missing when they wrote nothing. */
+  readonly note?: string;
 }
 
 /** A game that goes on the screen. */
@@ -40,6 +42,7 @@ export interface ReadablePastGame {
   readonly id: string;
   readonly startedAt: Time;
   readonly game: Game;
+  readonly note?: string;
 }
 
 export interface UnreadablePastGame {

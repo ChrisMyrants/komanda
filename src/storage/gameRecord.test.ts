@@ -28,6 +28,28 @@ test("a good record gives back the same game", () => {
   expect(readRecord(data)).toStrictEqual({ ok: true, saved });
 });
 
+test("a note comes back as it is, and a record without one has no field for it", () => {
+  const note = "Great game!\n\n<b>Anna</b> 🐉 ".padEnd(500, "é");
+  for (const withNote of [
+    { ...saved, note },
+    { ...saved, note: " " },
+  ]) {
+    const data = createRecord(withNote, "tab");
+    expect(data.version).toBe(1);
+    expect(readRecord(JSON.parse(JSON.stringify(data)))).toStrictEqual({
+      ok: true,
+      saved: withNote,
+    });
+  }
+  expect("note" in record).toBe(false);
+  expect(createRecord({ ...saved, note: "" }, "tab")).toStrictEqual(record);
+  // The app never writes these two, but they are no reason to lose a game.
+  for (const nothing of ["", undefined]) {
+    const result = readRecord({ ...record, note: nothing });
+    expect(result).toStrictEqual({ ok: true, saved });
+  }
+});
+
 test.each([
   undefined,
   null,
@@ -41,6 +63,10 @@ test.each([
   { ...record, putAside: undefined },
   { ...record, putAside: [1] },
   { ...record, winnerPutAside: "yes" },
+  { ...record, note: null },
+  { ...record, note: 5 },
+  { ...record, note: ["text"] },
+  { ...record, note: "x".repeat(501) },
   { ...record, game: undefined },
   { ...record, game: { ...saved.game, players: "Anna" } },
   // The right shape, but against the rules of the game.
@@ -72,6 +98,8 @@ test("the list has a line for every record, also for a damaged one", () => {
     startedAt: game.startedAt,
     game,
   });
+  const note = "Great game!";
+  expect(readPastGame({ ...record, note })).toMatchObject({ game, note });
 
   const unreadable = { type: "unreadable", id: game.id };
   const withTime = { ...unreadable, startedAt: game.startedAt };

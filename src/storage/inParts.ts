@@ -7,9 +7,10 @@ export const GAMES_PER_PART = 20;
  */
 export async function* inParts<Item>(
   items: readonly Item[],
+  size = GAMES_PER_PART,
 ): AsyncGenerator<readonly Item[]> {
-  for (let i = 0; i < items.length; i += GAMES_PER_PART) {
-    yield items.slice(i, i + GAMES_PER_PART);
+  for (let i = 0; i < items.length; i += size) {
+    yield items.slice(i, i + size);
     await new Promise((resolve) => setTimeout(resolve));
   }
 }

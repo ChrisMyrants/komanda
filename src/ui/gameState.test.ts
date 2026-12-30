@@ -18,6 +18,7 @@ import {
   addAllTaps,
   addFinishedTaps,
   canUndo,
+  changeNote,
   endGame,
   goOut,
   keepPlaying,
@@ -446,4 +447,39 @@ test("a restored game remembers the answer about the winner", () => {
   const kept = reload(putWinnerAside(oneLeft));
   expect(kept.winnerQuestion).toBeUndefined();
   expect(goOut(undo(kept), p2Out).winnerQuestion).toBe("p3");
+});
+
+test("a note changes nothing else, and undo never changes the note", () => {
+  const ended = endGame(tapAll(newState, ["p1", -3, 0]), p3Wins);
+  const withNote = changeNote(ended, "Line 1\nLine 2");
+  expect(withNote).toStrictEqual({ ...ended, note: "Line 1\nLine 2" });
+
+  const undone = undo(withNote);
+  expect(undone).toStrictEqual({ ...undo(ended), note: "Line 1\nLine 2" });
+  const endedAgain = reload(endGame(undo(undone), draw));
+  expect(endedAgain.note).toBe("Line 1\nLine 2");
+});
+
+test("a note keeps the waiting taps and an open question", () => {
+  const waiting = tapAll(twoAtZero, ["p3", -1, 2000]);
+  const withNote = changeNote(waiting, "Hello");
+  expect(withNote).toStrictEqual({ ...waiting, note: "Hello" });
+});
+
+test("without a note, a game is saved as before notes existed", () => {
+  const before = toSavedGame(newState);
+  expect(Object.keys(before)).toEqual(["game", "putAside", "winnerPutAside"]);
+  const emptied = changeNote(changeNote(newState, "x"), "");
+  expect(toSavedGame(emptied)).toStrictEqual(before);
+  // So opening and closing it does not write it again: gameSaver.ts compares the text.
+  const withNote = toSavedGame(changeNote(newState, "x"));
+  for (const saved of [before, withNote]) {
+    const restored = toSavedGame(restoreGameState(saved));
+    expect(JSON.stringify(restored)).toBe(JSON.stringify(saved));
+  }
+});
+
+test("a note that is too long is cut before it is saved", () => {
+  const { note } = toSavedGame(changeNote(newState, "x".repeat(501)));
+  expect(note).toBe("x".repeat(500));
 });

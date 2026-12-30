@@ -19,12 +19,16 @@ import type {
   ChangeResult,
   GameStorage,
   OpenedGame,
+  PastGame,
   SavedGame,
 } from "./gameStorage";
 import { GAMES_PER_PART, inParts } from "./inParts";
 
 /** The key in the store APP with the ID of the open game. */
 const OPEN_GAME = "open-game";
+
+/** Few enough that nobody notices the wait for a break, also with long games. */
+const GAMES_PER_BREAK = 5;
 
 /** Different in every tab, and after every reload. */
 const tabId = createRandomId();
@@ -81,7 +85,15 @@ export const indexedDbStorage: GameStorage = {
 
   async *loadPastGames() {
     const newestFirst = sortNewestFirst(await readAllRecords());
-    for await (const part of inParts(newestFirst)) yield part.map(readPastGame);
+    for await (const part of inParts(newestFirst)) {
+      const games: PastGame[] = [];
+      // More breaks than parts: each part makes the list be drawn again, but the breaks
+      // are also for people who type on the setup screen while this goes on.
+      for await (const few of inParts(part, GAMES_PER_BREAK)) {
+        games.push(...few.map(readPastGame));
+      }
+      yield games;
+    }
   },
 
   async deletePastGame(gameId) {
@@ -142,12 +154,27 @@ export const indexedDbStorage: GameStorage = {
   },
 };
 
-/** All of them at once, and without the right to write. */
+/**
+ * All of them, without the right to write. It asks for a few at a time: the page cannot
+ * react while the browser hands over an answer, and with hundreds of games people would
+ * notice that while typing. It is one transaction, so nothing can change in between.
+ */
 function readAllRecords(): Promise<unknown[]> {
-  return withLimit((limit) =>
+  return withLimit((limit, startAgain) =>
     runTransaction(
       "readonly",
-      (transaction) => resultOf(transaction.objectStore(GAMES).getAll()),
+      async (transaction) => {
+        const games = transaction.objectStore(GAMES);
+        const ids = await resultOf(games.getAllKeys());
+        const records: unknown[] = [];
+        for (let i = 0; i < ids.length; i += GAMES_PER_PART) {
+          startAgain();
+          const part = ids.slice(i, i + GAMES_PER_PART);
+          const range = IDBKeyRange.bound(part[0], part.at(-1));
+          records.push(...(await resultOf(games.getAll(range))));
+        }
+        return records;
+      },
       limit,
     ),
   );
