@@ -267,6 +267,9 @@ test("a game that is not finished shows its life, and goes on with undo", async 
   await button(page, "Continue this game").tap();
   await expectLife(page, "Marco", 35);
   await expect(title(page)).toBeFocused();
+  // It is the open game from now on, also before anything changes in it.
+  await page.reload();
+  await expectLife(page, "Marco", 35);
   await lookAtPage(page);
   await tapTimes(page, "Anna loses 1", 2);
   await expectHistory(page, [
@@ -274,7 +277,6 @@ test("a game that is not finished shows its life, and goes on with undo", async 
     "Marco loses 5, now at 35",
   ]);
 
-  // It is the open game now, as after a start.
   await page.reload();
   await expectLife(page, "Anna", 38);
   await button(page, "Undo").tap();
@@ -447,6 +449,7 @@ for (const kind of ["that has it", "that could not take it"] as const) {
     await openDetails(list, "Not finished", "Not finished");
     await deleteGame(list);
     await expect(list.getByText(/^No games yet/)).toBeVisible();
+    expect((await readDatabase(helper)).openGameId).toBeUndefined();
 
     for (const tab of [other, page]) {
       await tapTimes(tab, "Marco loses 1", 1);
