@@ -689,7 +689,9 @@ test("a save that gets no answer is reported, and goes away when it is saved", a
   context,
 }) => {
   const { helper, release } = await startStuckGame(page, context);
-  // A tap every second does not start the wait again.
+  // From now on the time of the page moves only here. A tap every second does not
+  // start the wait again.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
   for (let second = 0; second < 6; second++) {
     await button(page, "Anna loses 1").tap();
     await page.clock.runFor(1000);
@@ -742,6 +744,23 @@ test("'New game' without an answer says so, and closes only that game later", as
   expect(openGameId).not.toBe(first);
   await page.reload();
   await expectLife(page, "Anna", 39);
+});
+
+test("the message about a result stays after 'New game' until it is saved", async ({
+  page,
+  context,
+}) => {
+  const { helper, release } = await startStuckGame(page, context);
+  await endWith(page, "Draw");
+  await page.clock.runFor(5000);
+  await expect(notice(page)).toHaveText(NOT_SAVED);
+  await lookAtPage(page);
+  await button(page, "New game").tap();
+  await expectNames(page, TWO);
+  await expect(notice(page)).toHaveText(NOT_SAVED);
+  await release();
+  await expect(notice(page)).toHaveCount(0);
+  await expect.poll(() => savedEvents(helper)).toEqual([1]);
 });
 
 test("leaving without an answer says so, and deletes only that game later", async ({
