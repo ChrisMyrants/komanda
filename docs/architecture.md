@@ -171,7 +171,7 @@ are far more than real use, and a made-up file could otherwise freeze the page.
 It is not an event, and the version number of the records stays the same. **Why:** undo is for
 the game, not for text. A record without the field simply has no note, so old games open as
 before, and an older version of the app can still open a game that has one. The price: an older
-version that changes such a game loses its note.
+version that changes such a game, or loads it from a file, loses its note.
 
 ## Known risk
 

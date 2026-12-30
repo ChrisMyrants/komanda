@@ -39,7 +39,7 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 | 3.1 | Storage on the device, resume a game | done |
 | 3.2 | List and details of past games | done |
 | 3.3 | Export and import | done |
-| 3.4 | Suggest names and commanders used before; optional note | review |
+| 3.4 | Suggest names and commanders used before; optional note | doing |
 
 ## Step 4: Statistics and offline
 | ID | Task | Status |
@@ -81,7 +81,10 @@ Suggestions
 8. The setup screen never waits for the suggestions. If the games cannot be loaded there are
    none, without a message, and a game can be started. With 300 games of 300 events and the
    processor slowed down 6 times, typing is never held up for more than 0.3 seconds.
-9. Looking for names changes nothing on the device and takes no game from another tab.
+9. Looking for names changes nothing on the device and takes no game from another tab. It never
+   makes a save wait noticeably, in this tab or another one: a new game or a tap is saved as
+   surely as before this task, also when the page is closed right after. The search stops when
+   people leave the setup screen.
 
 Note
 10. The result screen has an optional field "Note" with room for several lines, up to 500
@@ -124,6 +127,8 @@ Browser tests, with the real IndexedDB:
 - j. A note goes through a copy to an empty browser, with line breaks, emoji and HTML.
 - k. A note that cannot be saved shows the message. A tab that lost the game cannot save one.
 - l. 6 players, two commanders, long names and the longest note at 360x640; the keyboard only.
+- m. While the names of many games are being read: start a game and close the page at once, and
+  tap in another tab and close that one. Nothing is lost.
 
 Out of scope: card search, suggestions from outside the phone, changing a note later, notes in
 the list, search, statistics, renaming people across games.
