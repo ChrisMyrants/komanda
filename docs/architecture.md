@@ -167,6 +167,12 @@ deleted comes back, because someone chose to load the file.
 A file of more than 50 MB, or a game of more than 5000 events, is not loaded. **Why:** both
 are far more than real use, and a made-up file could otherwise freeze the page.
 
+### 23. The note is an optional field next to the game
+It is not an event, and the version number of the records stays the same. **Why:** undo is for
+the game, not for text. A record without the field simply has no note, so old games open as
+before, and an older version of the app can still open a game that has one. The price: an older
+version that changes such a game loses its note.
+
 ## Known risk
 
 Data lives on one device, and the browser can delete it. Export exists from
