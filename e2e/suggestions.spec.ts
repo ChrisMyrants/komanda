@@ -418,6 +418,14 @@ const thirty = Array.from({ length: 30 }, (_, index) =>
   }),
 );
 
+/** How many events each saved game has in which Zoe is the first player. */
+async function eventsOfZoe(page: Page) {
+  const { records } = await readDatabaseWithMarks(page);
+  return records
+    .filter(({ game }) => game.players[0].name === "Zoe")
+    .map(({ game }) => game.events.length);
+}
+
 test("a game that starts while names are looked for is saved, also if the page is closed at once", async ({
   page,
 }) => {
@@ -436,12 +444,29 @@ test("a game that starts while names are looked for is saved, also if the page i
   );
   await app.close();
 
-  await expect
-    .poll(async () => {
-      const { records } = await readDatabaseWithMarks(helper);
-      return records.map(({ game }) => game.players[0].name);
-    })
-    .toContain("Zoe");
+  await expect.poll(() => eventsOfZoe(helper)).toEqual([0]);
+});
+
+test("a tap after the search was stopped does not wait for a new connection", async ({
+  page,
+}) => {
+  await openWith(page, thirty);
+  const helper = await openHelper(page);
+  const app = await page.context().newPage();
+  const reads = await holdReads(app);
+  await app.goto("/");
+  await fillPlayers(app, ["Zoe", "Ugo", "Ida", "Leo"]);
+  await reads.expectReading();
+  await button(app, "Start game").tap();
+  await expectStarted(app, ["Zoe", "Ugo", "Ida", "Leo"]);
+  await lookAtPage(app);
+  // From here on a new connection never opens.
+  await app.evaluate(() => {
+    IDBFactory.prototype.open = () => ({}) as IDBOpenDBRequest;
+  });
+  await tapTimes(app, "Zoe loses 1", 1);
+  await app.close();
+  await expect.poll(() => eventsOfZoe(helper)).toEqual([1]);
 });
 
 test("a game in another tab waits for one short read, not for the whole search", async ({
@@ -465,14 +490,7 @@ test("a game in another tab waits for one short read, not for the whole search",
   await expect.poll(reads.countEnded).toBe(1);
   await page.close();
 
-  await expect
-    .poll(async () => {
-      const { records } = await readDatabaseWithMarks(helper);
-      return records
-        .filter(({ game }) => game.players[0].name === "Zoe")
-        .map(({ game }) => game.events.length);
-    })
-    .toEqual([1]);
+  await expect.poll(() => eventsOfZoe(helper)).toEqual([1]);
   await reads.expectReading();
   // The search goes on, and finds its names.
   await reads.letEnd(100);
@@ -485,8 +503,13 @@ test("after 'New game' every game is read once, also the one that just ended", a
   page,
 }) => {
   await openWith(page, thirty);
+  // Names that arrive while a field is open stop the taps for a moment.
+  await nameField(page, 1).focus();
+  await expect(list(page)).toBeVisible();
+  await lookAtPage(page);
   await fillPlayers(page, ["Zoe", "Ugo", "Ida", "Leo"]);
   await button(page, "Start game").tap();
+  await expectStarted(page, ["Zoe", "Ugo", "Ida", "Leo"]);
   await lookAtPage(page);
   await endWith(page, "Draw");
   await lookAtPage(page);

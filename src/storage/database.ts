@@ -85,8 +85,8 @@ async function openDatabase(): Promise<IDBDatabase> {
  *
  * `limit` stops the transaction and fails, so that it does nothing any more later.
  *
- * "keep-connection" is for work that may be stopped just before a save. The save must
- * find the connection open: a page can be closed while it waits for a new one.
+ * "keep-connection" is for work that may be stopped just before a save. The next saves
+ * must find the connection open: a page can be closed while they wait for a new one.
  */
 export async function runTransaction<Result>(
   mode: IDBTransactionMode,

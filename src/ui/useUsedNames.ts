@@ -18,8 +18,8 @@ export function useUsedNames(
 ): UsedNames {
   const [names, setNames] = useState(NO_USED_NAMES);
 
-  // A layout effect, because React cleans it up before the game screen sends its first
-  // save. With useEffect the search would stop only after that, and the save would wait.
+  // A layout effect, because React always cleans it up before the game screen sends its
+  // first save, in a layout effect too. A save that is sent earlier would have to wait.
   useLayoutEffect(() => {
     if (gamesVersion === undefined) return;
     const search = new AbortController();
