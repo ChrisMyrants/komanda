@@ -8,7 +8,8 @@ commander damage, poison, elimination, undo and history. Every change is saved o
 device, so closing or reloading the app loses nothing. Past games are in a list, with their
 details, and can be deleted there. The games exist only in the browser of that one device.
 "Save a copy" in the past games puts all of them in a file, and "Load a copy" adds the
-games of such a file that are not on the device yet.
+games of such a file that are not on the device yet. For a new game, the app suggests the
+names and commanders of the saved games, and a finished game can have a note.
 
 Try it on any phone: **https://chrismyrants.github.io/komanda/**. This is a test
 version, and anyone with the address can open it.
