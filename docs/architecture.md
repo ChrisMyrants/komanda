@@ -173,6 +173,15 @@ the game, not for text. A record without the field simply has no note, so old ga
 before, and an older version of the app can still open a game that has one. The price: an older
 version that changes such a game, or loads it from a file, loses its note.
 
+### 24. A save never waits for the search for names
+The setup screen reads all games to suggest names. It does so in very short transactions, a few
+games each, starts only after the last game is saved, and stops when people leave the screen.
+**Why:** a save has to wait until a read of the same store ends, and a page that is closed
+before that loses it. One long read is simpler, but lost new games in the first review.
+
+The list of past games and the export do read everything at once, because they must show one
+consistent moment.
+
 ## Known risk
 
 Data lives on one device, and the browser can delete it. Export exists from
