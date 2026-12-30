@@ -36,7 +36,7 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 ## Step 3: Saving
 | ID | Task | Status |
 |---|---|---|
-| 3.1 | Storage on the device, resume a game | review |
+| 3.1 | Storage on the device, resume a game | doing |
 | 3.2 | List and details of past games | todo |
 | 3.3 | Export and import | todo |
 | 3.4 | Suggest names and commanders used before; optional note | todo |
@@ -74,6 +74,8 @@ Acceptance criteria:
    only that game.
 6. If saving or loading is not possible, the app says so in plain words, a game can still be
    played, and nothing saved is deleted. It tries to save again at the next change.
+   A save that gets no answer within about 5 seconds counts as not possible. The message goes
+   away only when the newest state is saved.
 7. Every saved game has a version number. A saved game that is damaged, or made by a newer
    version, does not stop the app, is not changed, and the app says that it could not be opened.
 8. The tab that opened a game last owns it. An older tab with the same game never overwrites
@@ -104,7 +106,8 @@ Browser tests, with the real IndexedDB:
 - g. Two games in a row: both are saved, and the second starts clean.
 - h. "Leave without a result": no, and yes. After yes and a reload the setup screen appears,
   and an earlier ended game is still saved.
-- i. Storage missing, and a save that fails and later works.
+- i. Storage missing, a save that fails and later works, and a save that gets no answer and
+  later gets one.
 - j. A damaged record and one from a newer version: the app opens and the record is unchanged.
 - k. The same game in two tabs: the newer one saves, the older one says so and changes nothing.
 - m. A late save of a game that was closed does not change which game is open.
@@ -136,6 +139,9 @@ Found in reviews. None blocks other work.
   app handles both correctly.
 - The checks on GitHub stop after 10 minutes, and took about 6 at the end of step 2. Raise
   the limit or make them faster when they get close to it.
+- Accepted by the owner: with the same game open in two tabs, clearing the data of the browser
+  lets the tabs overwrite each other without a message. Closing this gap would make taps
+  wait for the database again.
 
 ## Task template
 
