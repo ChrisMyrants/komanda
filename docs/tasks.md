@@ -37,7 +37,7 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 | ID | Task | Status |
 |---|---|---|
 | 3.1 | Storage on the device, resume a game | done |
-| 3.2 | List and details of past games | todo |
+| 3.2 | List and details of past games | done |
 | 3.3 | Export and import | todo |
 | 3.4 | Suggest names and commanders used before; optional note | todo |
 
@@ -62,6 +62,9 @@ Found in reviews. None blocks other work.
   position. The app handles them correctly. No action planned.
 - Import: check the type of every event, because an unknown type makes the totals fail,
   and refuse a draw that has a winner. Do this in 3.3.
+- Import: a game that was deleted on the same phone leaves marks in the store `ended-tabs`.
+  Importing it again must remove them, or some tabs refuse to save it. Make this a criterion
+  of 3.3.
 - Setup screen: with text enlarged to 150%, the page scrolls sideways a little at 360 px.
   Check it on a phone that uses larger text, at the checkpoint after step 2.
 - "Concede" is close to the poison buttons and acts at once. Ask at the checkpoint after
@@ -80,12 +83,15 @@ Found in reviews. None blocks other work.
 - Accepted by the owner: with the same game open in two tabs, clearing the data of the browser
   lets the tabs overwrite each other without a message. Closing this gap would make taps
   wait for the database again.
-- Tests, for 3.2, which changes the same code: a late answer about an old game must not leave
-  or change the game on the screen (`showOnSetup` in `App.tsx`), and "opened in another tab"
-  must stay after a later failure (`report` in `gameSaver.ts`). The app does both correctly.
-- Only while the storage is stuck: the message about a game that could not be deleted offers
-  "Reload" also when the result of an earlier game is not saved yet, and says that a game
-  that was never saved opens again. Look at both in 3.2.
+- Deleting a past game: if the phone deletes it but answers after more than 5 seconds, the app
+  says that it could not be deleted, although it is gone. The comment in `gameStorage.ts` ("the
+  game is still there") is wrong in this case. Very unlikely.
+- Past games, only with a slow storage or two tabs: going back while "Continue" waits can still
+  mark that game as open; "Continue" on a game that another tab finished shows the result with
+  undo; a deletion without an answer is not reported on the setup screen; "Continue" during a
+  deletion in the same tab blames another tab. No game is lost.
+- Tests in `e2e/past.spec.ts`: "never looks empty" (line 180) cannot fail, and the two versions
+  of the test at line 425 fail on a development build, where React loads twice. Fix both in 3.3.
 - `src/storage/.gitkeep` is no longer needed. Deleting it needs the owner's approval.
 
 ## Task template

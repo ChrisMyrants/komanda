@@ -1,4 +1,4 @@
-import type { Game } from "../game/game";
+import type { Game, Time } from "../game/game";
 
 /** Everything that is needed to go on with a game after the app was closed. */
 export interface SavedGame {
@@ -26,10 +26,35 @@ export type UnreadableReason = "damaged" | "newer-version";
 export type OpenedGame =
   | ({ readonly type: "game" } & StoredGame)
   | { readonly type: "no-game" }
-  | { readonly type: "unreadable"; readonly reason: UnreadableReason };
+  | {
+      readonly type: "unreadable";
+      readonly gameId: string;
+      readonly reason: UnreadableReason;
+    };
 
-/** "opened-elsewhere" means that the game belongs to a newer tab. Nothing was changed. */
-export type ChangeResult = "done" | "opened-elsewhere";
+/** A game in the list of past games. It is only looked at, so it belongs to no tab. */
+export type PastGame = ReadablePastGame | UnreadablePastGame;
+
+export interface ReadablePastGame {
+  readonly type: "game";
+  readonly id: string;
+  readonly startedAt: Time;
+  readonly game: Game;
+}
+
+export interface UnreadablePastGame {
+  readonly type: "unreadable";
+  readonly id: string;
+  /** Undefined when not even that can be read. */
+  readonly startedAt: Time | undefined;
+  readonly reason: UnreadableReason;
+}
+
+/**
+ * "opened-elsewhere" means that the game belongs to a newer tab, and "deleted-elsewhere"
+ * that another tab has deleted it. In both cases nothing was changed.
+ */
+export type ChangeResult = "done" | "opened-elsewhere" | "deleted-elsewhere";
 
 /**
  * What the app needs from a storage. The screens know only this, so they do not
@@ -47,6 +72,8 @@ export interface GameStorage {
    * that had it is told so at its next change. Loading it twice does no harm.
    */
   loadOpenGame(): Promise<OpenedGame>;
+  /** Does the same with a game from the list, and makes it the open one. */
+  openGame(gameId: string): Promise<OpenedGame>;
   /**
    * Saves the game. It is sent to the device before the browser does anything else, so
    * it is saved even if the page is closed right after. Only a game that is
@@ -58,6 +85,16 @@ export interface GameStorage {
   saveGame(saved: SavedGame, isOnScreen: boolean): Promise<ChangeResult>;
   /** The app does not go back to this game any more. The game itself stays saved. */
   closeGame(gameId: string): Promise<ChangeResult>;
-  /** Deletes only this game. */
+  /** Deletes only this game, if it belongs to this tab. */
   deleteGame(gameId: string): Promise<ChangeResult>;
+  /**
+   * Every saved game, newest first, in parts: checking hundreds of games takes a while,
+   * and the first ones can already be shown. It changes nothing on the device.
+   */
+  loadPastGames(): AsyncIterable<readonly PastGame[]>;
+  /**
+   * Deletes this game, whichever tab it belongs to. No tab that has it open can save it
+   * again. When this fails, the game is still there, and is not deleted later either.
+   */
+  deletePastGame(gameId: string): Promise<void>;
 }

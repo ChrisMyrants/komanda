@@ -12,6 +12,7 @@ import { PlayerCard } from "./PlayerCard";
 import { problemMessages } from "./problemMessages";
 import { Question } from "./Question";
 import {
+  olderResultMessage,
   problemsWithoutReload,
   reloadButton,
   setupMessages,
@@ -30,20 +31,25 @@ import { StartingLifeField } from "./StartingLifeField";
 
 interface SetupScreenProps {
   form: SetupForm;
-  /** After a game, but not when the app opens: then nothing has the focus yet. */
+  /** After another page, but not when the app opens: then nothing has the focus yet. */
   takesFocus: boolean;
   /** A problem with the saved games, to show above the form. */
   notice: SetupNotice | undefined;
+  /** An older game than the one of the notice has a result that is not saved. */
+  hasUnsavedResult: boolean;
   onChange: (form: SetupForm) => void;
   onStart: (game: Game) => void;
+  onOpenPastGames: () => void;
 }
 
 export function SetupScreen({
   form,
   takesFocus,
   notice,
+  hasUnsavedResult,
   onChange,
   onStart,
+  onOpenPastGames,
 }: SetupScreenProps) {
   // Found when "Start game" is tapped, not while typing: nobody wants to read
   // that a name is missing before having had the time to write it.
@@ -132,15 +138,27 @@ export function SetupScreen({
   return (
     <main ref={screen}>
       <h1 className="app-name">komanda</h1>
-      <h2 ref={heading} tabIndex={-1}>
-        New game
-      </h2>
+      <div className="line">
+        <h2 ref={heading} tabIndex={-1} className="page-title">
+          New game
+        </h2>
+        <button type="button" onClick={onOpenPastGames}>
+          Past games
+        </button>
+      </div>
 
       {notice && (
         <Notice
-          message={setupMessages[notice]}
+          message={
+            hasUnsavedResult
+              ? `${setupMessages[notice]} ${olderResultMessage}`
+              : setupMessages[notice]
+          }
+          // A reload would lose the result.
           button={
-            problemsWithoutReload.includes(notice) ? undefined : reloadButton
+            hasUnsavedResult || problemsWithoutReload.includes(notice)
+              ? undefined
+              : reloadButton
           }
         />
       )}

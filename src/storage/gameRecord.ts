@@ -1,5 +1,7 @@
+import { isValidTime } from "../game/checks";
+import type { Time } from "../game/game";
 import { readGame } from "../game/readGame";
-import type { SavedGame, UnreadableReason } from "./gameStorage";
+import type { PastGame, SavedGame, UnreadableReason } from "./gameStorage";
 
 /** Raise it when the format changes, and teach readRecord to read the old one. */
 export const RECORD_VERSION = 1;
@@ -57,6 +59,39 @@ export function readRecord(data: unknown): ReadResult {
     ok: true,
     saved: { game: result.game, putAside, winnerPutAside },
   };
+}
+
+/** Turns a record into a line of the list. A damaged one becomes a line as well. */
+export function readPastGame(data: unknown): PastGame {
+  const result = readRecord(data);
+  if (result.ok) {
+    const { game } = result.saved;
+    return { type: "game", id: game.id, startedAt: game.startedAt, game };
+  }
+  return {
+    type: "unreadable",
+    id: String(fieldsOf(data).id),
+    startedAt: readStartTime(data),
+    reason: result.reason,
+  };
+}
+
+/**
+ * Newest first, by the time they started. Records without a time come last. This needs
+ * only the time, so that the list can be sorted before the slow check of every game.
+ */
+export function sortNewestFirst(records: readonly unknown[]): unknown[] {
+  return records
+    .map((record) => ({ record, time: readStartTime(record) ?? 0 }))
+    .sort((a, b) => b.time - a.time)
+    .map(({ record }) => record);
+}
+
+/** The start of a game, also when the rest of its record cannot be read. */
+function readStartTime(data: unknown): Time | undefined {
+  const game = fieldsOf(data).game as Partial<Record<string, unknown>> | null;
+  const time = game?.startedAt;
+  return typeof time === "number" && isValidTime(time) ? time : undefined;
 }
 
 /** What a record is before it is checked: any field can be missing or wrong. */

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { preview } from "vite";
 import { expectLife, FOUR, tapTimes } from "./gamePage";
+import { openPastGames } from "./pastGamesPage";
 import { button, expectStarted, fillPlayers, lookAtPage } from "./setupPage";
 
 // GitHub Pages serves the app in the folder /komanda/, and another host may use the
@@ -28,6 +29,14 @@ for (const base of ["/komanda/", "/"]) {
       expect(outside).toEqual([]);
       // The page, its script and its styles: proof that the list above sees files.
       expect(inside.length).toBeGreaterThanOrEqual(3);
+
+      // The past games are not an address of their own, also in a folder.
+      await openPastGames(page);
+      expect(page.url()).toBe(folder);
+      await page.goBack();
+      await expect(button(page, "Start game")).toBeVisible();
+      expect(page.url()).toBe(folder);
+      await lookAtPage(page);
 
       // Play a little, in case a screen asks for a file only when it opens.
       await fillPlayers(page, FOUR);
