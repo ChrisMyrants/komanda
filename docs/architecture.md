@@ -148,6 +148,9 @@ version took the game at the first change instead, and could lose a tap there.
 It goes straight back to the open game, without asking.
 **Why:** a phone may reload the page several times in one evening.
 
+It never opens in the list of past games. A game that was left unfinished, for example
+because another game was started in a second tab, can be continued from that list.
+
 ### 21. People are recognised across games by their name
 Two games have the same person, or the same commander, when the names are equal in the way of
 decision 10. IDs stay unique per setup. **Why:** there are no accounts, and the name is all
