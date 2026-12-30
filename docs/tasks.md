@@ -38,7 +38,7 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 |---|---|---|
 | 3.1 | Storage on the device, resume a game | done |
 | 3.2 | List and details of past games | done |
-| 3.3 | Export and import | doing |
+| 3.3 | Export and import | review |
 | 3.4 | Suggest names and commanders used before; optional note | todo |
 
 ## Step 4: Statistics and offline

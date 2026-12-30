@@ -164,6 +164,9 @@ A game that is already on the device is never changed by a file. **Why:** the fi
 usually the older version, and a mistake here could destroy a real game. A game that was
 deleted comes back, because someone chose to load the file.
 
+A file of more than 50 MB, or a game of more than 5000 events, is not loaded. **Why:** both
+are far more than real use, and a made-up file could otherwise freeze the page.
+
 ## Known risk
 
 Data lives on one device, and the browser can delete it. Export exists from
