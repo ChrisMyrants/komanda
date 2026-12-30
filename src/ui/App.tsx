@@ -38,8 +38,8 @@ export function App({ storage }: { storage: GameStorage }) {
   const [notices, setNotices] = useState<Notices>({});
   /** The setup screen shows the notice about this game. */
   const [lastGameId, setLastGameId] = useState(UNKNOWN_GAME);
-  /** Counts the late answers of the storage about games that people have left. */
-  const [answerCount, setAnswerCount] = useState(0);
+  /** Counts the games that people have left, but that are still being saved or deleted. */
+  const [leavingCount, setLeavingCount] = useState(0);
   const copies = useCopies(storage);
 
   // In development React runs this twice. That does no harm, and only the answer to
@@ -92,13 +92,19 @@ export function App({ storage }: { storage: GameStorage }) {
     ignoreTapsForAMoment();
   }
 
-  function goToSetup(lastGame: Game, notice?: SetupNotice) {
+  function goToSetup(
+    lastGame: Game,
+    leaving: Promise<unknown>,
+    notice?: SetupNotice,
+  ) {
     setForm(createFormFromGame(lastGame));
     setHasMoved(true);
     setPage({ type: "setup" });
     setLastGameId(lastGame.id);
     changeNotice(lastGame.id, notice);
     ignoreTapsForAMoment();
+    setLeavingCount((count) => count + 1);
+    void leaving.finally(() => setLeavingCount((count) => count - 1));
   }
 
   /**
@@ -107,8 +113,6 @@ export function App({ storage }: { storage: GameStorage }) {
    */
   function changeNotice(gameId: string, notice: SetupNotice | undefined) {
     setNotices((notices) => ({ ...notices, [gameId]: notice }));
-    // The game was perhaps saved or deleted only now, and its names are suggested.
-    setAnswerCount((count) => count + 1);
   }
 
   switch (page.type) {
@@ -141,8 +145,9 @@ export function App({ storage }: { storage: GameStorage }) {
         <SetupScreen
           form={form}
           storage={storage}
-          // A number that changes when one of the two does.
-          gamesVersion={answerCount + copies.loadCount}
+          // Not before the last game is saved or deleted: its names count, and looking for
+          // names must not get in the way of that.
+          gamesVersion={leavingCount > 0 ? undefined : copies.loadCount}
           takesFocus={hasMoved}
           notice={notices[lastGameId]}
           hasUnsavedResult={Object.entries(notices).some(

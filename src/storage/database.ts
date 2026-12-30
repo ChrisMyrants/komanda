@@ -84,11 +84,15 @@ async function openDatabase(): Promise<IDBDatabase> {
  * nothing to do, so waiting for anything else would end it too early.
  *
  * `limit` stops the transaction and fails, so that it does nothing any more later.
+ *
+ * "keep-connection" is for work that may be stopped just before a save. The save must
+ * find the connection open: a page can be closed while it waits for a new one.
  */
 export async function runTransaction<Result>(
   mode: IDBTransactionMode,
   work: (transaction: IDBTransaction) => Promise<Result>,
   limit?: AbortSignal,
+  afterFailure: "reconnect" | "keep-connection" = "reconnect",
 ): Promise<Result> {
   const transaction = await startTransaction(mode);
   limit?.throwIfAborted();
@@ -114,7 +118,7 @@ export async function runTransaction<Result>(
     return result;
   } catch (error) {
     // The connection itself may be broken, so the next change gets a new one.
-    disconnect();
+    if (afterFailure === "reconnect") disconnect();
     throw error;
   }
 }

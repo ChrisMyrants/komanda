@@ -34,8 +34,11 @@ import { useUsedNames } from "./useUsedNames";
 interface SetupScreenProps {
   form: SetupForm;
   storage: GameStorage;
-  /** Changes when the saved games may have changed while this screen is open. */
-  gamesVersion: number;
+  /**
+   * Changes when the saved games may have changed while this screen is open. Undefined
+   * while the last game is still being saved or deleted.
+   */
+  gamesVersion: number | undefined;
   /** After another page, but not when the app opens: then nothing has the focus yet. */
   takesFocus: boolean;
   /** A problem with the saved games, to show above the form. */

@@ -12,8 +12,15 @@ interface GamePageProps {
   /** The game as it was started or loaded. From here on, useGameState keeps it. */
   opened: StoredGame;
   storage: GameStorage;
-  /** Goes to the setup screen, with the players of this game. */
-  onLeave: (game: Game, notice?: SetupNotice) => void;
+  /**
+   * Goes to the setup screen, with the players of this game. `leaving` ends when the
+   * storage has nothing more to do for this game. It never fails.
+   */
+  onLeave: (
+    game: Game,
+    leaving: Promise<unknown>,
+    notice?: SetupNotice,
+  ) => void;
   /** Called after onLeave, when the storage answers or takes too long. */
   onNoticeChange: (game: Game, notice: SetupNotice | undefined) => void;
 }
@@ -39,17 +46,17 @@ export function GamePage({
 
   // Neither waits for the storage: a slow or broken one must not keep people here.
   function startNewGame() {
-    void actions.saver.close((problem) =>
+    const closing = actions.saver.close((problem) =>
       onNoticeChange(game, noticeAfterClosing(problem)),
     );
-    onLeave(game, noticeAfterClosing(actions.saveProblem));
+    onLeave(game, closing, noticeAfterClosing(actions.saveProblem));
   }
 
   async function deleteGame() {
     const deleting = actions.saver.delete(() =>
       onNoticeChange(game, "delete-failed"),
     );
-    onLeave(game);
+    onLeave(game, deleting);
     onNoticeChange(game, noticeAfterDeleting(await deleting));
   }
 

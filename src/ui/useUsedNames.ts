@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import type { Game } from "../game/game";
+import { useLayoutEffect, useState } from "react";
 import {
   collectUsedNames,
   NO_USED_NAMES,
@@ -9,40 +8,34 @@ import type { GameStorage } from "../storage/gameStorage";
 
 /**
  * The names in all saved games, for the suggestions. They are loaded when the setup screen
- * opens, and again when `gamesVersion` changes, because then a game was saved, deleted or
- * added in the meantime. Until then, and when loading fails, there are no names: the
+ * opens, and again when `gamesVersion` changes, because then a game was added in the
+ * meantime. Without a `gamesVersion` it is too early to load them. Until then, and when loading fails, there are no names: the
  * screen works without them, so it says nothing about it.
  */
 export function useUsedNames(
   storage: GameStorage,
-  gamesVersion: number,
+  gamesVersion: number | undefined,
 ): UsedNames {
   const [names, setNames] = useState(NO_USED_NAMES);
 
-  useEffect(() => {
-    let isCurrent = true;
+  // A layout effect, because React cleans it up before the game screen sends its first
+  // save. With useEffect the search would stop only after that, and the save would wait.
+  useLayoutEffect(() => {
+    if (gamesVersion === undefined) return;
+    const search = new AbortController();
 
     async function load() {
-      const games: Game[] = [];
       try {
-        for await (const part of storage.loadPastGames()) {
-          // People have left the screen, so the rest is not needed.
-          if (!isCurrent) return;
-          for (const past of part) {
-            if (past.type === "game") games.push(past.game);
-          }
-        }
-        // All at once, so that the suggestions do not change again and again.
-        if (isCurrent) setNames(collectUsedNames(games));
+        const games = await storage.loadGamesForNames(search.signal);
+        if (!search.signal.aborted) setNames(collectUsedNames(games));
       } catch {
-        if (isCurrent) setNames(NO_USED_NAMES);
+        // Stopped, because people have left the screen or a newer search has started.
+        if (!search.signal.aborted) setNames(NO_USED_NAMES);
       }
     }
 
     void load();
-    return () => {
-      isCurrent = false;
-    };
+    return () => search.abort();
   }, [storage, gamesVersion]);
 
   return names;
