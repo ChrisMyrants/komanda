@@ -136,3 +136,35 @@ export async function deleteGame(page: Page) {
   await askToDelete(page);
   await button(page, "Yes, delete").tap();
 }
+
+/**
+ * No text is cut off, nothing scrolls sideways, every button is large enough, and the
+ * end of the page is not hidden behind the buttons at the bottom.
+ */
+export async function expectAllFits(page: Page) {
+  const problems = await page.evaluate(() => {
+    window.scrollTo(0, document.body.scrollHeight);
+    const found: string[] = [];
+    const root = document.querySelector("dialog") ?? document.body;
+    for (const part of root.querySelectorAll("*")) {
+      if (part.matches(".only-for-screen-readers, script")) continue;
+      const { left, right, width, height } = part.getBoundingClientRect();
+      const isInline = getComputedStyle(part).display === "inline";
+      const isCut =
+        left < 0 ||
+        right > innerWidth ||
+        (!isInline && part.scrollWidth > part.clientWidth + 1);
+      const isSmall = part.matches("button") && (width < 44 || height < 44);
+      if (isCut || isSmall) found.push(`${part.tagName} ${part.textContent}`);
+    }
+    const bottom = document.querySelector(".panel-bottom")!;
+    const last = [...document.querySelectorAll("main li")].at(-1)!;
+    const isHidden =
+      last.getBoundingClientRect().bottom > bottom.getBoundingClientRect().top;
+    if (isHidden) found.push("The last line is hidden");
+    if (document.documentElement.scrollWidth > innerWidth) found.push("Wide");
+    window.scrollTo(0, 0);
+    return found;
+  });
+  expect(problems).toEqual([]);
+}
