@@ -363,9 +363,7 @@ test("the history of the result has the end and the taps that still waited", asy
 });
 
 test.describe("a new game", () => {
-  test("asks first, and starts clean with the same players", async ({
-    page,
-  }) => {
+  test("starts at once and clean, with the same players", async ({ page }) => {
     await startGame(page, THREE, 3);
     await button(page, "Sara gains 1").tap();
     await openPanel(page, "Marco");
@@ -386,15 +384,6 @@ test.describe("a new game", () => {
     await expectResult(page, "Marco wins the game", rows);
 
     await button(page, "New game").tap();
-    await expect(dialog(page)).toHaveAccessibleName("Start a new game?");
-    await expect(inDialog(page, "No, go back")).toBeFocused();
-    await lookAtPage(page);
-    await inDialog(page, "No, go back").tap();
-    await expectResult(page, "Marco wins the game", rows);
-
-    await button(page, "New game").tap();
-    await lookAtPage(page);
-    await inDialog(page, "Yes, start").tap();
     await expectNames(page, THREE);
     await expect(lifeField(page)).toHaveValue("3");
     await expectGoesFirst(page, 1);
@@ -462,19 +451,22 @@ test("a second tap right after the end, after undo and after a question does not
   await tapTooEarly(undo, "Undo");
   await expectResult(page, "Marco wins the game", rows);
 
-  // The question about a new game: when it opens, and after "No".
-  await tapAt(page, newGame);
-  const yesNew = await middleOf(page, "Yes, start");
-  await tapTooEarly(yesNew, "Yes, start");
-  await lookAtPage(page);
-  await expect(dialog(page)).toHaveAccessibleName("Start a new game?");
-  await inDialog(page, "No, go back").tap();
-  await tapTooEarly(undo, "Undo");
-  await expectResult(page, "Marco wins the game", rows);
-
   // After the pause, the same spot works.
   await tapAt(page, undo);
   await expect(area(page, "Marco")).toBeVisible();
+  await lookAtPage(page);
+  await endWith(page, "Marco won");
+  await expectResult(page, "Marco wins the game", rows);
+
+  // The new game: the setup screen comes under the finger, on "Start game" or
+  // another button, and nothing on it changes.
+  await tapAt(page, newGame);
+  await expect(button(page, "Start game")).toBeVisible();
+  await tapAt(page, newGame);
+  await lookAtPage(page);
+  await expectNames(page, TWO);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expectGoesFirst(page, 1);
 });
 
 test("a second tap right after 'Keep playing' and 'Draw' does nothing", async ({
@@ -670,12 +662,6 @@ test("the keyboard only: end a game, undo, and start a new one", async ({
 
   for (let i = 0; i < 3; i++) await keyboard.press("Tab");
   await expect(button(page, "New game")).toBeFocused();
-  await keyboard.press("Enter");
-  await expect(inDialog(page, "No, go back")).toBeFocused();
-  await keyboard.press("Escape");
-  await expect(button(page, "New game")).toBeFocused();
-  await keyboard.press("Enter");
-  await keyboard.press("Tab");
   await keyboard.press("Enter");
   await expectNames(page, TWO);
   await expect(

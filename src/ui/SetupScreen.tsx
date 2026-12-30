@@ -7,9 +7,16 @@ import type { Game, Player } from "../game/game";
 import { normalizeName } from "../game/normalizeName";
 import { createId } from "./createId";
 import { ignoreTapsForAMoment } from "./ignoreTaps";
+import { Notice } from "./Notice";
 import { PlayerCard } from "./PlayerCard";
 import { problemMessages } from "./problemMessages";
 import { Question } from "./Question";
+import {
+  problemsWithoutReload,
+  reloadButton,
+  setupMessages,
+  type SetupNotice,
+} from "./savingMessages";
 import {
   addPlayer,
   changePlayer,
@@ -25,6 +32,8 @@ interface SetupScreenProps {
   form: SetupForm;
   /** After a game, but not when the app opens: then nothing has the focus yet. */
   takesFocus: boolean;
+  /** A problem with the saved games, to show above the form. */
+  notice: SetupNotice | undefined;
   onChange: (form: SetupForm) => void;
   onStart: (game: Game) => void;
 }
@@ -32,6 +41,7 @@ interface SetupScreenProps {
 export function SetupScreen({
   form,
   takesFocus,
+  notice,
   onChange,
   onStart,
 }: SetupScreenProps) {
@@ -125,6 +135,15 @@ export function SetupScreen({
       <h2 ref={heading} tabIndex={-1}>
         New game
       </h2>
+
+      {notice && (
+        <Notice
+          message={setupMessages[notice]}
+          button={
+            problemsWithoutReload.includes(notice) ? undefined : reloadButton
+          }
+        />
+      )}
 
       <StartingLifeField
         value={form.startingLife}

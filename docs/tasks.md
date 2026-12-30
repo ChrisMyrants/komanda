@@ -30,14 +30,16 @@ Status: `todo`, `doing`, `review`, `done`.
 | 2.5 | End of game screen | done |
 | 2.6 | Test version on GitHub Pages | done |
 
-**Checkpoint:** the owner plays a real game before step 3 begins.
+**Checkpoint:** the owner plays a real game with the group. He tried the test version on his
+phone and chose to start step 3 before that game, so the checkpoint questions below stay open.
 
 ## Step 3: Saving
 | ID | Task | Status |
 |---|---|---|
-| 3.1 | Storage on the device, resume a game | todo |
+| 3.1 | Storage on the device, resume a game | done |
 | 3.2 | List and details of past games | todo |
 | 3.3 | Export and import | todo |
+| 3.4 | Suggest names and commanders used before; optional note | todo |
 
 ## Step 4: Statistics and offline
 | ID | Task | Status |
@@ -55,20 +57,13 @@ Status: `todo`, `doing`, `review`, `done`.
 ## Small follow-ups
 
 Found in reviews. None blocks other work.
-- Lint: nothing stops `src/ui/` from using IndexedDB directly. Fix with 3.1.
 - 1.1 was accepted by the owner with a known gap in the tests: the two forms of "é", IDs
   made only of spaces and repeated commander names are not tested on every player
   position. The app handles them correctly. No action planned.
 - Import: check the type of every event, because an unknown type makes the totals fail,
   and refuse a draw that has a winner. Do this in 3.3.
-- The optional note at the end of a game comes with saving, because it would be lost until
-  then. Add it in 3.1 or 3.2, and decide there where it is kept.
-- Player IDs are made per form, so the same person has a different ID in every setup.
-  Decide in 3.1 how to recognise people across games.
 - Setup screen: with text enlarged to 150%, the page scrolls sideways a little at 360 px.
   Check it on a phone that uses larger text, at the checkpoint after step 2.
-- Which suggestions were put aside with "Keep playing" is not part of the saved game. Decide
-  in 3.1 whether a resumed game should remember it.
 - "Concede" is close to the poison buttons and acts at once. Ask at the checkpoint after
   step 2 whether anyone hit it by accident.
 - Undoing "Yes, out" asks the same question again at once. Ask at the checkpoint whether that
@@ -82,8 +77,16 @@ Found in reviews. None blocks other work.
   app handles both correctly.
 - The checks on GitHub stop after 10 minutes, and took about 6 at the end of step 2. Raise
   the limit or make them faster when they get close to it.
-- Suggesting names and commanders used before needs saved data. Add it to the setup screen
-  with 3.1.
+- Accepted by the owner: with the same game open in two tabs, clearing the data of the browser
+  lets the tabs overwrite each other without a message. Closing this gap would make taps
+  wait for the database again.
+- Tests, for 3.2, which changes the same code: a late answer about an old game must not leave
+  or change the game on the screen (`showOnSetup` in `App.tsx`), and "opened in another tab"
+  must stay after a later failure (`report` in `gameSaver.ts`). The app does both correctly.
+- Only while the storage is stuck: the message about a game that could not be deleted offers
+  "Reload" also when the result of an earlier game is not saved yet, and says that a game
+  that was never saved opens again. Look at both in 3.2.
+- `src/storage/.gitkeep` is no longer needed. Deleting it needs the owner's approval.
 
 ## Task template
 

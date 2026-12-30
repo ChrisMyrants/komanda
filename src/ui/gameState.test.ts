@@ -13,6 +13,7 @@ import {
   samplePoisonChange,
   sampleWin,
 } from "../game/testGame";
+import type { SavedGame } from "../storage/gameStorage";
 import {
   addAllTaps,
   addFinishedTaps,
@@ -21,8 +22,10 @@ import {
   goOut,
   keepPlaying,
   putWinnerAside,
+  restoreGameState,
   startGameState,
   tap,
+  toSavedGame,
   undo,
   type GameState,
 } from "./gameState";
@@ -391,4 +394,56 @@ test("ending and undoing the end remembers what was put aside", () => {
   });
 
   expect(undo(endGame(kept, draw)).outQuestion).toBeUndefined();
+});
+
+/** Saved and loaded again. JSON shows that nothing gets lost on the way. */
+function reload(state: GameState): GameState {
+  return restoreGameState(
+    JSON.parse(JSON.stringify(toSavedGame(state))) as SavedGame,
+  );
+}
+
+test("waiting taps are saved as events, and go on waiting on the screen", () => {
+  const tapped = tapAll(newState, ["p1", -1, 0], ["p2", 1, 50], ["p1", -1, 90]);
+  const before = structuredClone(tapped);
+  expect(toSavedGame(tapped).game).toEqual(addAllTaps(tapped).game);
+  expect(changes(reload(tapped))).toEqual([
+    ["p2", 1, 50],
+    ["p1", -2, 90],
+  ]);
+  expect(tapped).toEqual(before);
+
+  // The group goes on, and what is saved next has it once.
+  const more = tapAll(tapped, ["p1", -1, 200]);
+  expect(changes(reload(more))).toEqual([
+    ["p2", 1, 50],
+    ["p1", -3, 200],
+  ]);
+  // Saving first changes nothing: the group ends as the same event.
+  expect(toSavedGame(addAllTaps(more))).toEqual(toSavedGame(more));
+  expect(changes(reload(undo(more)))).toEqual([["p2", 1, 50]]);
+});
+
+test("a restored game asks an open question again, but not an answered one", () => {
+  const atZero = tapAll(threePlayers, ["p1", -40, 0]);
+  const asked = reload(atZero);
+  expect(asked.outQuestion?.playerId).toBe("p1");
+
+  const kept = reload(
+    keepPlaying(asked, { playerId: "p1", reasons: [{ type: "life" }] }),
+  );
+  expect(kept.outQuestion).toBeUndefined();
+  // As without a reload: a new reason is asked, and one that came back.
+  const tenPoison = samplePoisonChange({ playerId: "p1", amount: 10 });
+  expect(addAllTaps(tapInTurn(kept, tenPoison)).outQuestion).toBeDefined();
+  const cameBack = addAllTaps(tapInTurn(kept, life(1)));
+  expect(undo(cameBack).outQuestion?.playerId).toBe("p1");
+});
+
+test("a restored game remembers the answer about the winner", () => {
+  expect(reload(oneLeft).winnerQuestion).toBe("p3");
+
+  const kept = reload(putWinnerAside(oneLeft));
+  expect(kept.winnerQuestion).toBeUndefined();
+  expect(goOut(undo(kept), p2Out).winnerQuestion).toBe("p3");
 });

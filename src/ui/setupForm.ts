@@ -1,6 +1,6 @@
 import { DEFAULT_STARTING_LIFE } from "../game/createGame";
 import { isValidStartingLife } from "../game/findSetupProblems";
-import type { Commander, Player } from "../game/game";
+import type { Commander, Game, Player } from "../game/game";
 import { normalizeName } from "../game/normalizeName";
 import { createId } from "./createId";
 
@@ -23,6 +23,24 @@ export function createEmptyForm(): SetupForm {
     startingLife: String(DEFAULT_STARTING_LIFE),
     players,
     firstPlayerId: players[0].id,
+  };
+}
+
+/**
+ * The players of the last game, ready for the next one. Their IDs are new, because a
+ * person is recognised by the name: decision 21 in docs/architecture.md.
+ */
+export function createFormFromGame(game: Game): SetupForm {
+  const players = game.players.map(({ name, commanders }) => ({
+    id: createId(),
+    name,
+    commanders: commanders.map(({ name }) => ({ id: createId(), name })),
+  }));
+  const first = game.players.findIndex(({ id }) => id === game.firstPlayerId);
+  return {
+    startingLife: String(game.startingLife),
+    players,
+    firstPlayerId: players[first].id,
   };
 }
 
