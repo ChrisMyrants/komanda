@@ -210,6 +210,11 @@ hard to take back, so it must be able to repair itself.
 Safari and an app on the home screen do not share storage. Games move with a copy (decision 22).
 **Why:** this is how iOS works, and the app cannot change it.
 
+### 28. The icon is a plain "k"
+White stem, gold arms, dark grey behind. The owner approved it on 31 December 2026. The source is
+`icon/icon.svg`, and `node icon/render.ts` makes the pictures in `public/` from it. **Why:** it is
+readable at a small size and has nothing to do with the artwork of Wizards of the Coast.
+
 ## Known risk
 
 Data lives on one device, and the browser can delete it. Export exists from
