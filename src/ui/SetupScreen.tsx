@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { version } from "../../package.json";
 import { createGame, MAX_PLAYERS, MIN_PLAYERS } from "../game/createGame";
 import { findSetupProblems } from "../game/findSetupProblems";
 import type { SetupProblem } from "../game/findSetupProblems";
@@ -49,6 +50,7 @@ interface SetupScreenProps {
   onStart: (game: Game) => void;
   onOpenPastGames: () => void;
   onOpenStatistics: () => void;
+  onOpenReleaseNotes: () => void;
 }
 
 export function SetupScreen({
@@ -62,6 +64,7 @@ export function SetupScreen({
   onStart,
   onOpenPastGames,
   onOpenStatistics,
+  onOpenReleaseNotes,
 }: SetupScreenProps) {
   // Found when "Start game" is tapped, not while typing: nobody wants to read
   // that a name is missing before having had the time to write it.
@@ -246,6 +249,10 @@ export function SetupScreen({
         . Not approved/endorsed by Wizards. Portions of the materials used are
         property of Wizards of the Coast. ©Wizards of the Coast LLC.
       </p>
+
+      <button type="button" className="version" onClick={onOpenReleaseNotes}>
+        Version {version}
+      </button>
 
       {playerToRemove && (
         <Question

@@ -132,6 +132,13 @@ button[aria-pressed="true"],
   inset: -15px -6px;
 }
 
+/* The last thing on the setup screen, quieter than the other buttons. */
+.version {
+  align-self: center;
+  color: #ccc;
+  font-size: 14px;
+}
+
 input {
   /* Lets the field shrink, so that the buttons beside it always fit. */
   flex: 1;
@@ -748,7 +755,8 @@ dialog::backdrop {
 /* The result of the game. It scrolls as a page, with its buttons in sight. */
 .result,
 .past-games,
-.statistics {
+.statistics,
+.release-notes {
   min-height: 100dvh;
   padding-bottom: 0;
   overflow-wrap: anywhere;
@@ -756,7 +764,8 @@ dialog::backdrop {
 
 .result h1,
 .past-games h1,
-.statistics h1 {
+.statistics h1,
+.release-notes h1 {
   margin: 10px 0;
   text-align: center;
   font-size: 26px;
@@ -933,6 +942,43 @@ dialog::backdrop {
 
 .win-rates .counter {
   text-align: right;
+}
+
+/* The notes of each version. */
+.releases {
+  display: grid;
+  gap: 24px;
+  margin-top: 14px;
+  /* The empty space at the end: see .panel-bottom. */
+  margin-bottom: var(--fade);
+}
+
+.release {
+  display: grid;
+  gap: 10px;
+  /* Lets a long word break instead of making the page wider. */
+  min-width: 0;
+}
+
+.release h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.running {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #f2c14e;
+  color: #111;
+  font-size: 14px;
+}
+
+/* With dots: without them, Safari does not tell a screen reader that this is a list. */
+.release ul {
+  padding-left: 20px;
+  list-style: disc;
 }
 
 /* Saving and loading a copy of all games. */

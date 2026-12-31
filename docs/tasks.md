@@ -51,13 +51,17 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 | ID | Task | Status |
 |---|---|---|
 | 5.1 | Confirm the hosting; check the name and Wizards' fan content policy | done |
-| 5.2 | Release started only by the owner | doing |
+| 5.2 | Release started only by the owner | done |
 | 5.3 | Full test, from idea to release, run from a phone | todo |
+
+Version 1.0.0 was released on 31 December 2026. The owner chose to release before the real game
+night that `docs/requirements.md` asks for. That game is still open, and fixes from it get a
+version of their own.
 
 ## Step 6: Version and release notes, after the release of 1.0.0
 | ID | Task | Status |
 |---|---|---|
-| 6.1 | Show the version in the app, with the notes of every release | todo |
+| 6.1 | Show the version in the app, with the notes of every release | done |
 | 6.2 | Publishing checks the version and its notes, and makes the release on GitHub | todo |
 
 The owner asked for this on 31 December 2026. The plan, to be agreed when each task starts:
@@ -79,10 +83,6 @@ The owner asked for this on 31 December 2026. The plan, to be agreed when each t
 - He said on 31 December 2026 that the version of 4.2 works on his phone, without naming the phone
   or what he tried. If it is an iPhone, "Save a copy" inside the installed app matters most: it is
   the only way to keep a backup.
-- 5.2 is prepared and reviewed. Once merged, and only when he says so: publish `main`, check the files
-  online, then create the tag `v1.0.0` and the release with the notes. Then 5.2 is done.
-- When to release 1.0.0: after a real game, as `docs/requirements.md` asks, or before it. If before,
-  record that he chose to skip this condition.
 - The checkpoint after step 2: a real game with the group, and the questions in the follow-ups.
 
 ## Small follow-ups
@@ -104,7 +104,7 @@ Found in reviews. None blocks other work.
 - Tests: a question about the same player whose reasons change while it is open, and the
   empty space under the last player on the result screen, are not protected by a test. The
   app handles both correctly.
-- The checks on GitHub stop after 10 minutes, and took about 6 at the end of step 2. Raise
+- The checks on GitHub stop after 10 minutes, and took about 7 at the end of step 5. Raise
   the limit or make them faster when they get close to it.
 - Accepted by the owner: with the same game open in two tabs, clearing the data of the browser
   lets the tabs overwrite each other without a message. The same happens when a copy is
@@ -145,6 +145,8 @@ Found in reviews. None blocks other work.
 - Tests, for 5.1: nothing fails if the note about Wizards gets too little contrast, or if on a wide
   screen the touch area of its link overlaps "Start game". The app is correct in both.
 - The link in the note was not tried on a real phone, above all from the installed app.
+- After a reload on the past games, statistics or release notes, a tap that opens a page in
+  the very first moment can show the page that was reloaded instead. Seen only with an artificial delay, also in 1.0.0.
 - `src/storage/.gitkeep` is no longer needed. Deleting it needs the owner's approval.
 
 ## Task template

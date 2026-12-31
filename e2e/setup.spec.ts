@@ -579,8 +579,8 @@ test.describe("on a phone 360 px wide, with 6 players and two commanders each", 
 
   test("buttons and fields are large enough", async ({ page }) => {
     const controls = await page.locator("button, input").all();
-    // 6 x (3 fields + 3 buttons), starting life with 2 buttons, and 5 more.
-    expect(controls).toHaveLength(44);
+    // 6 x (3 fields + 3 buttons), starting life with 2 buttons, and 6 more.
+    expect(controls).toHaveLength(45);
     for (const control of controls) {
       const box = await control.boundingBox();
       expect(box?.height).toBeGreaterThanOrEqual(44);
@@ -681,7 +681,7 @@ test.describe("the note that the app is unofficial", () => {
     expect(referrers).toEqual([undefined, undefined]);
   });
 
-  test("fits below everything at 360x640 with 6 players, also with larger text", async ({
+  test("fits below everything but the version at 360x640 with 6 players, also with larger text", async ({
     page,
   }) => {
     await addPlayers(page, 2);
@@ -700,6 +700,7 @@ test.describe("the note that the app is unofficial", () => {
         const note = document.querySelector<HTMLElement>(".unofficial")!;
         const link = note.querySelector("a")!;
         const main = document.querySelector("main")!;
+        const version = document.querySelector(".version")!;
         const box = note.getBoundingClientRect();
         const { left, right, top, bottom } = link.getBoundingClientRect();
         const middle = (left + right) / 2;
@@ -711,7 +712,7 @@ test.describe("the note that the app is unofficial", () => {
         while (isLink(touchBottom + 1)) touchBottom++;
         const lowestOther = Math.max(
           ...[...main.children]
-            .filter((part) => part !== note)
+            .filter((part) => part !== note && part !== version)
             .map((part) => part.getBoundingClientRect().bottom),
         );
         const width = document.documentElement.scrollWidth;
@@ -723,6 +724,8 @@ test.describe("the note that the app is unofficial", () => {
           underline: getComputedStyle(link).textDecorationLine,
           touchHeight: touchBottom - touchTop,
           spaceAboveTouch: touchTop - lowestOther,
+          spaceBelowTouch: version.getBoundingClientRect().top - touchBottom,
+          spaceBelow: version.getBoundingClientRect().top - box.bottom,
           isOnScreen:
             box.left >= 0 &&
             box.right <= innerWidth &&
@@ -740,6 +743,8 @@ test.describe("the note that the app is unofficial", () => {
       expect(sizes.fontSize).toBeGreaterThanOrEqual(12 * scale);
       expect(sizes.touchHeight).toBeGreaterThanOrEqual(43);
       expect(sizes.spaceAboveTouch).toBeGreaterThan(0);
+      expect(sizes.spaceBelowTouch).toBeGreaterThan(0);
+      expect(sizes.spaceBelow).toBeGreaterThan(0);
       expect(sizes.width).toBe(sizes.widthWithout);
       if (scale === 1) expect(sizes.width).toBe(360);
     }

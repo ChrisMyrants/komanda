@@ -2,6 +2,15 @@
 
 What is different in each version, for the people who use komanda. The newest comes first.
 
+## 1.1.0
+
+You can now see which version of komanda you are using, and what each version brought.
+
+- **The version** is at the bottom of the "New game" screen, below the note about Wizards.
+- **Release notes:** tap the version to read what is new in it and in the versions before. This
+  also works without a connection.
+- **Fixed:** right after reloading the app, the first tap was sometimes ignored.
+
 ## 1.0.0
 
 The first version of komanda: a life counter and match tracker for Commander games, on one phone

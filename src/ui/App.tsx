@@ -13,6 +13,7 @@ import {
   type Place,
 } from "./pageHistory";
 import { PastGamesPage } from "./PastGamesPage";
+import { ReleaseNotesPage } from "./ReleaseNotesPage";
 import type { SetupNotice } from "./savingMessages";
 import { createEmptyForm, createFormFromGame } from "./setupForm";
 import { SetupScreen } from "./SetupScreen";
@@ -22,7 +23,7 @@ import { useCopies } from "./useCopies";
 type Page =
   | { type: "loading" }
   | { type: "setup" }
-  /** The past games or the statistics. */
+  /** The past games, the statistics or the release notes. */
   | Place
   /** The game as it was started or loaded. What happens in it is kept by GamePage. */
   | { type: "game"; opened: StoredGame };
@@ -34,9 +35,9 @@ type Notices = Readonly<Record<string, SetupNotice | undefined>>;
 const UNKNOWN_GAME = "";
 
 /**
- * Decides which page to show: the setup screen, the past games, the statistics or a
- * game. The form lives here, not in the setup screen, so that it is still there after another page,
- * and can be filled in with the players of the last game.
+ * Decides which page to show: the setup screen, the past games, the statistics, the
+ * release notes or a game. The form lives here, not in the setup screen, so that it is
+ * still there after another page, and can be filled in with the players of the last game.
  */
 export function App({ storage }: { storage: GameStorage }) {
   const [page, setPage] = useState<Page>({ type: "loading" });
@@ -64,9 +65,10 @@ export function App({ storage }: { storage: GameStorage }) {
     };
   }, [storage]);
 
-  // The back and forward buttons lead through the past games and the statistics, and to
-  // the setup screen.
+  // The back and forward buttons lead through the past games, the statistics and the
+  // release notes, and to the setup screen.
   const usesHistory = page.type !== "loading" && page.type !== "game";
+  const isSetup = page.type === "setup";
   useEffect(() => {
     // The game does not take part in this: there, the back button leaves the app. So
     // does the first page after a reload, which is never one of those.
@@ -75,10 +77,14 @@ export function App({ storage }: { storage: GameStorage }) {
       return onMove(goToFirstStep);
     }
     return onMove(() => {
-      setPage(readPlace() ?? { type: "setup" });
+      const place = readPlace();
+      // After a reload, the step back above can arrive when the setup screen is already
+      // there. Nothing changes under the finger then, so the first tap must count.
+      if (!place && isSetup) return;
+      setPage(place ?? { type: "setup" });
       ignoreTapsForAMoment();
     });
-  }, [usesHistory]);
+  }, [usesHistory, isSetup]);
 
   function openPlace(place: Place) {
     addStep(place);
@@ -149,6 +155,8 @@ export function App({ storage }: { storage: GameStorage }) {
       );
     case "statistics":
       return <StatisticsPage storage={storage} isSaving={leavingCount > 0} />;
+    case "release-notes":
+      return <ReleaseNotesPage />;
     case "setup":
       return (
         <SetupScreen
@@ -166,6 +174,7 @@ export function App({ storage }: { storage: GameStorage }) {
           onStart={start}
           onOpenPastGames={() => openPlace({ type: "past-games" })}
           onOpenStatistics={() => openPlace({ type: "statistics" })}
+          onOpenReleaseNotes={() => openPlace({ type: "release-notes" })}
         />
       );
   }

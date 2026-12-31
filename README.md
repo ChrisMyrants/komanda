@@ -12,6 +12,8 @@ games of such a file that are not on the device yet. For a new game, the app sug
 names and commanders of the saved games, and a finished game can have a note.
 "Statistics" shows how often each player and each commander wins. After the first visit
 the app also opens and works without a connection, and it can be put on the home screen.
+The button at the bottom of the setup screen says which version is running, and opens the
+notes of every version.
 
 Open it on any phone: **https://chrismyrants.github.io/komanda/**.
 Anyone with the address can open it.
@@ -38,7 +40,8 @@ The games stay in Safari too, but new games are only where they were played. So 
 the two from then on.
 
 A new version is downloaded in the background, and shows at the second opening after it was
-published. The app never changes while it is open.
+published. The app never changes while it is open. The number at the bottom of the setup
+screen tells which version is running.
 
 ## Documents
 
@@ -104,7 +107,9 @@ decides when that happens. These are the steps, with version 1.0.0 as the exampl
 1. Before publishing, check on `main` that `package.json` has the new number, and that
    [the release notes](docs/release-notes.md) have a part for it. Both are prepared together
    with the change. The last number goes up for fixes (1.0.1), the middle one for something
-   new (1.1.0), and the first one for a big change (2.0.0).
+   new (1.1.0), and the first one for a big change (2.0.0). The app shows both, and
+   `npm test` fails if they do not belong together. In the notes, use only what the app can
+   show: `## 1.0.0` for each version, paragraphs, lists with `-`, and `**bold**` text.
 2. Publish `main` as described above, and check the app online.
 3. On GitHub, open [a new release](https://github.com/ChrisMyrants/komanda/releases/new).
    Under **Choose a tag**, type `v1.0.0` and create it. Leave **Target** on `main`. Copy the
