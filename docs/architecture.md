@@ -122,7 +122,7 @@ people tap at once.
 ### 17. Oldest browsers: Safari on iOS 16 and an up-to-date Chrome on Android
 **Why:** the layout and the game logic use features that older browsers do not have.
 
-### 18. The test version is on GitHub Pages, and the repository is public
+### 18. The app is on GitHub Pages, and the repository is public
 The owner chose this on 29 December 2026. Publishing is started by hand from `main`.
 **Why:** it needs no other account and is free for public repositories. Starting it by hand
 keeps publishing a decision of its own.
@@ -233,6 +233,21 @@ mechanics, and how that applies to a life counter is not clear. Wizards can obje
 ### 31. The code has the MIT licence
 The owner chose it on 31 December 2026. **Why:** it is short, common, and lets others learn from the
 code and reuse it. It covers only our own work, nothing that belongs to Wizards.
+
+### 32. A release is a tag on a published commit
+`main` is published first and checked online. Then that commit gets a tag, such as `v1.0.0`, and a
+release with notes on GitHub. The same number is in `package.json`. Fixes raise the last number.
+**Why:** the tag always names code that people really use, and only the owner starts a release.
+
+### 33. Every published version has its own number and notes
+The owner asked for this on 31 December 2026. A change that goes online raises the version: the
+last number for fixes, the middle one for something new, the first one for a big change. Notes say
+in plain words what is different for the people who use the app. They are prepared with the change
+and are part of the review, in `docs/release-notes.md`. **Why:** everyone can see which version is
+running and what it brought.
+
+The owner still approves each publication. That one approval covers publishing, the tag and the
+release notes on GitHub, because they belong together.
 
 ## Known risk
 
