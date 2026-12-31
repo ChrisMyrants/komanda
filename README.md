@@ -10,10 +10,37 @@ details, and can be deleted there. The games exist only in the browser of that o
 "Save a copy" in the past games puts all of them in a file, and "Load a copy" adds the
 games of such a file that are not on the device yet. For a new game, the app suggests the
 names and commanders of the saved games, and a finished game can have a note.
-"Statistics" shows how often each player and each commander wins.
+"Statistics" shows how often each player and each commander wins. After the first visit
+the app also opens and works without a connection, and it can be put on the home screen.
 
 Try it on any phone: **https://chrismyrants.github.io/komanda/**. This is a test
 version, and anyone with the address can open it.
+
+## On the home screen
+
+Open the address above with a connection first.
+
+- **iPhone**: in Safari, tap Share, then **Add to Home Screen**. You may have to scroll down
+  the list to find it. If it offers **Open as Web App**, leave that turned on.
+- **Android**: in Chrome, tap More (the three dots), then **Install and create shortcut**,
+  then **Install**. Older versions say **Add to home screen** or **Install app** instead.
+
+Then open it once from its icon while there is still a connection, and give it a few
+seconds to store its files. From then on it also opens without one.
+
+**On an iPhone, the app on the home screen does not see the games saved in Safari.** The
+two keep their data apart. To move the games:
+
+1. In Safari, open "Past games" and tap "Save a copy".
+2. In the app on the home screen, open "Past games", tap "Load a copy" and choose that file.
+
+The games stay in Safari too, but new games are only where they were played. So use one of
+the two from then on.
+
+A new version is downloaded in the background, and shows at the second opening after it was
+published. The app never changes while it is open.
+
+## Documents
 
 - [Requirements](docs/requirements.md): what version 1 does
 - [Architecture](docs/architecture.md): how it is built, and why
@@ -30,6 +57,11 @@ npx playwright install chromium
 ```
 
 The second command downloads the browser used by `npm run test:e2e`.
+
+## Icon
+
+The drawing is `icon/icon.svg`. After changing it, run `node icon/render.ts`, which makes
+the pictures in `public/` from it.
 
 ## Commands
 
@@ -54,7 +86,9 @@ also works from the browser of a phone:
 
 1. On GitHub, open [Actions > Publish](https://github.com/ChrisMyrants/komanda/actions/workflows/publish.yml).
 2. Tap **Run workflow**, leave the branch on `main`, and confirm.
-3. When the run is green, reload the app on the phone.
+3. When the run is green, open the app on the phone with a connection and wait a few
+   seconds. It still shows the old version while it downloads the new one. Then close it
+   and open it again, or reload it: now it shows the new version.
 
 The run repeats all the checks and publishes only if they pass. From any other branch
 it is skipped. To publish again, start a new run instead of repeating an old one,

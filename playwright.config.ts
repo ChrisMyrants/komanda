@@ -6,7 +6,12 @@ export default defineConfig({
   testDir: "e2e",
   // Fail if a test.only is left in the code, instead of skipping the other tests.
   forbidOnly: true,
-  use: { baseURL: url },
+  use: {
+    baseURL: url,
+    // Each test sees what the server gives, not files that the app has stored. The tests
+    // about stored files, in offline.spec.ts and folder.spec.ts, allow it again.
+    serviceWorkers: "block",
+  },
   projects: [
     {
       name: "phone",

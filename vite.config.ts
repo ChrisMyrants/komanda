@@ -1,8 +1,9 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+import { offlinePlugin } from "./offlinePlugin.ts";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), offlinePlugin()],
   // The page looks for its files next to itself, not at the top of the site. So one
   // build works both at the root and in a folder, such as /komanda/ on GitHub Pages.
   base: "./",

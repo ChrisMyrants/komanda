@@ -193,6 +193,28 @@ them won. **Why:** the page says "games", so a game must not count twice.
 Win rates are worked out from the saved games each time and never stored. **Why:** deleting,
 undoing or loading a game cannot leave wrong numbers behind (decision 1).
 
+### 26. Offline use is written by hand, without a package
+A small service worker, a script that the browser runs next to the page, stores all files of the
+app and answers from there. **Why:** the app is only a few files, so a package would add more to
+understand than it saves.
+
+A new version is downloaded in the background and used from a later opening on. The app never
+reloads by itself. **Why:** a reload in the middle of a game is worse than a version that comes
+one opening later. A version is used only when all its files are there.
+
+If stored files are lost later, the worker stores them again at the next opening with a
+connection. Until then the page comes from the server. **Why:** a worker stays on the phone and is
+hard to take back, so it must be able to repair itself.
+
+### 27. On an iPhone, the app on the home screen has its own saved games
+Safari and an app on the home screen do not share storage. Games move with a copy (decision 22).
+**Why:** this is how iOS works, and the app cannot change it.
+
+### 28. The icon is a plain "k"
+White stem, gold arms, dark grey behind. The owner approved it on 31 December 2026. The source is
+`icon/icon.svg`, and `node icon/render.ts` makes the pictures in `public/` from it. **Why:** it is
+readable at a small size and has nothing to do with the artwork of Wizards of the Coast.
+
 ## Known risk
 
 Data lives on one device, and the browser can delete it. Export exists from

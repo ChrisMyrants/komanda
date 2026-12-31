@@ -45,7 +45,7 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 | ID | Task | Status |
 |---|---|---|
 | 4.1 | Win rates by player and commander | done |
-| 4.2 | Offline use and home screen install | todo |
+| 4.2 | Offline use and home screen install | done |
 
 ## Step 5: Release
 | ID | Task | Status |
@@ -59,7 +59,11 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 - Try on a real phone, which no review can do: saving and reopening a game (3.1), past games and
   the back button or back swipe (3.2), saving and loading a copy (3.3), and the suggestions on
   the last card with the phone keyboard open, and the note (3.4), and the statistics with the back
-  swipe (4.1). He confirmed only the version of 2.5. Problems with saving come before new tasks.
+  swipe (4.1). He confirmed the version of 2.5, and on 31 December 2026 said
+  that the version of 4.1 works on his phone, without naming what he tried. Problems with saving come before new tasks.
+- Try 4.2 on a real phone, which no review could do: installing, opening without a connection from
+  the home screen, turning the screen, and on an iPhone "Save a copy" and "Load a copy" inside the
+  installed app. That is the only way to move games there and to keep a backup.
 - The checkpoint after step 2: a real game with the group, and the questions in the follow-ups.
 - The repository is public and has no licence. He knows; decide it in step 5.
 
@@ -113,6 +117,13 @@ Found in reviews. None blocks other work.
 - Tests, for 4.1: nothing in `statistics.spec.ts` fails if leaving the details of a game after a
   reload goes back one step instead of two. The app does it correctly.
 - The limit of 5 seconds for an answer is in both `usePastGames.ts` and `database.ts`. Change both.
+- Offline, very unlikely: if a stored file was lost and the server accepts the connection but
+  never answers, the app stays blank until it does. Without any connection it opens if a complete
+  version is stored. A time limit in `answer()` in `src/serviceWorker.ts` would fix it.
+- Offline: a repair that hangs can delay a new version, by 5 minutes in Chromium. No action planned.
+- Tests, for 4.2: nothing fails if a repair starts while a newer version is on its way, or if an
+  older complete version is not used without a connection. The app does both correctly.
+- `/komanda` without the last slash does not open offline, because it is outside the app's folder.
 - `src/storage/.gitkeep` is no longer needed. Deleting it needs the owner's approval.
 
 ## Task template
