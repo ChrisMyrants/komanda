@@ -61,7 +61,7 @@ version of their own.
 ## Step 6: Version and release notes, after the release of 1.0.0
 | ID | Task | Status |
 |---|---|---|
-| 6.1 | Show the version in the app, with the notes of every release | doing |
+| 6.1 | Show the version in the app, with the notes of every release | review |
 | 6.2 | Publishing checks the version and its notes, and makes the release on GitHub | todo |
 
 The owner asked for this on 31 December 2026. The plan, to be agreed when each task starts:
@@ -163,6 +163,8 @@ Found in reviews. None blocks other work.
 - Tests, for 5.1: nothing fails if the note about Wizards gets too little contrast, or if on a wide
   screen the touch area of its link overlaps "Start game". The app is correct in both.
 - The link in the note was not tried on a real phone, above all from the installed app.
+- After a reload on the past games, statistics or release notes, a tap on "Statistics" in the very
+  first moment can open "Past games" instead. Seen only with an artificial delay, also in 1.0.0.
 - `src/storage/.gitkeep` is no longer needed. Deleting it needs the owner's approval.
 
 ## Task template

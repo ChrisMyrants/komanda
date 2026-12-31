@@ -9,6 +9,7 @@ You can now see which version of komanda you are using, and what each version br
 - **The version** is at the bottom of the "New game" screen, below the note about Wizards.
 - **Release notes:** tap the version to read what is new in it and in the versions before. This
   also works without a connection.
+- **Fixed:** right after reloading the app, the first tap was sometimes ignored.
 
 ## 1.0.0
 
