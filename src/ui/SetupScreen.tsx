@@ -48,6 +48,7 @@ interface SetupScreenProps {
   onChange: (form: SetupForm) => void;
   onStart: (game: Game) => void;
   onOpenPastGames: () => void;
+  onOpenStatistics: () => void;
 }
 
 export function SetupScreen({
@@ -60,6 +61,7 @@ export function SetupScreen({
   onChange,
   onStart,
   onOpenPastGames,
+  onOpenStatistics,
 }: SetupScreenProps) {
   // Found when "Start game" is tapped, not while typing: nobody wants to read
   // that a name is missing before having had the time to write it.
@@ -157,12 +159,15 @@ export function SetupScreen({
   return (
     <main ref={screen}>
       <h1 className="app-name">komanda</h1>
-      <div className="line">
+      <div className="line setup-top">
         <h2 ref={heading} tabIndex={-1} className="page-title">
           New game
         </h2>
         <button type="button" onClick={onOpenPastGames}>
           Past games
+        </button>
+        <button type="button" onClick={onOpenStatistics}>
+          Statistics
         </button>
       </div>
 

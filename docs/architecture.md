@@ -179,8 +179,19 @@ games each, starts only after the last game is saved, and stops when people leav
 **Why:** a save has to wait until a read of the same store ends, and a page that is closed
 before that loses it. One long read is simpler, but lost new games in the first review.
 
-The list of past games and the export do read everything at once, because they must show one
-consistent moment.
+The list of past games, the statistics and the export do read everything at once, because they
+must show one consistent moment. The statistics first wait until the last game is saved.
+
+### 25. How win rates are counted
+A draw is a game for everyone and a win for nobody. Two commanders of one player count as one
+pair, in either order. The owner chose both on 31 December 2026. **Why:** the number of games
+matches what was really played, and a pair is one deck.
+
+If two players of one game use the same commander, that is one game for it, and a win if one of
+them won. **Why:** the page says "games", so a game must not count twice.
+
+Win rates are worked out from the saved games each time and never stored. **Why:** deleting,
+undoing or loading a game cannot leave wrong numbers behind (decision 1).
 
 ## Known risk
 

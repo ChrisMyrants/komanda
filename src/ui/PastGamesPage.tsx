@@ -67,7 +67,8 @@ export function PastGamesPage({
     const result = await storage.openGame(id).catch(() => "failed" as const);
     setOpeningId(undefined);
     // The answer came late, and people have gone back.
-    if (readPlace()?.gameId !== id) return;
+    const place = readPlace();
+    if (place?.type !== "past-games" || place.gameId !== id) return;
 
     if (result === "failed") {
       setNotice(

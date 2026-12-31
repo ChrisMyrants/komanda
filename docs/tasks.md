@@ -44,7 +44,7 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 ## Step 4: Statistics and offline
 | ID | Task | Status |
 |---|---|---|
-| 4.1 | Win rates by player and commander | todo |
+| 4.1 | Win rates by player and commander | done |
 | 4.2 | Offline use and home screen install | todo |
 
 ## Step 5: Release
@@ -58,8 +58,8 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 
 - Try on a real phone, which no review can do: saving and reopening a game (3.1), past games and
   the back button or back swipe (3.2), saving and loading a copy (3.3), and the suggestions on
-  the last card with the phone keyboard open, and the note (3.4). He confirmed only the version
-  of 2.5. Problems with saving come before new tasks.
+  the last card with the phone keyboard open, and the note (3.4), and the statistics with the back
+  swipe (4.1). He confirmed only the version of 2.5. Problems with saving come before new tasks.
 - The checkpoint after step 2: a real game with the group, and the questions in the follow-ups.
 - The repository is public and has no licence. He knows; decide it in step 5.
 
@@ -108,6 +108,11 @@ Found in reviews. None blocks other work.
   `useLayoutEffect`, if names are not loaded again when a copy finishes on the setup screen, or
   if the bar with the message about saving no longer sticks to the bottom of the result screen.
 - With a phone keyboard open, the message about saving may be behind it on the result screen.
+- Statistics: a result that could not be saved is missing there without a message. Only the setup
+  screen warns about it.
+- Tests, for 4.1: nothing in `statistics.spec.ts` fails if leaving the details of a game after a
+  reload goes back one step instead of two. The app does it correctly.
+- The limit of 5 seconds for an answer is in both `usePastGames.ts` and `database.ts`. Change both.
 - `src/storage/.gitkeep` is no longer needed. Deleting it needs the owner's approval.
 
 ## Task template

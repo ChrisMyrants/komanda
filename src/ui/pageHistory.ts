@@ -1,30 +1,46 @@
 /**
- * Makes the back button of the phone work on the pages of the past games. This is the
- * only file that uses the History API.
+ * Makes the back button of the phone work on the past games and the statistics. This is
+ * the only file that uses the History API.
  *
  * The browser keeps a list of the pages people came through, and the back button goes
- * through that list. The list of past games and the details of a game each add a step to
- * it. The setup screen and the game are the step where the app was opened, so there the
+ * through that list. The list of past games, the details of a game and the statistics each add a
+ * step to it. The setup screen and the game are the step where the app was opened, so there the
  * back button leaves the app, as it always did.
  *
  * The address never changes: these pages exist only on this phone, so an address of
  * their own would not work for anyone else.
  */
 
-/** Without an ID it is the list, with one the details of that game. */
-export interface PastGamesPlace {
-  readonly gameId?: string;
+export type Place =
+  /** Without an ID it is the list, with one the details of that game. */
+  | { readonly type: "past-games"; readonly gameId?: string }
+  | { readonly type: "statistics" };
+
+/**
+ * What the browser keeps with a step. It stays there while the app is updated, so the
+ * form of `pastGames` must not change.
+ */
+interface StepState {
+  readonly pastGames?: { readonly gameId?: string };
+  readonly statistics?: true;
 }
 
 /** The place of the current step, or undefined on the setup screen and in a game. */
-export function readPlace(): PastGamesPlace | undefined {
-  const state = history.state as { pastGames?: PastGamesPlace } | null;
-  return state?.pastGames;
+export function readPlace(): Place | undefined {
+  const state = history.state as StepState | null;
+  if (state?.pastGames) {
+    return { type: "past-games", gameId: state.pastGames.gameId };
+  }
+  if (state?.statistics) return { type: "statistics" };
 }
 
 /** Adds a step. The caller shows the page. */
-export function addStep(place: PastGamesPlace) {
-  history.pushState({ pastGames: place }, "");
+export function addStep(place: Place) {
+  const state: StepState =
+    place.type === "past-games"
+      ? { pastGames: { gameId: place.gameId } }
+      : { statistics: true };
+  history.pushState(state, "");
   // The app puts the list back where it was, so the browser must not try as well.
   history.scrollRestoration = "manual";
 }
@@ -35,9 +51,12 @@ export function goBack() {
 }
 
 /** Goes back to the step where the app was opened. */
-export function leavePastGames() {
+export function goToFirstStep() {
   const place = readPlace();
-  if (place) move(place.gameId === undefined ? -1 : -2);
+  if (!place) return;
+  // Only the details are two steps away, because people come to them through the list.
+  const isDetails = place.type === "past-games" && place.gameId !== undefined;
+  move(isDetails ? -2 : -1);
 }
 
 let isMoving = false;

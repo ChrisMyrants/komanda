@@ -7,18 +7,33 @@ export interface PastGamesList {
   readonly games: readonly PastGame[];
 }
 
+/** As long as the storage itself waits for an answer. */
+const LONGEST_WAIT_MS = 5000;
+
 const NOTHING_YET: PastGamesList = { status: "loading", games: [] };
 
 /**
  * Loads all saved games when the page opens, and again after `reload`. It also loads them
- * again when `loadCount` changes, which happens after games came from a file.
+ * again when `gamesVersion` changes, for example after games came from a file. While it is
+ * undefined, the last game is still being saved or deleted, and loading waits for that. If
+ * that takes too long, it counts as a failure.
  */
-export function usePastGames(storage: GameStorage, loadCount: number) {
+export function usePastGames(
+  storage: GameStorage,
+  gamesVersion: number | undefined,
+) {
   const [list, setList] = useState(NOTHING_YET);
   /** A new number makes the effect run again. */
   const [attempt, setAttempt] = useState(1);
 
   useEffect(() => {
+    if (gamesVersion === undefined) {
+      const timer = setTimeout(
+        () => setList({ status: "failed", games: [] }),
+        LONGEST_WAIT_MS,
+      );
+      return () => clearTimeout(timer);
+    }
     let isCurrent = true;
 
     async function load() {
@@ -44,7 +59,7 @@ export function usePastGames(storage: GameStorage, loadCount: number) {
     return () => {
       isCurrent = false;
     };
-  }, [storage, attempt, loadCount]);
+  }, [storage, attempt, gamesVersion]);
 
   return {
     ...list,
