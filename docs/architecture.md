@@ -193,6 +193,19 @@ them won. **Why:** the page says "games", so a game must not count twice.
 Win rates are worked out from the saved games each time and never stored. **Why:** deleting,
 undoing or loading a game cannot leave wrong numbers behind (decision 1).
 
+### 26. Offline use is written by hand, without a package
+A small service worker, a script that the browser runs next to the page, stores all files of the
+app and answers from there. **Why:** the app is only a few files, so a package would add more to
+understand than it saves.
+
+A new version is downloaded in the background and used from a later opening on. The app never
+reloads by itself. **Why:** a reload in the middle of a game is worse than a version that comes
+one opening later. A version is used only when all its files are there.
+
+### 27. On an iPhone, the app on the home screen has its own saved games
+Safari and an app on the home screen do not share storage. Games move with a copy (decision 22).
+**Why:** this is how iOS works, and the app cannot change it.
+
 ## Known risk
 
 Data lives on one device, and the browser can delete it. Export exists from
