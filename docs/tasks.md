@@ -45,7 +45,7 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 | ID | Task | Status |
 |---|---|---|
 | 4.1 | Win rates by player and commander | done |
-| 4.2 | Offline use and home screen install | review |
+| 4.2 | Offline use and home screen install | doing |
 
 ## Step 5: Release
 | ID | Task | Status |
@@ -115,6 +115,13 @@ Browser tests, on the built app, with the server or the connection really gone:
 - e. Stored files with other names, as from another site, are not deleted. Old ones of this app are.
 - f. Offline under `/komanda/` and at the root.
 - g. The manifest is valid, and every icon in it exists and has the size that it claims.
+
+Added after the first review:
+15. Activating one version never damages another that is still downloading, and a version whose
+    stored files are incomplete or gone stores them again at a later opening with a connection.
+    Until then the app works with a connection. Test h covers both cases.
+16. `index.html` with a `#` part opens offline too. A test fails if files are taken from the HTTP
+    cache while storing a new version.
 
 Out of scope: a button or hint in the app for installing, a message about a new version, app
 stores, notifications, sync, splash screens for each iPhone size, publishing, the final name (5.1).
