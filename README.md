@@ -10,6 +10,7 @@ details, and can be deleted there. The games exist only in the browser of that o
 "Save a copy" in the past games puts all of them in a file, and "Load a copy" adds the
 games of such a file that are not on the device yet. For a new game, the app suggests the
 names and commanders of the saved games, and a finished game can have a note.
+"Statistics" shows how often each player and each commander wins.
 
 Try it on any phone: **https://chrismyrants.github.io/komanda/**. This is a test
 version, and anyone with the address can open it.

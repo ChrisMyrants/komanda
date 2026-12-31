@@ -5,18 +5,25 @@ import type { GameStorage, StoredGame } from "../storage/gameStorage";
 import { GamePage } from "./GamePage";
 import { ignoreTapsForAMoment } from "./ignoreTaps";
 import { LoadingScreen } from "./LoadingScreen";
-import { addStep, leavePastGames, onMove, readPlace } from "./pageHistory";
+import {
+  addStep,
+  goToFirstStep,
+  onMove,
+  readPlace,
+  type Place,
+} from "./pageHistory";
 import { PastGamesPage } from "./PastGamesPage";
 import type { SetupNotice } from "./savingMessages";
 import { createEmptyForm, createFormFromGame } from "./setupForm";
 import { SetupScreen } from "./SetupScreen";
+import { StatisticsPage } from "./StatisticsPage";
 import { useCopies } from "./useCopies";
 
 type Page =
   | { type: "loading" }
   | { type: "setup" }
-  /** The list, or with an ID the details of a game. */
-  | { type: "past-games"; gameId?: string }
+  /** The past games or the statistics. */
+  | Place
   /** The game as it was started or loaded. What happens in it is kept by GamePage. */
   | { type: "game"; opened: StoredGame };
 
@@ -27,8 +34,8 @@ type Notices = Readonly<Record<string, SetupNotice | undefined>>;
 const UNKNOWN_GAME = "";
 
 /**
- * Decides which page to show: the setup screen, the past games or a game. The form
- * lives here, not in the setup screen, so that it is still there after another page,
+ * Decides which page to show: the setup screen, the past games, the statistics or a
+ * game. The form lives here, not in the setup screen, so that it is still there after another page,
  * and can be filled in with the players of the last game.
  */
 export function App({ storage }: { storage: GameStorage }) {
@@ -57,25 +64,25 @@ export function App({ storage }: { storage: GameStorage }) {
     };
   }, [storage]);
 
-  // The back and forward buttons lead through the past games, and to the setup screen.
-  const usesHistory = page.type === "setup" || page.type === "past-games";
+  // The back and forward buttons lead through the past games and the statistics, and to
+  // the setup screen.
+  const usesHistory = page.type !== "loading" && page.type !== "game";
   useEffect(() => {
     // The game does not take part in this: there, the back button leaves the app. So
-    // does the first page after a reload, which is never a past game.
+    // does the first page after a reload, which is never one of those.
     if (!usesHistory) {
-      leavePastGames();
-      return onMove(leavePastGames);
+      goToFirstStep();
+      return onMove(goToFirstStep);
     }
     return onMove(() => {
-      const place = readPlace();
-      setPage(place ? { type: "past-games", ...place } : { type: "setup" });
+      setPage(readPlace() ?? { type: "setup" });
       ignoreTapsForAMoment();
     });
   }, [usesHistory]);
 
-  function openPastGames(gameId?: string) {
-    addStep({ gameId });
-    setPage({ type: "past-games", gameId });
+  function openPlace(place: Place) {
+    addStep(place);
+    setPage(place);
     setHasMoved(true);
     ignoreTapsForAMoment();
   }
@@ -134,12 +141,14 @@ export function App({ storage }: { storage: GameStorage }) {
         <PastGamesPage
           storage={storage}
           gameId={page.gameId}
-          onOpenDetails={openPastGames}
+          onOpenDetails={(gameId) => openPlace({ type: "past-games", gameId })}
           onContinue={openGame}
           onDeleted={(gameId) => changeNotice(gameId, undefined)}
           copies={copies}
         />
       );
+    case "statistics":
+      return <StatisticsPage storage={storage} isSaving={leavingCount > 0} />;
     case "setup":
       return (
         <SetupScreen
@@ -155,7 +164,8 @@ export function App({ storage }: { storage: GameStorage }) {
           )}
           onChange={setForm}
           onStart={start}
-          onOpenPastGames={() => openPastGames()}
+          onOpenPastGames={() => openPlace({ type: "past-games" })}
+          onOpenStatistics={() => openPlace({ type: "statistics" })}
         />
       );
   }

@@ -204,6 +204,15 @@ input[aria-invalid="true"] {
   flex: 1;
 }
 
+/* With larger text, the buttons go to a line of their own instead of out of the page. */
+.setup-top {
+  flex-wrap: wrap;
+}
+
+.setup-top .page-title {
+  flex-basis: auto;
+}
+
 /* A question in the middle of the screen. */
 .question {
   width: min(400px, 100% - 28px);
@@ -714,14 +723,16 @@ dialog::backdrop {
 
 /* The result of the game. It scrolls as a page, with its buttons in sight. */
 .result,
-.past-games {
+.past-games,
+.statistics {
   min-height: 100dvh;
   padding-bottom: 0;
   overflow-wrap: anywhere;
 }
 
 .result h1,
-.past-games h1 {
+.past-games h1,
+.statistics h1 {
   margin: 10px 0;
   text-align: center;
   font-size: 26px;
@@ -876,6 +887,28 @@ dialog::backdrop {
 
 .panel-bottom .notice {
   margin-bottom: 8px;
+}
+
+/* The two lists of the statistics. */
+.win-rates {
+  display: grid;
+  gap: 10px;
+  /* The empty space at the end: see .panel-bottom. */
+  margin-bottom: var(--fade);
+}
+
+.win-rates ul + h2 {
+  margin-top: 10px;
+}
+
+.win-rates li {
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+
+.win-rates .counter {
+  text-align: right;
 }
 
 /* Saving and loading a copy of all games. */
