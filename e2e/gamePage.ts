@@ -258,6 +258,11 @@ export async function expectResult(page: Page, title: string, rows: Row[]) {
   await lookAtPage(page);
 }
 
+/** Only on the result screen. */
+export function noteField(page: Page) {
+  return page.getByLabel("Note", { exact: true });
+}
+
 /** Undo on the result screen: back to the game, which says what was undone. */
 export async function undoEnd(page: Page, undone: string) {
   await button(page, "Undo").tap();

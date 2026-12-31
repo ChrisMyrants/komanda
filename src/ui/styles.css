@@ -67,7 +67,8 @@ ol {
 }
 
 button,
-input {
+input,
+textarea {
   min-height: 44px;
   border-radius: 8px;
   font: inherit;
@@ -117,7 +118,8 @@ input {
   background: #0006;
 }
 
-input::placeholder {
+input::placeholder,
+textarea::placeholder {
   color: #ddd;
   opacity: 1;
 }
@@ -260,6 +262,51 @@ dialog::backdrop {
   gap: 6px;
   padding: 8px;
   border-radius: 12px;
+}
+
+/* The suggestions lie over the page, next to their field: placeList.ts decides the side
+   and the height. */
+.name-field {
+  position: relative;
+}
+
+.suggestions {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  left: 0;
+  gap: 0;
+  overflow-y: auto;
+  /* At the end of a long list, the page behind it must not scroll along. */
+  overscroll-behavior: contain;
+  border-radius: 10px;
+  background: #181818;
+  /* A line around it that takes no room, so that the measured height is right. */
+  box-shadow:
+    0 0 0 1px #ffffffa0,
+    0 6px 16px #000c;
+}
+
+.suggestions li {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 10px;
+  /* A name of 30 characters without a space must not be cut off. */
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.suggestions li + li {
+  border-top: 1px solid #ffffff40;
+}
+
+.suggestions li:active,
+.suggestions [aria-selected="true"] {
+  background: #f2c14e;
+  color: #111;
 }
 
 /* One width for both texts, so that the name field does not jump. */
@@ -681,7 +728,7 @@ dialog::backdrop {
 }
 
 /* So that "New game" fits on one line. */
-.result .panel-bottom button {
+.result .panel-bottom .equal button {
   padding: 0 4px;
 }
 
@@ -727,6 +774,67 @@ dialog::backdrop {
   font-weight: 600;
 }
 
+/* The note: a field on the result screen, and a text in the details. */
+.note {
+  display: grid;
+  gap: 6px;
+}
+
+.note p {
+  padding: 10px;
+  border-radius: 10px;
+  background: #2a2a2a;
+  /* Shows the line breaks. */
+  white-space: pre-wrap;
+}
+
+/* The empty space at the end of the result screen: see .panel-bottom. */
+.result .standings {
+  margin-bottom: 6px;
+}
+
+.result .note {
+  margin-bottom: var(--fade);
+}
+
+/* The field has the height of a hidden copy of its text, which lies in the same place. So
+   it grows without a script, and the page does not jump while people type. */
+.growing {
+  display: grid;
+}
+
+.growing::after {
+  /* The space gives an empty last line its height. */
+  content: attr(data-note) " ";
+  visibility: hidden;
+}
+
+.growing::after,
+.growing textarea {
+  grid-area: 1 / 1;
+  /* The rule at the top of this file does not count for ::after. */
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #ffffff80;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.growing textarea {
+  overflow: hidden;
+  resize: none;
+  background: #0006;
+}
+
+/* The line that people are writing stays above the part at the bottom, when the page
+   scrolls along. */
+:root:has(.result) {
+  scroll-padding-bottom: calc(90px + var(--fade));
+}
+
 /* The past games: the list, and the details of one. */
 .game-date {
   color: #ccc;
@@ -766,7 +874,7 @@ dialog::backdrop {
   margin-bottom: 6px;
 }
 
-.past-games .panel-bottom .notice {
+.panel-bottom .notice {
   margin-bottom: 8px;
 }
 

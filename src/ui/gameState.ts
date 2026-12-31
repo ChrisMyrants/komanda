@@ -9,6 +9,7 @@ import type {
   GameEvent,
   Time,
 } from "../game/game";
+import { noteField, shortenNote } from "../game/note";
 import { undoLastEvent } from "../game/undoLastEvent";
 import type { SavedGame } from "../storage/gameStorage";
 import {
@@ -49,6 +50,8 @@ export interface GameState {
    * undone. It is forgotten when a second player is back in the game.
    */
   readonly winnerPutAside: boolean;
+  /** What people wrote about the game. Only changeNote changes it, and never undo. */
+  readonly note: string;
   /** What the last undo took back, until something else happens. */
   readonly undoneEvent?: GameEvent;
   /** The player who has just gone out, until something else happens. */
@@ -56,14 +59,20 @@ export interface GameState {
 }
 
 export function startGameState(game: Game): GameState {
-  return { game, waitingTaps: [], putAside: [], winnerPutAside: false };
+  return {
+    game,
+    waitingTaps: [],
+    putAside: [],
+    winnerPutAside: false,
+    note: "",
+  };
 }
 
 /** Goes on with a game that was saved. A question without an answer is asked again. */
 export function restoreGameState(saved: SavedGame): GameState {
-  const { game, putAside, winnerPutAside } = saved;
+  const { game, putAside, winnerPutAside, note = "" } = saved;
   return changeGame(
-    { ...startGameState(game), putAside, winnerPutAside },
+    { ...startGameState(game), putAside, winnerPutAside, note },
     game,
   );
 }
@@ -73,8 +82,8 @@ export function restoreGameState(saved: SavedGame): GameState {
  * itself does not change, so on the screen the taps go on waiting for more.
  */
 export function toSavedGame(state: GameState): SavedGame {
-  const { game, putAside, winnerPutAside } = addAllTaps(state);
-  return { game, putAside, winnerPutAside };
+  const { game, putAside, winnerPutAside, note } = addAllTaps(state);
+  return { game, putAside, winnerPutAside, ...noteField(note) };
 }
 
 export function tap(state: GameState, tap: TapEvent): GameState {
@@ -184,6 +193,11 @@ export function endGame(state: GameState, event: GameEndEvent): GameState {
     undoneEvent: undefined,
     outEvent: undefined,
   };
+}
+
+/** Not a change of the game, so nothing else in the state changes. */
+export function changeNote(state: GameState, text: string): GameState {
+  return { ...state, note: shortenNote(text) };
 }
 
 export function canUndo({ game, waitingTaps }: GameState): boolean {

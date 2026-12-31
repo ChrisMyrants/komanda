@@ -43,11 +43,12 @@ function slowStorage() {
       write(`save ${amountOf(events[0])}${isOnScreen ? "" : ", left"}`),
     closeGame: () => write("close"),
     deleteGame: () => write("delete"),
-    // Only the list of past games uses these.
+    // Only the setup screen and the list of past games use these.
     openGame: () => Promise.reject(new Error("Not used here")),
     loadPastGames: () => {
       throw new Error("Not used here");
     },
+    loadGamesForNames: () => Promise.reject(new Error("Not used here")),
     deletePastGame: () => Promise.reject(new Error("Not used here")),
     exportGames: () => Promise.reject(new Error("Not used here")),
     importGames: () => Promise.reject(new Error("Not used here")),

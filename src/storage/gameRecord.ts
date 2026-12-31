@@ -1,5 +1,6 @@
 import { isValidTime } from "../game/checks";
 import type { Time } from "../game/game";
+import { isNote, noteField } from "../game/note";
 import { readGame } from "../game/readGame";
 import type { PastGame, SavedGame, UnreadableReason } from "./gameStorage";
 
@@ -20,7 +21,7 @@ export type ReadResult =
   | { readonly ok: false; readonly reason: UnreadableReason };
 
 export function createRecord(saved: SavedGame, savedBy: string): GameRecord {
-  const { game, putAside, winnerPutAside } = saved;
+  const { game, putAside, winnerPutAside, note } = saved;
   return {
     id: game.id,
     version: RECORD_VERSION,
@@ -28,6 +29,7 @@ export function createRecord(saved: SavedGame, savedBy: string): GameRecord {
     game,
     putAside,
     winnerPutAside,
+    ...noteField(note),
   };
 }
 
@@ -36,7 +38,7 @@ export function createRecord(saved: SavedGame, savedBy: string): GameRecord {
  * version of the app may have written it, or someone may have changed it by hand.
  */
 export function readRecord(data: unknown): ReadResult {
-  const { id, version, savedBy, game, putAside, winnerPutAside } =
+  const { id, version, savedBy, game, putAside, winnerPutAside, note } =
     fieldsOf(data);
 
   // First of all: nothing is known about the other fields of a newer version.
@@ -51,13 +53,20 @@ export function readRecord(data: unknown): ReadResult {
     !result.ok ||
     result.game.id !== id ||
     !isListOfTexts(putAside) ||
-    typeof winnerPutAside !== "boolean"
+    typeof winnerPutAside !== "boolean" ||
+    // Games that were saved before notes existed do not have this field.
+    (note !== undefined && !isNote(note))
   ) {
     return { ok: false, reason: "damaged" };
   }
   return {
     ok: true,
-    saved: { game: result.game, putAside, winnerPutAside },
+    saved: {
+      game: result.game,
+      putAside,
+      winnerPutAside,
+      ...noteField(note),
+    },
   };
 }
 
@@ -65,8 +74,14 @@ export function readRecord(data: unknown): ReadResult {
 export function readPastGame(data: unknown): PastGame {
   const result = readRecord(data);
   if (result.ok) {
-    const { game } = result.saved;
-    return { type: "game", id: game.id, startedAt: game.startedAt, game };
+    const { game, note } = result.saved;
+    return {
+      type: "game",
+      id: game.id,
+      startedAt: game.startedAt,
+      game,
+      ...noteField(note),
+    };
   }
   return {
     type: "unreadable",

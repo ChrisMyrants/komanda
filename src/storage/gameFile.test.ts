@@ -190,6 +190,20 @@ test("a game that is twice in the file counts once, and the first one is used", 
   });
 });
 
+test("a note comes back from a file, and a wrong one counts as a damaged game", async () => {
+  const withNote = { ...saved("one"), note: "Line 1\nLine 2 🐉 <b>" };
+  const records = [
+    createRecord(withNote, "tab"),
+    { ...record("wrong"), note: 5 },
+    { ...record("too long"), note: "x".repeat(501) },
+  ];
+  expect(await readGameFile(await createGameFile(records, NOW))).toStrictEqual({
+    ok: true,
+    games: [withNote],
+    unreadable: 2,
+  });
+});
+
 test("a damaged game does not hide a good one with the same ID", async () => {
   const file = fileWith([wrongRecord("one", { events: 1 }), record("one")]);
   expect(await readGameFile(file)).toStrictEqual({

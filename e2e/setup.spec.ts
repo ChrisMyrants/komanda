@@ -556,10 +556,10 @@ test.describe("on a phone 360 px wide, with 6 players and two commanders each", 
     await expectNoSidewaysScroll(page);
 
     // The longest names, without a space where the line could break.
-    for (const [index, field] of (
-      await page.getByRole("textbox").all()
-    ).entries()) {
-      if (index > 0) await field.fill(String(index).padEnd(30, "W"));
+    const names = await page.getByRole("combobox").all();
+    expect(names).toHaveLength(18);
+    for (const [index, field] of names.entries()) {
+      await field.fill(String(index + 1).padEnd(30, "W"));
     }
     await expectNoSidewaysScroll(page);
     await lookAtPage(page);

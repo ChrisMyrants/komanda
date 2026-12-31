@@ -39,7 +39,7 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 | 3.1 | Storage on the device, resume a game | done |
 | 3.2 | List and details of past games | done |
 | 3.3 | Export and import | done |
-| 3.4 | Suggest names and commanders used before; optional note | todo |
+| 3.4 | Suggest names and commanders used before; optional note | done |
 
 ## Step 4: Statistics and offline
 | ID | Task | Status |
@@ -53,6 +53,15 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 | 5.1 | Confirm the hosting; check the name and Wizards' fan content policy | todo |
 | 5.2 | Release started only by the owner | todo |
 | 5.3 | Full test, from idea to release, run from a phone | todo |
+
+## Waiting for the owner
+
+- Try on a real phone, which no review can do: saving and reopening a game (3.1), past games and
+  the back button or back swipe (3.2), saving and loading a copy (3.3), and the suggestions on
+  the last card with the phone keyboard open, and the note (3.4). He confirmed only the version
+  of 2.5. Problems with saving come before new tasks.
+- The checkpoint after step 2: a real game with the group, and the questions in the follow-ups.
+- The repository is public and has no licence. He knows; decide it in step 5.
 
 ## Small follow-ups
 
@@ -90,6 +99,15 @@ Found in reviews. None blocks other work.
 - Copies: a quick double tap on "Save a copy" can download the same file twice. Saving does not
   warn when the file is over 50 MB, which is over 1000 long games, and could not be loaded. A
   file in a cloud that never arrives leaves "Loading the copy…" until a reload.
+- Suggestions, all minor: typing "o" does not find "Ø"; names added or deleted in another tab
+  are noticed when the setup screen opens again; a tap within half a second after choosing a
+  suggestion is ignored; if the storage never answers about the last game there are none.
+- Another tab that looks for names can make a save wait for a few milliseconds. A page closed in
+  just that moment loses its last tap. Measured in 3.4, very unlikely, see decision 24.
+- Tests, for 3.4: nothing fails if the search for names stops in `useEffect` instead of
+  `useLayoutEffect`, if names are not loaded again when a copy finishes on the setup screen, or
+  if the bar with the message about saving no longer sticks to the bottom of the result screen.
+- With a phone keyboard open, the message about saving may be behind it on the result screen.
 - `src/storage/.gitkeep` is no longer needed. Deleting it needs the owner's approval.
 
 ## Task template

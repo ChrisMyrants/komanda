@@ -7,6 +7,8 @@ export interface SavedGame {
   readonly putAside: readonly string[];
   /** Whether the question about the winner was answered with "Keep playing". */
   readonly winnerPutAside: boolean;
+  /** What people wrote about the game. Missing when they wrote nothing. */
+  readonly note?: string;
 }
 
 /** A game that goes on the screen. */
@@ -40,6 +42,7 @@ export interface ReadablePastGame {
   readonly id: string;
   readonly startedAt: Time;
   readonly game: Game;
+  readonly note?: string;
 }
 
 export interface UnreadablePastGame {
@@ -125,6 +128,15 @@ export interface GameStorage {
    * and the first ones can already be shown. It changes nothing on the device.
    */
   loadPastGames(): AsyncIterable<readonly PastGame[]>;
+  /**
+   * Every saved game that can be read, in any order, to find the names in them. It
+   * changes nothing on the device, and never makes a save wait for more than a moment, in
+   * any tab. The price: a game that changes meanwhile can be missing or in an older state.
+   *
+   * `stop` ends it at once, and then it fails. A save that is sent after that does not
+   * wait for it at all.
+   */
+  loadGamesForNames(stop: AbortSignal): Promise<readonly Game[]>;
   /**
    * Deletes this game, whichever tab it belongs to. No tab that has it open can save it
    * again. When the device refuses, the game is still there. When it gives no answer in

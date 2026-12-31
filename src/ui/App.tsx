@@ -38,6 +38,8 @@ export function App({ storage }: { storage: GameStorage }) {
   const [notices, setNotices] = useState<Notices>({});
   /** The setup screen shows the notice about this game. */
   const [lastGameId, setLastGameId] = useState(UNKNOWN_GAME);
+  /** Counts the games that people have left, but that are still being saved or deleted. */
+  const [leavingCount, setLeavingCount] = useState(0);
   const copies = useCopies(storage);
 
   // In development React runs this twice. That does no harm, and only the answer to
@@ -90,13 +92,19 @@ export function App({ storage }: { storage: GameStorage }) {
     ignoreTapsForAMoment();
   }
 
-  function goToSetup(lastGame: Game, notice?: SetupNotice) {
+  function goToSetup(
+    lastGame: Game,
+    leaving: Promise<unknown>,
+    notice?: SetupNotice,
+  ) {
     setForm(createFormFromGame(lastGame));
     setHasMoved(true);
     setPage({ type: "setup" });
     setLastGameId(lastGame.id);
     changeNotice(lastGame.id, notice);
     ignoreTapsForAMoment();
+    setLeavingCount((count) => count + 1);
+    void leaving.finally(() => setLeavingCount((count) => count - 1));
   }
 
   /**
@@ -136,6 +144,10 @@ export function App({ storage }: { storage: GameStorage }) {
       return (
         <SetupScreen
           form={form}
+          storage={storage}
+          // Not before the last game is saved or deleted: its names count, and looking for
+          // names must not get in the way of that.
+          gamesVersion={leavingCount > 0 ? undefined : copies.loadCount}
           takesFocus={hasMoved}
           notice={notices[lastGameId]}
           hasUnsavedResult={Object.entries(notices).some(

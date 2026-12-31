@@ -1,3 +1,4 @@
+import type { Game } from "../game/game";
 import {
   APP,
   ENDED_TABS,
@@ -25,6 +26,9 @@ import { GAMES_PER_PART, inParts } from "./inParts";
 
 /** The key in the store APP with the ID of the open game. */
 const OPEN_GAME = "open-game";
+
+/** Few enough that neither a save nor someone who types notices one read of this size. */
+const GAMES_PER_SHORT_READ = 5;
 
 /** Different in every tab, and after every reload. */
 const tabId = createRandomId();
@@ -82,6 +86,23 @@ export const indexedDbStorage: GameStorage = {
   async *loadPastGames() {
     const newestFirst = sortNewestFirst(await readAllRecords());
     for await (const part of inParts(newestFirst)) yield part.map(readPastGame);
+  },
+
+  loadGamesForNames(stop) {
+    return withLimit(async (limit, startAgain) => {
+      const games: Game[] = [];
+      let lastId: IDBValidKey | undefined;
+      while (true) {
+        const records = await readFewRecords(lastId, limit);
+        startAgain();
+        for (const past of records.map(readPastGame)) {
+          if (past.type === "game") games.push(past.game);
+        }
+        if (records.length < GAMES_PER_SHORT_READ) return games;
+        // Every record has an ID, because the database finds it by that.
+        lastId = fieldsOf(records.at(-1)).id as IDBValidKey;
+      }
+    }, stop);
   },
 
   async deletePastGame(gameId) {
@@ -150,6 +171,32 @@ function readAllRecords(): Promise<unknown[]> {
       (transaction) => resultOf(transaction.objectStore(GAMES).getAll()),
       limit,
     ),
+  );
+}
+
+/**
+ * The records that come after this ID, but only a few. Each call is a transaction of its
+ * own: a save has to wait for the one that is running, in every tab, and is lost if its
+ * page is closed before. Between two calls the save gets its turn.
+ */
+function readFewRecords(
+  lastId: IDBValidKey | undefined,
+  limit: AbortSignal,
+): Promise<unknown[]> {
+  return runTransaction(
+    "readonly",
+    (transaction) => {
+      const range =
+        lastId === undefined ? null : IDBKeyRange.lowerBound(lastId, true);
+      const games = transaction.objectStore(GAMES);
+      const records = resultOf(games.getAll(range, GAMES_PER_SHORT_READ));
+      // Nothing follows, so the browser can end it without waiting for this page, which
+      // may be slow.
+      transaction.commit();
+      return records;
+    },
+    limit,
+    "keep-connection",
   );
 }
 
@@ -224,11 +271,14 @@ async function sendGame(
 /**
  * Stops the work when the database does not answer, so that nothing happens later. Work
  * with many steps calls `startAgain` after each answer, because only silence counts.
+ * `stop` is for work that can also become useless: it ends the work at once.
  */
 async function withLimit<Result>(
   work: (limit: AbortSignal, startAgain: () => void) => Promise<Result>,
+  stop?: AbortSignal,
 ): Promise<Result> {
   const limit = new AbortController();
+  stop?.addEventListener("abort", () => limit.abort());
   const start = () => setTimeout(() => limit.abort(), LONGEST_WAIT_MS);
   let timer = start();
   function startAgain() {

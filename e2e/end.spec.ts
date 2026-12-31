@@ -18,6 +18,7 @@ import {
   FOUR,
   inDialog,
   marks,
+  noteField,
   middleOf,
   openEndGame,
   openPanel,
@@ -634,6 +635,8 @@ test("the keyboard only: end a game, undo, and start a new one", async ({
   await expect(heading).toBeFocused();
 
   await keyboard.press("Tab");
+  await expect(noteField(page)).toBeFocused();
+  await keyboard.press("Tab");
   await expect(button(page, "Undo")).toBeFocused();
   await keyboard.press("Enter");
   await expect(page.getByText("Undone: Marco wins the game")).toBeVisible();
@@ -660,7 +663,7 @@ test("the keyboard only: end a game, undo, and start a new one", async ({
   await keyboard.press("Enter");
   await expect(heading).toHaveText("Marco wins the game");
 
-  for (let i = 0; i < 3; i++) await keyboard.press("Tab");
+  for (let i = 0; i < 4; i++) await keyboard.press("Tab");
   await expect(button(page, "New game")).toBeFocused();
   await keyboard.press("Enter");
   await expectNames(page, TWO);
