@@ -662,8 +662,11 @@ test("the keyboard only: save a copy and load it", async ({ page }) => {
   await expect(button(page, "Save a copy")).toBeFocused();
 
   await keyboard.press("Tab");
-  await expect(button(page, "Load a copy")).toBeFocused();
+  // Before the check of the focus, not after it. Playwright asks the page to report the
+  // list of files, and on a slow computer a key can overtake that. The check waits for an
+  // answer from the page, so by then the page has also heard the question before it.
   const opening = page.waitForEvent("filechooser");
+  await expect(button(page, "Load a copy")).toBeFocused();
   await keyboard.press("Space");
   await (
     await opening
