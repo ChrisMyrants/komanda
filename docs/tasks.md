@@ -54,6 +54,20 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 | 5.2 | Release started only by the owner | doing |
 | 5.3 | Full test, from idea to release, run from a phone | todo |
 
+## Step 6: Version and release notes, after the release of 1.0.0
+| ID | Task | Status |
+|---|---|---|
+| 6.1 | Show the version in the app, with the notes of every release | todo |
+| 6.2 | Publishing checks the version and its notes, and makes the release on GitHub | todo |
+
+The owner asked for this on 31 December 2026. The plan, to be agreed when each task starts:
+- 6.1: the setup screen shows the version that is running, also offline. A tap opens a page with
+  the notes of all releases, the newest first, starting with 1.0.0. The number and the notes are
+  each written in one place only, and a check fails if a version has no notes. It becomes 1.1.0.
+- 6.2: publishing stops if the version was released before or has no notes. After publishing, it
+  makes the tag and the release on GitHub, with the same notes as in the app. Until then, Luke
+  does this by hand.
+
 ## Current task
 
 ### 5.2: Prepare release 1.0.0

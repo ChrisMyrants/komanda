@@ -33,6 +33,7 @@ Never ask for, read, print or commit passwords, tokens or keys.
 ## Working rules
 
 - One task at a time, each on its own branch.
+- Every version that goes online has a new version number and release notes: decision 33.
 - Stay within the task. Report other problems instead of fixing them.
 - Report results as they are. If a test fails or was not run, say so.
 - Code, comments, commits and documents are in English.

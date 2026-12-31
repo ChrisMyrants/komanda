@@ -239,6 +239,15 @@ code and reuse it. It covers only our own work, nothing that belongs to Wizards.
 release with notes on GitHub. The same number is in `package.json`. Fixes raise the last number.
 **Why:** the tag always names code that people really use, and only the owner starts a release.
 
+### 33. Every published version has its own number and notes
+The owner asked for this on 31 December 2026. A change that goes online raises the version: the
+last number for fixes, the middle one for something new, the first one for a big change. Notes say
+in plain words what is different for the people who use the app. They are prepared with the change
+and are part of the review. **Why:** everyone can see which version is running and what it brought.
+
+The owner still approves each publication. That one approval covers publishing, the tag and the
+release notes on GitHub, because they belong together.
+
 ## Known risk
 
 Data lives on one device, and the browser can delete it. Export exists from

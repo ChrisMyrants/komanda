@@ -45,6 +45,10 @@ the result is saved, so history and statistics need almost no typing.
 Accounts, sync between devices, a server, card search or images, tournament
 timers, best-of-three matches, app store versions.
 
+## After version 1
+
+- The app shows which version is running, and the notes of every release.
+
 ## Done means
 
 - A four-player game can be played from setup to saved result on a phone.
