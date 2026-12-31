@@ -20,9 +20,10 @@ version, and anyone with the address can open it.
 
 Open the address above with a connection first.
 
-- **iPhone**: in Safari, tap Share, then **Add to Home Screen**. If it offers **Open as
-  Web App**, leave that on.
-- **Android**: in Chrome, open the menu, then **Add to home screen** or **Install app**.
+- **iPhone**: in Safari, tap Share, then **Add to Home Screen**. You may have to scroll down
+  the list to find it. If it offers **Open as Web App**, leave that turned on.
+- **Android**: in Chrome, tap More (the three dots), then **Install and create shortcut**,
+  then **Install**. Older versions say **Add to home screen** or **Install app** instead.
 
 Then open it once from its icon while there is still a connection, and give it a few
 seconds to store its files. From then on it also opens without one.
