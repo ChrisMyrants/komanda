@@ -10,7 +10,8 @@ in the middle of the table.
 - **Set up a game** for 2 to 6 players with one or two commanders each. Names and commanders used
   before are suggested.
 - **Keep score** of life, commander damage and poison, with undo and a full history.
-- **Nobody is out by mistake:** the app suggests it, and a person confirms.
+- **You decide who is out.** At 0 life, 21 combat damage from one commander or 10 poison, the app
+  only asks. A player can also concede, and undo brings them back.
 - **Close it at any time.** Every change is saved on the phone, and the game goes on where it was.
 - **Look back** at past games with their final standings and notes, and at the win rates of players
   and commanders.

@@ -81,6 +81,8 @@ browser tests) on every pull request and every push to `main`.
 
 ## Publishing
 
+If the app has changed, it first needs a new number and notes: see "Making a release" below.
+
 Merging changes nothing online. Publishing is a separate step, started by hand, and it
 also works from the browser of a phone:
 
@@ -96,16 +98,20 @@ because an old run publishes the old code.
 
 ## Making a release
 
-Only the owner decides when there is a release. These are the steps, for version 1.0.0:
+Every version of the app that goes online has its own number and release notes. Only the owner
+decides when that happens. These are the steps, with version 1.0.0 as the example:
 
-1. Check that `package.json` on `main` has the number of the release.
+1. Before publishing, check on `main` that `package.json` has the new number, and that
+   [the release notes](docs/release-notes.md) have a part for it. Both are prepared together
+   with the change. The last number goes up for fixes (1.0.1), the middle one for something
+   new (1.1.0), and the first one for a big change (2.0.0).
 2. Publish `main` as described above, and check the app online.
-3. On GitHub, create a release with the new tag `v1.0.0` on the commit that was published,
-   and write in its notes what the version does.
+3. On GitHub, open [a new release](https://github.com/ChrisMyrants/komanda/releases/new).
+   Under **Choose a tag**, type `v1.0.0` and create it. Leave **Target** on `main`. Copy the
+   notes of this version from the release notes, and publish the release.
 
-If `main` has moved on since it was published, choose the published commit for the tag, not
-the newest one. A later version that only fixes mistakes raises the last number, such as
-1.0.1.
+Merge nothing into `main` between steps 2 and 3: the tag must name the code that is online. If
+it happened anyway, publish again first.
 
 ## Unofficial
 

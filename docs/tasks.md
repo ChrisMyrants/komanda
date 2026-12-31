@@ -65,8 +65,9 @@ The owner asked for this on 31 December 2026. The plan, to be agreed when each t
   the notes of all releases, the newest first, starting with 1.0.0. The number and the notes are
   each written in one place only, and a check fails if a version has no notes. It becomes 1.1.0.
 - 6.2: publishing stops if the version was released before or has no notes. After publishing, it
-  makes the tag and the release on GitHub, with the same notes as in the app. Until then, Luke
-  does this by hand.
+  makes the tag and the release on GitHub, with the same notes as in the app. Decision 32 asks for
+  a check of the app online before the tag: keep that check, or change the decision. Until then,
+  Luke does this by hand.
 
 ## Current task
 
