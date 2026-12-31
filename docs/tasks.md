@@ -51,7 +51,7 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 | ID | Task | Status |
 |---|---|---|
 | 5.1 | Confirm the hosting; check the name and Wizards' fan content policy | done |
-| 5.2 | Release started only by the owner | review |
+| 5.2 | Release started only by the owner | doing |
 | 5.3 | Full test, from idea to release, run from a phone | todo |
 
 ## Step 6: Version and release notes, after the release of 1.0.0
@@ -69,29 +69,6 @@ The owner asked for this on 31 December 2026. The plan, to be agreed when each t
   a check of the app online before the tag: keep that check, or change the decision. Until then,
   Luke does this by hand.
 
-## Current task
-
-### 5.2: Prepare release 1.0.0
-Goal: everything is ready, so that the owner can release version 1.0.0 with one decision.
-
-Acceptance criteria:
-1. The version is 1.0.0 in `package.json` and in both places of `package-lock.json`. Nothing else
-   in these files changes.
-2. The README describes komanda as version 1, not as a test version, and stays true. It still says
-   that anyone with the address can open the app, and that games exist only on the device.
-3. The README and the comments in `.github/workflows/publish.yml` describe publishing without the
-   words "test version". The README also says how a release is made: the owner decides, `main` is
-   published, and the published commit gets the tag `v1.0.0` and a release with notes on GitHub.
-4. In `publish.yml` only comments change. What it does stays the same, line by line.
-5. The app does not change: the files in `dist/` are the same, byte for byte, as built from `main`.
-6. All six check commands pass. No test and no package changes.
-7. `docs/release-notes.md` has notes for 1.0.0 that are true and easy to understand.
-
-Out of scope: publishing, tags, the release itself, showing the version in the app, new features.
-
-After the merge, only when the owner says so: publish `main`, check the files online, then create
-the tag and the release on GitHub on that commit.
-
 ## Waiting for the owner
 
 - Try on a real phone, which no review can do: saving and reopening a game (3.1), past games and
@@ -102,6 +79,8 @@ the tag and the release on GitHub on that commit.
 - He said on 31 December 2026 that the version of 4.2 works on his phone, without naming the phone
   or what he tried. If it is an iPhone, "Save a copy" inside the installed app matters most: it is
   the only way to keep a backup.
+- 5.2 is prepared and reviewed. Once merged, and only when he says so: publish `main`, check the files
+  online, then create the tag `v1.0.0` and the release with the notes. Then 5.2 is done.
 - When to release 1.0.0: after a real game, as `docs/requirements.md` asks, or before it. If before,
   record that he chose to skip this condition.
 - The checkpoint after step 2: a real game with the group, and the questions in the follow-ups.
