@@ -5,12 +5,16 @@ import { saveCopy } from "./copiesPage";
 import { openPastGames } from "./pastGamesPage";
 import { button, expectStarted, fillPlayers, lookAtPage } from "./setupPage";
 
+// The script that stores the app for offline use asks for files too.
+test.use({ serviceWorkers: "allow" });
+
 // GitHub Pages serves the app in the folder /komanda/, and another host may use the
 // root. Both must work with the same dist/, so each test serves it in one of the two
 // places, from a server of its own.
 for (const base of ["/komanda/", "/"]) {
   test(`works under ${base}, and asks for no file outside it`, async ({
     page,
+    context,
   }) => {
     const server = await preview({ base, preview: { port: 4174 } });
     try {
@@ -19,9 +23,10 @@ for (const base of ["/komanda/", "/"]) {
 
       const inside: string[] = [];
       const outside: string[] = [];
-      page.on("request", (request) => {
+      // Not page.on: that leaves out the requests of the script for offline use.
+      context.on("request", (request) => {
         const url = request.url();
-        // "data:" addresses, such as the empty icon, are not files.
+        // "data:" addresses are not files.
         if (url.startsWith("data:")) return;
         (url.startsWith(folder) ? inside : outside).push(url);
       });
@@ -30,6 +35,10 @@ for (const base of ["/komanda/", "/"]) {
       expect(outside).toEqual([]);
       // The page, its script and its styles: proof that the list above sees files.
       expect(inside.length).toBeGreaterThanOrEqual(3);
+      await page.evaluate(() => navigator.serviceWorker.ready);
+      // Only the script for offline use asks for this one.
+      expect(inside).toContain(`${folder}icon-maskable-512.png`);
+      expect(outside).toEqual([]);
 
       // The past games are not an address of their own, also in a folder.
       await openPastGames(page);
