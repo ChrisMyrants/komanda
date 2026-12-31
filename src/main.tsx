@@ -27,6 +27,8 @@ async function prepareForOffline() {
     const registration = await navigator.serviceWorker.register("sw.js");
     // Looks for a new version now. By itself the browser may do that later.
     if (registration.active) await registration.update();
+    // Lets it look for stored files that have disappeared. The content does not matter.
+    registration.active?.postMessage("loaded");
   } catch {
     // The browser cannot do it, or there is no connection. The app works the same.
   }
