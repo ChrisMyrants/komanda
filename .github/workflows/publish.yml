@@ -1,4 +1,4 @@
-# Puts the test version online: https://chrismyrants.github.io/komanda/
+# Puts the app online: https://chrismyrants.github.io/komanda/
 # It starts only by hand: Actions > Publish > Run workflow.
 name: Publish
 

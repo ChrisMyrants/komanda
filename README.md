@@ -3,8 +3,8 @@
 A life counter and match tracker for Commander games. One phone on the table
 keeps score, and the game history builds itself.
 
-Status: a game can be played from setup to the final standings, with life totals,
-commander damage, poison, elimination, undo and history. Every change is saved on the
+This is version 1. A game can be played from setup to the final standings, with life
+totals, commander damage, poison, elimination, undo and history. Every change is saved on the
 device, so closing or reloading the app loses nothing. Past games are in a list, with their
 details, and can be deleted there. The games exist only in the browser of that one device.
 "Save a copy" in the past games puts all of them in a file, and "Load a copy" adds the
@@ -13,8 +13,8 @@ names and commanders of the saved games, and a finished game can have a note.
 "Statistics" shows how often each player and each commander wins. After the first visit
 the app also opens and works without a connection, and it can be put on the home screen.
 
-Try it on any phone: **https://chrismyrants.github.io/komanda/**. This is a test
-version, and anyone with the address can open it.
+Open it on any phone: **https://chrismyrants.github.io/komanda/**.
+Anyone with the address can open it.
 
 ## On the home screen
 
@@ -79,7 +79,7 @@ the pictures in `public/` from it.
 GitHub runs all the checks above (lint, formatting, types, logic tests, build and
 browser tests) on every pull request and every push to `main`.
 
-## Publishing the test version
+## Publishing
 
 Merging changes nothing online. Publishing is a separate step, started by hand, and it
 also works from the browser of a phone:
@@ -93,6 +93,19 @@ also works from the browser of a phone:
 The run repeats all the checks and publishes only if they pass. From any other branch
 it is skipped. To publish again, start a new run instead of repeating an old one,
 because an old run publishes the old code.
+
+## Making a release
+
+Only the owner decides when there is a release. These are the steps, for version 1.0.0:
+
+1. Check that `package.json` on `main` has the number of the release.
+2. Publish `main` as described above, and check the app online.
+3. On GitHub, create a release with the new tag `v1.0.0` on the commit that was published,
+   and write in its notes what the version does.
+
+If `main` has moved on since it was published, choose the published commit for the tag, not
+the newest one. A later version that only fixes mistakes raises the last number, such as
+1.0.1.
 
 ## Unofficial
 
