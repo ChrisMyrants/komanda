@@ -17,6 +17,7 @@ import {
 import {
   buildVersion,
   expectVersion,
+  readAbout,
   readVersionFile,
   Site,
   storeNames,
@@ -24,6 +25,7 @@ import {
   waitUntilStored,
 } from "./offlineSite";
 import { openPastGames, savedGame, title, win } from "./pastGamesPage";
+import { expectReleaseNotes, openReleaseNotes } from "./releaseNotesPage";
 import {
   button,
   expectStarted,
@@ -187,6 +189,33 @@ test("a new version waits for a later opening and never changes an open game", a
   await expectVersion(page, 2);
   await expectLife(page, "Anna", 38);
   await expectLife(page, "Marco", 39);
+});
+
+test("the version and its notes are those of the code that runs", async ({
+  page,
+}) => {
+  const [older, newer] = [await readAbout(1), await readAbout(2)];
+  await visit(page);
+  await openReleaseNotes(page, older);
+  await expectReleaseNotes(page, older);
+
+  // The new version is online and stored, but this opening still runs the old one.
+  await site.publish(2);
+  await page.reload();
+  await expect.poll(async () => (await storeNames(page)).length).toBe(2);
+  await waitUntilStored(page);
+  await expectVersion(page, 1);
+  await openReleaseNotes(page, older);
+  await expectReleaseNotes(page, older);
+
+  // Offline, and with the step in the history that the old version has left.
+  await site.stop();
+  await page.reload();
+  await expectVersion(page, 2);
+  await openReleaseNotes(page, newer);
+  await expectReleaseNotes(page, newer);
+  await button(page, "Back").tap();
+  await expect(button(page, "Start game")).toBeVisible();
 });
 
 test("a broken download changes nothing, and a later one succeeds", async ({

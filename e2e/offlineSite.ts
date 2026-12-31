@@ -7,9 +7,29 @@ import { build, preview, type PreviewServer } from "vite";
 /** The folder with each version of the app. The first is the one that is released. */
 const versionFolders = new Map([[1, "dist"]]);
 
-/** Builds a newer version, which differs in the page and in its script. */
+/** What `package.json` and the release notes say in the build of a version. */
+export async function readAbout(version: number) {
+  const about = await readPackage();
+  const notes = await readFile("docs/release-notes.md", "utf8");
+  if (version === 1) return { number: about.version, notes };
+  // Higher than the real one, whatever that is.
+  const number = `${Number.parseInt(about.version) + version - 1}.0.0`;
+  const added = `## ${number}\n\nNews of build ${version}.\n\n## `;
+  return { number, notes: notes.replace("## ", () => added) };
+}
+
+async function readPackage(): Promise<{ version: string }> {
+  return JSON.parse(await readFile("package.json", "utf8"));
+}
+
+/**
+ * Builds a newer version, which differs in the page, in its script, in its number and in
+ * the release notes.
+ */
 export async function buildVersion(version: number) {
   const outDir = `test-results/version-${version}`;
+  const { number, notes } = await readAbout(version);
+  const newPackage = { ...(await readPackage()), version: number };
   await build({
     logLevel: "error",
     build: { outDir, emptyOutDir: true },
@@ -22,6 +42,19 @@ export async function buildVersion(version: number) {
           id.endsWith("/src/main.tsx")
             ? `${code}\ndocument.documentElement.dataset.version = "${version}";`
             : undefined,
+      },
+      {
+        name: "test-release-notes",
+        // Before Vite reads the real files.
+        enforce: "pre",
+        load: (id) => {
+          if (id.endsWith("/package.json") && !id.includes("/node_modules/")) {
+            return JSON.stringify(newPackage);
+          }
+          if (id.endsWith("/docs/release-notes.md?raw")) {
+            return `export default ${JSON.stringify(notes)};`;
+          }
+        },
       },
     ],
   });
