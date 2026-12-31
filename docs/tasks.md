@@ -51,13 +51,17 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 | ID | Task | Status |
 |---|---|---|
 | 5.1 | Confirm the hosting; check the name and Wizards' fan content policy | done |
-| 5.2 | Release started only by the owner | doing |
+| 5.2 | Release started only by the owner | done |
 | 5.3 | Full test, from idea to release, run from a phone | todo |
+
+Version 1.0.0 was released on 31 December 2026. The owner chose to release before the real game
+night that `docs/requirements.md` asks for. That game is still open, and fixes from it get a
+version of their own.
 
 ## Step 6: Version and release notes, after the release of 1.0.0
 | ID | Task | Status |
 |---|---|---|
-| 6.1 | Show the version in the app, with the notes of every release | todo |
+| 6.1 | Show the version in the app, with the notes of every release | doing |
 | 6.2 | Publishing checks the version and its notes, and makes the release on GitHub | todo |
 
 The owner asked for this on 31 December 2026. The plan, to be agreed when each task starts:
@@ -69,6 +73,55 @@ The owner asked for this on 31 December 2026. The plan, to be agreed when each t
   a check of the app online before the tag: keep that check, or change the decision. Until then,
   Luke does this by hand.
 
+## Current task
+
+### 6.1: Version and release notes in the app
+Goal: everyone can see which version is running, and what each version brought.
+
+Acceptance criteria:
+
+Version
+1. At the bottom of the setup screen, after the note about Wizards, a button says "Version 1.1.0".
+   It shows the version that is running, not the newest one online, and is right offline and right
+   after an update.
+2. A quick double tap on "Start game" never hits it, and it covers nothing. The rest of the setup
+   screen works as before.
+
+Page
+3. The button opens the page "Release notes": which version is running, then the notes of all
+   versions up to it, the newest first. The running one is marked, not only by colour.
+4. "Back" and the back button of the phone lead to the setup screen with the form as it was. A
+   reload leads to the setup screen and leaves no step in the history of the browser. Past games
+   and statistics work as before.
+5. The page works offline and loads nothing from outside the app. Opening it touches no saved game.
+6. At 360x640 nothing scrolls sideways or is cut off, also with text at 150% on the new page.
+   Buttons are at least 44 px high, contrast is at least 4.5 to 1, everything works with the
+   keyboard, and a screen reader finds a heading for each version and real lists.
+
+One source
+7. The number is written only in `package.json` (and its lock file), and the notes only in
+   `docs/release-notes.md`. The app takes both at build time. A small part of Markdown is enough:
+   headings of versions, paragraphs, lists and bold text. The notes are shown as text, never as HTML.
+8. A check that runs on GitHub fails if the version in `package.json` has no notes or is not the
+   newest one in the notes, if a version is there twice, in the wrong order or without text, or if
+   the notes use Markdown that the app does not show.
+9. The version is 1.1.0, and the notes have a part for it in words for the people who use the app.
+
+Both
+10. What worked before still works, and no test is removed or weakened. The database is unchanged, no
+    new packages, all six check commands pass, and the README is true.
+
+Required tests:
+- a. Logic tests for reading the notes: the real file, and each mistake in criterion 8.
+- b. Browser: the version on the setup screen is the one in `package.json`; the page shows all
+  versions in order with their text; back, "Back" and reload; past games and statistics after it.
+- c. Browser: after an update from an older build, the page shows the new version and notes when the
+  new version runs, and the old ones before. It works offline.
+- d. Browser: a double tap on "Start game" does not hit the button; layout at 360x640; keyboard only.
+
+Out of scope: a message about a new version, dates, the version during a game, notes in other
+languages, publishing and the release on GitHub (6.2).
+
 ## Waiting for the owner
 
 - Try on a real phone, which no review can do: saving and reopening a game (3.1), past games and
@@ -79,10 +132,6 @@ The owner asked for this on 31 December 2026. The plan, to be agreed when each t
 - He said on 31 December 2026 that the version of 4.2 works on his phone, without naming the phone
   or what he tried. If it is an iPhone, "Save a copy" inside the installed app matters most: it is
   the only way to keep a backup.
-- 5.2 is prepared and reviewed. Once merged, and only when he says so: publish `main`, check the files
-  online, then create the tag `v1.0.0` and the release with the notes. Then 5.2 is done.
-- When to release 1.0.0: after a real game, as `docs/requirements.md` asks, or before it. If before,
-  record that he chose to skip this condition.
 - The checkpoint after step 2: a real game with the group, and the questions in the follow-ups.
 
 ## Small follow-ups

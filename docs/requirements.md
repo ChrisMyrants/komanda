@@ -54,3 +54,5 @@ timers, best-of-three matches, app store versions.
 - A four-player game can be played from setup to saved result on a phone.
 - Closing the app in the middle of a game loses nothing.
 - It has been used in at least one real game night.
+
+The owner released 1.0.0 before the last point was met. It is still open.
