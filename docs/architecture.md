@@ -202,6 +202,10 @@ A new version is downloaded in the background and used from a later opening on. 
 reloads by itself. **Why:** a reload in the middle of a game is worse than a version that comes
 one opening later. A version is used only when all its files are there.
 
+If stored files are lost later, the worker stores them again at the next opening with a
+connection. Until then the page comes from the server. **Why:** a worker stays on the phone and is
+hard to take back, so it must be able to repair itself.
+
 ### 27. On an iPhone, the app on the home screen has its own saved games
 Safari and an app on the home screen do not share storage. Games move with a copy (decision 22).
 **Why:** this is how iOS works, and the app cannot change it.
