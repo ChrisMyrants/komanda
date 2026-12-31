@@ -610,6 +610,42 @@ test("the back button of the browser goes one page back, and never further", asy
   expect(page.url()).toBe("about:blank");
 });
 
+test("the first tap after a reload counts, also when the step back comes late", async ({
+  page,
+}) => {
+  await openListWith(page, THREE_GAMES);
+  // A reload here leads to the setup screen, and the app goes a step back in the history.
+  // The browser may do that only after the screen is there, which this makes sure of.
+  await page.addInitScript(() => {
+    const go = window.history.go.bind(window.history);
+    window.history.go = (steps) => {
+      const watcher = new MutationObserver(() => {
+        if (!document.querySelector(".app-name")) return;
+        watcher.disconnect();
+        // After the next frame, when the screen has started to listen.
+        requestAnimationFrame(() => setTimeout(() => go(steps)));
+      });
+      watcher.observe(document, { childList: true, subtree: true });
+    };
+    window.addEventListener("popstate", () =>
+      Object.assign(window, { hasSteppedBack: true }),
+    );
+  });
+  await page.reload();
+  await page.waitForFunction(() => "hasSteppedBack" in window);
+  await expect(title(page)).toHaveText("komanda");
+  // Without looking at the page first: nothing has moved.
+  await button(page, "Past games").tap();
+  await expectListPage(page);
+  await expectList(page, [NEW, OPEN, OLD]);
+
+  // The step back was made: one more leads to the setup screen, and the next one out.
+  await page.goBack();
+  await expect(button(page, "Start game")).toBeVisible();
+  await page.goBack();
+  expect(page.url()).toBe("about:blank");
+});
+
 test("during a game the back button leaves the app, as before", async ({
   page,
 }) => {

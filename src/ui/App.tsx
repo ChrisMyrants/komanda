@@ -68,6 +68,7 @@ export function App({ storage }: { storage: GameStorage }) {
   // The back and forward buttons lead through the past games, the statistics and the
   // release notes, and to the setup screen.
   const usesHistory = page.type !== "loading" && page.type !== "game";
+  const isSetup = page.type === "setup";
   useEffect(() => {
     // The game does not take part in this: there, the back button leaves the app. So
     // does the first page after a reload, which is never one of those.
@@ -76,10 +77,14 @@ export function App({ storage }: { storage: GameStorage }) {
       return onMove(goToFirstStep);
     }
     return onMove(() => {
-      setPage(readPlace() ?? { type: "setup" });
+      const place = readPlace();
+      // After a reload, the step back above can arrive when the setup screen is already
+      // there. Nothing changes under the finger then, so the first tap must count.
+      if (!place && isSetup) return;
+      setPage(place ?? { type: "setup" });
       ignoreTapsForAMoment();
     });
-  }, [usesHistory]);
+  }, [usesHistory, isSetup]);
 
   function openPlace(place: Place) {
     addStep(place);
