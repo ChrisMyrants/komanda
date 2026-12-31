@@ -62,7 +62,7 @@ version of their own.
 | ID | Task | Status |
 |---|---|---|
 | 6.1 | Show the version in the app, with the notes of every release | done |
-| 6.2 | Publishing checks the version and its notes, and makes the release on GitHub | todo |
+| 6.2 | Publishing checks the version and its notes, and makes the release on GitHub | doing |
 
 The owner asked for this on 31 December 2026. The plan, to be agreed when each task starts:
 - 6.1: the setup screen shows the version that is running, also offline. A tap opens a page with
@@ -72,6 +72,43 @@ The owner asked for this on 31 December 2026. The plan, to be agreed when each t
   makes the tag and the release on GitHub, with the same notes as in the app. Decision 32 asks for
   a check of the app online before the tag: keep that check, or change the decision. Until then,
   Luke does this by hand.
+
+## Current task
+
+Version 1.1.0 was released by hand on 1 January 2027, with the notes of `docs/release-notes.md`.
+
+### 6.2: Publishing makes the release
+Goal: one start of "Publish" does the whole release, and no step can be forgotten.
+
+Acceptance criteria:
+1. Publishing is still started only by hand, and works only from `main`.
+2. Before the checks, the run stops with a clear message if the version in `package.json` already has
+   a tag on another commit. If the tag is on this very commit, the run may publish again, but makes
+   no second release. So a run that broke off can be repeated.
+3. All checks run as today, and only the tested build is published. Missing or wrong notes stop the
+   run before anything is online, as `npm test` already does.
+4. After publishing, the run compares every file online with the tested build, also `sw.js`. It
+   gives the servers of GitHub some minutes to deliver the new files, then fails with a message that
+   names the file. Then there is no tag and no release.
+5. Only after that, it makes the tag, such as `v1.1.1`, on the published commit, and a release
+   "komanda 1.1.1" with the notes of this version and nothing else. Lines that are wrapped in the file
+   are joined, because GitHub would show each break. The notes of 1.0.0 and 1.1.0 made this way are
+   the same as those that are on GitHub now.
+6. Only the last job may write to the repository. It runs no installed package, and only the step
+   that makes the release sees the token. Actions are pinned to a commit, as before. No secrets, no
+   new packages, no new actions from others than GitHub.
+7. Text from the repository is never put into a shell command, so notes can hold any sign.
+8. What is decided in code (reading the version, the notes for GitHub, comparing files, what to do
+   with a tag that exists) has logic tests, with each case of 2, 4 and 5. The scripts can be run on
+   a computer without publishing anything.
+9. The README describes the new way from a phone, what to do when a run fails at each step, and no
+   longer asks for a release by hand.
+10. The app does not change: the files in `dist/` are the same as from `main`, and the version stays
+    1.1.0. No test is removed or weakened, and all six check commands pass.
+
+Cannot be tested before the next version: the whole run on GitHub. The review says what remains.
+
+Out of scope: raising the version by itself, publishing on every merge, changes to the app.
 
 ## Waiting for the owner
 
