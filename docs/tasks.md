@@ -61,7 +61,7 @@ version of their own.
 ## Step 6: Version and release notes, after the release of 1.0.0
 | ID | Task | Status |
 |---|---|---|
-| 6.1 | Show the version in the app, with the notes of every release | done |
+| 6.1 | Show the version in the app, with the notes of every release | doing |
 | 6.2 | Publishing checks the version and its notes, and makes the release on GitHub | todo |
 
 The owner asked for this on 31 December 2026. The plan, to be agreed when each task starts:
@@ -72,6 +72,24 @@ The owner asked for this on 31 December 2026. The plan, to be agreed when each t
   makes the tag and the release on GitHub, with the same notes as in the app. Decision 32 asks for
   a check of the app online before the tag: keep that check, or change the decision. Until then,
   Luke does this by hand.
+
+## Current task
+
+### 6.1, round 2: two browser tests that failed on GitHub
+The page and the version are built and approved. The checks of pull request 20 failed in
+`e2e/copies.spec.ts`, in two tests that this task did not change:
+- "a late answer: the games are there, and loading again adds none twice": after a reload, the tap
+  on "Past games" did not open the list. It also failed once in 25 runs on the owner's computer.
+- "the keyboard only: save a copy and load it": Space on "Load a copy" opened no file chooser.
+
+Acceptance criteria:
+1. The cause of each failure is known and shown, not guessed. If it cannot be found, the report says
+   so and what was tried.
+2. It is clear for each one whether the app or the test is wrong, and whether 1.0.0 has it too.
+3. A mistake in the app is fixed in the app, with a test that fails without the fix. A mistake in a
+   test is fixed without checking less. No retries, longer time limits or skipped tests to hide it.
+4. Both tests pass many times in a row under a load that made them fail before.
+5. All six check commands pass, and everything that 6.1 brought still works.
 
 ## Waiting for the owner
 
