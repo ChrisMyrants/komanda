@@ -50,7 +50,7 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 ## Step 5: Release
 | ID | Task | Status |
 |---|---|---|
-| 5.1 | Confirm the hosting; check the name and Wizards' fan content policy | doing |
+| 5.1 | Confirm the hosting; check the name and Wizards' fan content policy | review |
 | 5.2 | Release started only by the owner | todo |
 | 5.3 | Full test, from idea to release, run from a phone | todo |
 
