@@ -44,7 +44,7 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 ## Step 4: Statistics and offline
 | ID | Task | Status |
 |---|---|---|
-| 4.1 | Win rates by player and commander | doing |
+| 4.1 | Win rates by player and commander | review |
 | 4.2 | Offline use and home screen install | todo |
 
 ## Step 5: Release
