@@ -50,9 +50,42 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 ## Step 5: Release
 | ID | Task | Status |
 |---|---|---|
-| 5.1 | Confirm the hosting; check the name and Wizards' fan content policy | todo |
+| 5.1 | Confirm the hosting; check the name and Wizards' fan content policy | doing |
 | 5.2 | Release started only by the owner | todo |
 | 5.3 | Full test, from idea to release, run from a phone | todo |
+
+## Current task
+
+### 5.1: Unofficial note and licence
+Goal: the app says that it is unofficial, and the code has the licence that the owner chose. The
+hosting and the name are confirmed without a change: decisions 18 and 29 in `docs/architecture.md`.
+
+The note, word for word from Wizards' fan content policy:
+"komanda is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by
+Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast
+LLC."
+
+Acceptance criteria:
+1. The note is at the bottom of the setup screen, below everything else, as plain small text. "Fan
+   Content Policy" is a link to https://company.wizards.com/en/legal/fancontentpolicy.
+2. The link opens outside the page of the app, so the form and an installed app stay as they were.
+   The other page gets no access to the app and is not told where the visitor came from.
+3. The note is on no other screen. It never covers a field, a button or the suggestions, and it
+   changes nothing about how the setup screen works.
+4. At 360x640 with 6 players, and with text enlarged to 150%, it adds no sideways scrolling. The
+   text is at least 12 px, contrast is at least 4.5 to 1, the link can be seen without relying on
+   colour, can be tapped easily and works with the keyboard.
+5. The app itself still loads nothing from outside its folder, and works offline as before.
+6. The README has the same note with the link, and names the licence.
+7. The repository has a file `LICENSE` with the unchanged MIT text, the year 2026 and the name
+   Christian Miranti. `package.json` says "MIT" and stays private.
+8. What worked before still works, no test is removed or weakened, there are no new packages, and
+   all six check commands pass.
+
+Required tests: a browser test for the words of the note, the address and safe opening of the link,
+and that it is not on the game screen; one for the layout at 360x640 with 6 players.
+
+Out of scope: other legal texts, a page "About", a new name or icon, deleting files, publishing.
 
 ## Waiting for the owner
 
@@ -61,11 +94,10 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
   the last card with the phone keyboard open, and the note (3.4), and the statistics with the back
   swipe (4.1). He confirmed the version of 2.5, and on 31 December 2026 said
   that the version of 4.1 works on his phone, without naming what he tried. Problems with saving come before new tasks.
-- Try 4.2 on a real phone, which no review could do: installing, opening without a connection from
-  the home screen, turning the screen, and on an iPhone "Save a copy" and "Load a copy" inside the
-  installed app. That is the only way to move games there and to keep a backup.
+- He said on 31 December 2026 that the version of 4.2 works on his phone, without naming the phone
+  or what he tried. If it is an iPhone, "Save a copy" inside the installed app matters most: it is
+  the only way to keep a backup.
 - The checkpoint after step 2: a real game with the group, and the questions in the follow-ups.
-- The repository is public and has no licence. He knows; decide it in step 5.
 
 ## Small follow-ups
 
