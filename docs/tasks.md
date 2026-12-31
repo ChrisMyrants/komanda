@@ -50,7 +50,7 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 ## Step 5: Release
 | ID | Task | Status |
 |---|---|---|
-| 5.1 | Confirm the hosting; check the name and Wizards' fan content policy | todo |
+| 5.1 | Confirm the hosting; check the name and Wizards' fan content policy | done |
 | 5.2 | Release started only by the owner | todo |
 | 5.3 | Full test, from idea to release, run from a phone | todo |
 
@@ -61,11 +61,10 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
   the last card with the phone keyboard open, and the note (3.4), and the statistics with the back
   swipe (4.1). He confirmed the version of 2.5, and on 31 December 2026 said
   that the version of 4.1 works on his phone, without naming what he tried. Problems with saving come before new tasks.
-- Try 4.2 on a real phone, which no review could do: installing, opening without a connection from
-  the home screen, turning the screen, and on an iPhone "Save a copy" and "Load a copy" inside the
-  installed app. That is the only way to move games there and to keep a backup.
+- He said on 31 December 2026 that the version of 4.2 works on his phone, without naming the phone
+  or what he tried. If it is an iPhone, "Save a copy" inside the installed app matters most: it is
+  the only way to keep a backup.
 - The checkpoint after step 2: a real game with the group, and the questions in the follow-ups.
-- The repository is public and has no licence. He knows; decide it in step 5.
 
 ## Small follow-ups
 
@@ -124,6 +123,9 @@ Found in reviews. None blocks other work.
 - Tests, for 4.2: nothing fails if a repair starts while a newer version is on its way, or if an
   older complete version is not used without a connection. The app does both correctly.
 - `/komanda` without the last slash does not open offline, because it is outside the app's folder.
+- Tests, for 5.1: nothing fails if the note about Wizards gets too little contrast, or if on a wide
+  screen the touch area of its link overlaps "Start game". The app is correct in both.
+- The link in the note was not tried on a real phone, above all from the installed app.
 - `src/storage/.gitkeep` is no longer needed. Deleting it needs the owner's approval.
 
 ## Task template

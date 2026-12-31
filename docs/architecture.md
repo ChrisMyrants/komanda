@@ -131,6 +131,9 @@ Browsers tie saved data to the address. After saving exists (3.1), changing the 
 would leave saved games behind. All Pages sites of the same GitHub account share one
 storage area, so names of databases must start with `komanda`.
 
+On 31 December 2026 the owner chose to keep this address for version 1. **Why:** it is free, the
+rules of GitHub Pages allow an app that sells nothing, and saved games stay where they are.
+
 ### 19. The whole game is saved after every change
 One record per game, replaced each time, with its version number. Waiting taps are saved as
 if their group were finished. The answers "Keep playing" are saved next to the game, not as
@@ -214,6 +217,22 @@ Safari and an app on the home screen do not share storage. Games move with a cop
 White stem, gold arms, dark grey behind. The owner approved it on 31 December 2026. The source is
 `icon/icon.svg`, and `node icon/render.ts` makes the pictures in `public/` from it. **Why:** it is
 readable at a small size and has nothing to do with the artwork of Wizards of the Coast.
+
+### 29. The name stays "komanda"
+Checked on 31 December 2026: no Magic app or life counter with this name was found in the US App
+Store or on GitHub. Apps for restaurants and a team chat use it, and several domains are taken.
+Trademark registers were not searched. Do that before an app store version.
+
+### 30. komanda is free and says that it is unofficial
+Wizards' fan content policy (last updated 15 November 2017, read on 31 December 2026) asks for
+both. The note is on the setup screen and in the README. Asking for money or a registration, or
+using Wizards' logos or trademarks, would break the policy. It also limits the use of game
+mechanics, and how that applies to a life counter is not clear. Wizards can object at any time.
+**Why:** following the policy is the best protection a fan project has. This is not legal advice.
+
+### 31. The code has the MIT licence
+The owner chose it on 31 December 2026. **Why:** it is short, common, and lets others learn from the
+code and reuse it. It covers only our own work, nothing that belongs to Wizards.
 
 ## Known risk
 

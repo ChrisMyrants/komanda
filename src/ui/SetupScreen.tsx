@@ -233,6 +233,20 @@ export function SetupScreen({
         Start game
       </button>
 
+      {/* The words that Wizards' fan content policy asks for. Do not change them. */}
+      <p className="unofficial">
+        komanda is unofficial Fan Content permitted under the{" "}
+        <a
+          href="https://company.wizards.com/en/legal/fancontentpolicy"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Fan Content Policy
+        </a>
+        . Not approved/endorsed by Wizards. Portions of the materials used are
+        property of Wizards of the Coast. ©Wizards of the Coast LLC.
+      </p>
+
       {playerToRemove && (
         <Question
           question={`Remove ${nameOrNumber(playerToRemove)}?`}

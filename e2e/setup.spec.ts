@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
+import { endWith } from "./gamePage";
 import {
   addPartner,
   button,
@@ -415,9 +416,17 @@ test.describe("a repeated tap on 'Start game'", () => {
     await fillPlayers(page, SIX);
   });
 
-  /** Scrolls to the very bottom and returns the middle of "Start game". */
+  /**
+   * Scrolls until "Start game" is just above the bottom of the screen, and returns its
+   * middle. The tests need this exact place, because of what lands there afterwards.
+   */
   async function scrollToStart(page: Page) {
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await button(page, "Start game").evaluate((start) =>
+      window.scrollBy(
+        0,
+        start.getBoundingClientRect().bottom + 14 - innerHeight,
+      ),
+    );
     const box = await button(page, "Start game").boundingBox();
     if (!box) throw new Error("'Start game' is not on the page");
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -593,6 +602,147 @@ test.describe("on a phone 360 px wide, with 6 players and two commanders each", 
     await expect
       .poll(() => page.evaluate(() => window.visualViewport?.scale))
       .toBeGreaterThan(1.5);
+  });
+});
+
+test.describe("the note that the app is unofficial", () => {
+  const POLICY = "https://company.wizards.com/en/legal/fancontentpolicy";
+
+  function note(page: Page) {
+    return page.getByText("unofficial Fan Content");
+  }
+
+  function policyLink(page: Page) {
+    return page.getByRole("link", { name: "Fan Content Policy", exact: true });
+  }
+
+  test("has the exact words, and is only on the setup screen", async ({
+    page,
+  }) => {
+    await expect(note(page)).toHaveText(
+      "komanda is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.",
+    );
+    await expect(policyLink(page)).toHaveAttribute("href", POLICY);
+
+    for (const other of ["Past games", "Statistics"]) {
+      await button(page, other).tap();
+      await expect(
+        page.getByRole("heading", { level: 1, name: other }),
+      ).toBeVisible();
+      await expect(note(page)).toHaveCount(0);
+      await lookAtPage(page);
+      await button(page, "Back").tap();
+      await expect(note(page)).toBeVisible();
+      await lookAtPage(page);
+    }
+
+    await fillPlayers(page, FOUR);
+    await button(page, "Start game").tap();
+    await expectStarted(page, FOUR);
+    await expect(note(page)).toHaveCount(0);
+    await lookAtPage(page);
+    await endWith(page, "Draw");
+    await expect(button(page, "New game")).toBeVisible();
+    await expect(note(page)).toHaveCount(0);
+  });
+
+  test("its link opens another page, which learns nothing about the app", async ({
+    page,
+    context,
+  }) => {
+    // Stands in for the real page, so that the test needs no connection.
+    const referrers: (string | undefined)[] = [];
+    await context.route(POLICY, async (route) => {
+      referrers.push((await route.request().allHeaders()).referer);
+      await route.fulfill({ contentType: "text/html", body: "The policy" });
+    });
+    await fillPlayers(page, FOUR);
+    const address = page.url();
+
+    async function expectOpens(open: () => Promise<void>) {
+      const opened = context.waitForEvent("page");
+      await open();
+      const other = await opened;
+      await expect(other.getByText("The policy")).toBeVisible();
+      expect(other.url()).toBe(POLICY);
+      expect(
+        await other.evaluate(() => [window.opener, document.referrer]),
+      ).toEqual([null, ""]);
+      await other.close();
+
+      expect(page.url()).toBe(address);
+      await expectNames(page, FOUR);
+    }
+    await expectOpens(() => policyLink(page).tap());
+    await button(page, "Start game").focus();
+    await page.keyboard.press("Tab");
+    await expect(policyLink(page)).toBeFocused();
+    await expectOpens(() => page.keyboard.press("Enter"));
+    expect(referrers).toEqual([undefined, undefined]);
+  });
+
+  test("fits below everything at 360x640 with 6 players, also with larger text", async ({
+    page,
+  }) => {
+    await addPlayers(page, 2);
+    for (const scale of [1, 1.5]) {
+      const sizes = await page.evaluate((scale) => {
+        // All sizes are read before the first one changes, because they are inherited.
+        const texts = [...document.querySelectorAll<HTMLElement>("main *")];
+        const fontSizes = texts.map((text) =>
+          parseFloat(getComputedStyle(text).fontSize),
+        );
+        texts.forEach((text, index) => {
+          text.style.fontSize = `${fontSizes[index] * scale}px`;
+        });
+        scrollTo(0, document.documentElement.scrollHeight);
+
+        const note = document.querySelector<HTMLElement>(".unofficial")!;
+        const link = note.querySelector("a")!;
+        const main = document.querySelector("main")!;
+        const box = note.getBoundingClientRect();
+        const { left, right, top, bottom } = link.getBoundingClientRect();
+        const middle = (left + right) / 2;
+        const isLink = (y: number) =>
+          document.elementFromPoint(middle, y) === link;
+        let touchTop = (top + bottom) / 2;
+        let touchBottom = touchTop;
+        while (isLink(touchTop - 1)) touchTop--;
+        while (isLink(touchBottom + 1)) touchBottom++;
+        const lowestOther = Math.max(
+          ...[...main.children]
+            .filter((part) => part !== note)
+            .map((part) => part.getBoundingClientRect().bottom),
+        );
+        const width = document.documentElement.scrollWidth;
+        note.style.display = "none";
+        const widthWithout = document.documentElement.scrollWidth;
+        note.style.display = "";
+        return {
+          fontSize: parseFloat(getComputedStyle(note).fontSize),
+          underline: getComputedStyle(link).textDecorationLine,
+          touchHeight: touchBottom - touchTop,
+          spaceAboveTouch: touchTop - lowestOther,
+          isOnScreen:
+            box.left >= 0 &&
+            box.right <= innerWidth &&
+            box.bottom <= innerHeight,
+          isCut: note.scrollWidth > note.clientWidth,
+          width,
+          widthWithout,
+        };
+      }, scale);
+      expect(sizes).toMatchObject({
+        underline: "underline",
+        isOnScreen: true,
+        isCut: false,
+      });
+      expect(sizes.fontSize).toBeGreaterThanOrEqual(12 * scale);
+      expect(sizes.touchHeight).toBeGreaterThanOrEqual(43);
+      expect(sizes.spaceAboveTouch).toBeGreaterThan(0);
+      expect(sizes.width).toBe(sizes.widthWithout);
+      if (scale === 1) expect(sizes.width).toBe(360);
+    }
   });
 });
 
