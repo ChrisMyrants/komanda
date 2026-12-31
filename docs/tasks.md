@@ -61,7 +61,7 @@ version of their own.
 ## Step 6: Version and release notes, after the release of 1.0.0
 | ID | Task | Status |
 |---|---|---|
-| 6.1 | Show the version in the app, with the notes of every release | doing |
+| 6.1 | Show the version in the app, with the notes of every release | review |
 | 6.2 | Publishing checks the version and its notes, and makes the release on GitHub | todo |
 
 The owner asked for this on 31 December 2026. The plan, to be agreed when each task starts:
