@@ -51,7 +51,7 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 | ID | Task | Status |
 |---|---|---|
 | 5.1 | Confirm the hosting; check the name and Wizards' fan content policy | done |
-| 5.2 | Release started only by the owner | doing |
+| 5.2 | Release started only by the owner | review |
 | 5.3 | Full test, from idea to release, run from a phone | todo |
 
 ## Step 6: Version and release notes, after the release of 1.0.0
@@ -84,6 +84,7 @@ Acceptance criteria:
 4. In `publish.yml` only comments change. What it does stays the same, line by line.
 5. The app does not change: the files in `dist/` are the same, byte for byte, as built from `main`.
 6. All six check commands pass. No test and no package changes.
+7. `docs/release-notes.md` has notes for 1.0.0 that are true and easy to understand.
 
 Out of scope: publishing, tags, the release itself, showing the version in the app, new features.
 
