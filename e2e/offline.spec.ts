@@ -20,6 +20,7 @@ import {
   readVersionFile,
   Site,
   storeNames,
+  storedFiles,
   waitUntilStored,
 } from "./offlineSite";
 import { openPastGames, savedGame, title, win } from "./pastGamesPage";
@@ -338,13 +339,235 @@ for (const base of ["/komanda/", "/"]) {
     expect(scope).toBe(site.url);
     await site.stop();
     const next = await context.newPage();
-    for (const address of ["", "index.html", "?from=somewhere"]) {
+    for (const address of [
+      "",
+      "index.html",
+      "?from=somewhere",
+      "#part",
+      "index.html#part",
+      "index.html?from=somewhere#part",
+    ]) {
+      // Away first: from one # part to another, the browser would load nothing.
+      await next.goto("about:blank");
       await next.goto(site.url + address);
       await expect(button(next, "Start game")).toBeVisible();
     }
     await startGameHere(next);
   });
 }
+
+test("a new version is not taken from what the browser still has", async ({
+  page,
+}) => {
+  // As on GitHub Pages, so the browser keeps the page of version 1 outside our stores too.
+  site.maxAge = 600;
+  await visit(page);
+  await site.publish(2);
+  await page.reload();
+  await expectVersion(page, 1);
+  await expect.poll(async () => (await storeNames(page)).length).toBe(2);
+  await waitUntilStored(page);
+  await page.reload();
+  await expectVersion(page, 2);
+});
+
+test("a version that activates leaves alone the one that is downloading", async ({
+  page,
+}) => {
+  const update = () =>
+    page.evaluate(async () => {
+      await (await navigator.serviceWorker.getRegistration())?.update();
+    });
+  const states = () =>
+    page.evaluate(async () => {
+      const found = await navigator.serviceWorker.getRegistration();
+      return [found?.installing, found?.waiting, found?.active].map(
+        (version) => version?.state,
+      );
+    });
+
+  await visit(page);
+  const [first] = await storeNames(page);
+  await page.reload();
+  // Version 1 is busy with this request, so version 2 has to wait.
+  let answerRequest = () => {};
+  site.answers.set("slow", {
+    after: new Promise((resolve) => (answerRequest = resolve)),
+  });
+  await page.evaluate(() => void fetch("slow"));
+  await expect.poll(() => site.answered.length).toBe(1);
+  await site.publish(2);
+  await update();
+  await expect.poll(states).toEqual([undefined, "installed", "activated"]);
+
+  let finishDownload = () => {};
+  site.answers.set("icon-512.png", {
+    after: new Promise((resolve) => (finishDownload = resolve)),
+  });
+  await site.publish(3);
+  await update();
+  await expect.poll(() => site.answered.length).toBe(2);
+  const names = await storeNames(page);
+  expect(names).toHaveLength(3);
+
+  // Now version 2 activates, while version 3 is still downloading.
+  answerRequest();
+  await expect.poll(states).toEqual(["installing", undefined, "activated"]);
+  // Time in which it could delete something.
+  await page.waitForTimeout(500);
+  expect(await storeNames(page)).toContain(names[2]);
+
+  finishDownload();
+  await waitUntilStored(page);
+  // In the end, only the newest and the one before it are left.
+  await expect.poll(() => storeNames(page)).toEqual(names.slice(1));
+  expect(names[1]).not.toBe(first);
+  await site.stop();
+  await page.reload();
+  await expectVersion(page, 3);
+  await expect(button(page, "Start game")).toBeVisible();
+});
+
+test("a version whose files disappear during the download is not used", async ({
+  page,
+}) => {
+  await visit(page);
+  const before = await storeNames(page);
+  let finishDownload = () => {};
+  site.answers.set("icon-512.png", {
+    after: new Promise((resolve) => (finishDownload = resolve)),
+  });
+  await site.publish(2);
+  await page.reload();
+  await expect.poll(() => site.answered.length).toBe(1);
+  const newer = await page.evaluateHandle(async () => {
+    const found = await navigator.serviceWorker.getRegistration();
+    return found!.installing!;
+  });
+  const [name] = (await storeNames(page)).filter((n) => !before.includes(n));
+  await page.evaluate((name) => caches.delete(name), name);
+  finishDownload();
+  await expect
+    .poll(() => newer.evaluate(({ state }) => state))
+    .toBe("redundant");
+  expect(await storeNames(page)).toEqual(before);
+
+  // The next opening tries again.
+  await page.reload();
+  await expectVersion(page, 1);
+  await expect.poll(async () => (await storeNames(page)).length).toBe(2);
+  await waitUntilStored(page);
+  await site.stop();
+  await page.reload();
+  await expectVersion(page, 2);
+});
+
+test.describe("stored files that disappear are stored again", () => {
+  /** Deletes the stored files whose address ends like this. */
+  function lose(page: Page, end: string) {
+    return page.evaluate(async (end) => {
+      for (const name of await caches.keys()) {
+        const store = await caches.open(name);
+        for (const request of await store.keys()) {
+          if (request.url.endsWith(end)) await store.delete(request);
+        }
+      }
+    }, end);
+  }
+
+  test("at the next opening with a connection", async ({ page }) => {
+    await visit(page);
+    const all = await storedFiles(page);
+    expect(all.length).toBeGreaterThan(5);
+
+    const losses = {
+      everything: () =>
+        page.evaluate(async () => {
+          for (const name of await caches.keys()) await caches.delete(name);
+        }),
+      page: () => lose(page, "/komanda/"),
+      script: () => lose(page, ".js"),
+    };
+    for (const [what, loseFiles] of Object.entries(losses)) {
+      await test.step(what, async () => {
+        await site.publish(1);
+        await loseFiles();
+        expect((await storedFiles(page)).length).toBeLessThan(all.length);
+        await page.reload();
+        await expectVersion(page, 1);
+        await expect(button(page, "Start game")).toBeVisible();
+        await expect.poll(() => storedFiles(page)).toEqual(all);
+
+        await site.stop();
+        await page.reload();
+        await expectVersion(page, 1);
+        await expect(button(page, "Start game")).toBeVisible();
+      });
+    }
+  });
+
+  test("without delaying the page or a save", async ({ page }) => {
+    await visit(page);
+    const all = await storedFiles(page);
+    let finishDownload = () => {};
+    site.answers.set("icon-512.png", {
+      after: new Promise((resolve) => (finishDownload = resolve)),
+    });
+    await lose(page, ".png");
+    await page.reload();
+    await expect.poll(() => site.answered.length).toBe(1);
+
+    await startGameHere(page);
+    await tapTimes(page, "Anna loses 1", 1);
+    // A second opening during the repair does no harm, and does not repeat it.
+    await page.reload();
+    await expectLife(page, "Anna", 39);
+    expect(site.answered).toHaveLength(1);
+    finishDownload();
+    await expect.poll(() => storedFiles(page)).toEqual(all);
+  });
+
+  // Without its page, a repair could take the new one. Without its script, the stored page
+  // could open but not work.
+  for (const [what, end] of [
+    ["page", "/komanda/"],
+    ["script", ".js"],
+  ]) {
+    test(`but never with files of a newer version: ${what}`, async ({
+      page,
+    }) => {
+      await visit(page);
+      const oldWorker = await readVersionFile(1, "sw.js");
+      await lose(page, end);
+      const left = await storedFiles(page);
+
+      // The server has the new files already, but not yet the new list of them.
+      await site.publish(2);
+      site.answers.set("sw.js", {
+        status: 200,
+        type: "text/javascript",
+        text: oldWorker,
+      });
+      await page.reload();
+      await expectVersion(page, 2);
+      await expect(button(page, "Start game")).toBeVisible();
+      // Time in which it could store something.
+      await page.waitForTimeout(1000);
+      expect(await storedFiles(page)).toEqual(left);
+
+      // The normal update takes over.
+      site.answers.clear();
+      await page.reload();
+      await expectVersion(page, 2);
+      await expect.poll(async () => (await storeNames(page)).length).toBe(2);
+      await waitUntilStored(page);
+      await site.stop();
+      await page.reload();
+      await expectVersion(page, 2);
+      await expect(button(page, "Start game")).toBeVisible();
+    });
+  }
+});
 
 test("the manifest is valid and has every icon in the right size", async ({
   page,

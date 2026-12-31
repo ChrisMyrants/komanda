@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { cp, readFile, rm } from "node:fs/promises";
 import { build, preview, type PreviewServer } from "vite";
 
 /** A site of its own for the tests of offline use, which can change and break. */
@@ -41,7 +41,12 @@ export async function expectVersion(page: Page, version: number) {
 type Answer =
   | { status: number; text?: string; type?: string }
   /** The connection breaks in the middle of the file. */
-  | "cut";
+  | "cut"
+  /** The real file, but only after this. */
+  | { after: Promise<void> };
+
+/** What is online now: a copy of the folder of one version. */
+const ONLINE = "test-results/online";
 
 export class Site {
   readonly url: string;
@@ -49,27 +54,34 @@ export class Site {
   readonly answers = new Map<string, Answer>();
   /** The addresses that got one of these answers. */
   readonly answered: string[] = [];
+  /** How long the browser may keep a file, in seconds. GitHub Pages says 600. */
+  maxAge = 0;
   private server: PreviewServer | undefined;
 
   constructor(private readonly base = "/komanda/") {
     this.url = `http://localhost:4175${base}`;
   }
 
-  /** Puts a version online, in the place of the one before. */
+  /** Puts a version online, in the place of the one before. Open requests go on. */
   async publish(version: number) {
-    await this.stop();
+    await rm(ONLINE, { recursive: true, force: true });
+    await cp(versionFolders.get(version)!, ONLINE, { recursive: true });
+    if (this.server) return;
     const { answers, answered } = this;
     this.server = await preview({
       base: this.base,
       logLevel: "error",
-      build: { outDir: versionFolders.get(version)! },
+      build: { outDir: ONLINE },
       preview: { port: 4175, strictPort: true },
       plugins: [
         {
           name: "test-answers",
-          configurePreviewServer(server) {
+          configurePreviewServer: (server) => {
             server.middlewares.use((request, response, next) => {
               const path: string = request.originalUrl ?? "";
+              if (this.maxAge > 0) {
+                response.setHeader("cache-control", `max-age=${this.maxAge}`);
+              }
               const found = [...answers].find(([end]) => path.endsWith(end));
               if (!found) return next();
               answered.push(path);
@@ -77,6 +89,10 @@ export class Site {
               if (answer === "cut") {
                 response.writeHead(200, { "content-length": "5000" });
                 response.write("cut", () => response.destroy());
+                return;
+              }
+              if ("after" in answer) {
+                void answer.after.then(() => next());
                 return;
               }
               const { status, text, type = "text/html" } = answer;
@@ -120,4 +136,16 @@ export async function waitUntilStored(page: Page) {
 /** All stores of files at this address, with the oldest first. */
 export function storeNames(page: Page) {
   return page.evaluate(() => caches.keys());
+}
+
+/** The addresses of all stored files, in all stores. */
+export function storedFiles(page: Page) {
+  return page.evaluate(async () => {
+    const files: string[] = [];
+    for (const name of await caches.keys()) {
+      const store = await caches.open(name);
+      files.push(...(await store.keys()).map(({ url }) => url));
+    }
+    return files.sort();
+  });
 }
