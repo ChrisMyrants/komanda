@@ -108,6 +108,30 @@ button[aria-pressed="true"],
   font-weight: 700;
 }
 
+/* The note at the end of the setup screen. The space above keeps the touch area of its
+   link away from "Start game". */
+.unofficial {
+  margin-top: 14px;
+  color: #ccc;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.unofficial a {
+  position: relative;
+  color: #fff;
+  text-decoration: underline;
+  /* One piece, so that its touch area is one too. */
+  white-space: nowrap;
+}
+
+/* Makes the touch area at least 44px high, without moving the lines of the text apart. */
+.unofficial a::after {
+  content: "";
+  position: absolute;
+  inset: -15px -6px;
+}
+
 input {
   /* Lets the field shrink, so that the buttons beside it always fit. */
   flex: 1;
