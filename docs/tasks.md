@@ -61,7 +61,7 @@ version of their own.
 ## Step 6: Version and release notes, after the release of 1.0.0
 | ID | Task | Status |
 |---|---|---|
-| 6.1 | Show the version in the app, with the notes of every release | review |
+| 6.1 | Show the version in the app, with the notes of every release | done |
 | 6.2 | Publishing checks the version and its notes, and makes the release on GitHub | todo |
 
 The owner asked for this on 31 December 2026. The plan, to be agreed when each task starts:
@@ -72,55 +72,6 @@ The owner asked for this on 31 December 2026. The plan, to be agreed when each t
   makes the tag and the release on GitHub, with the same notes as in the app. Decision 32 asks for
   a check of the app online before the tag: keep that check, or change the decision. Until then,
   Luke does this by hand.
-
-## Current task
-
-### 6.1: Version and release notes in the app
-Goal: everyone can see which version is running, and what each version brought.
-
-Acceptance criteria:
-
-Version
-1. At the bottom of the setup screen, after the note about Wizards, a button says "Version 1.1.0".
-   It shows the version that is running, not the newest one online, and is right offline and right
-   after an update.
-2. A quick double tap on "Start game" never hits it, and it covers nothing. The rest of the setup
-   screen works as before.
-
-Page
-3. The button opens the page "Release notes": which version is running, then the notes of all
-   versions up to it, the newest first. The running one is marked, not only by colour.
-4. "Back" and the back button of the phone lead to the setup screen with the form as it was. A
-   reload leads to the setup screen and leaves no step in the history of the browser. Past games
-   and statistics work as before.
-5. The page works offline and loads nothing from outside the app. Opening it touches no saved game.
-6. At 360x640 nothing scrolls sideways or is cut off, also with text at 150% on the new page.
-   Buttons are at least 44 px high, contrast is at least 4.5 to 1, everything works with the
-   keyboard, and a screen reader finds a heading for each version and real lists.
-
-One source
-7. The number is written only in `package.json` (and its lock file), and the notes only in
-   `docs/release-notes.md`. The app takes both at build time. A small part of Markdown is enough:
-   headings of versions, paragraphs, lists and bold text. The notes are shown as text, never as HTML.
-8. A check that runs on GitHub fails if the version in `package.json` has no notes or is not the
-   newest one in the notes, if a version is there twice, in the wrong order or without text, or if
-   the notes use Markdown that the app does not show.
-9. The version is 1.1.0, and the notes have a part for it in words for the people who use the app.
-
-Both
-10. What worked before still works, and no test is removed or weakened. The database is unchanged, no
-    new packages, all six check commands pass, and the README is true.
-
-Required tests:
-- a. Logic tests for reading the notes: the real file, and each mistake in criterion 8.
-- b. Browser: the version on the setup screen is the one in `package.json`; the page shows all
-  versions in order with their text; back, "Back" and reload; past games and statistics after it.
-- c. Browser: after an update from an older build, the page shows the new version and notes when the
-  new version runs, and the old ones before. It works offline.
-- d. Browser: a double tap on "Start game" does not hit the button; layout at 360x640; keyboard only.
-
-Out of scope: a message about a new version, dates, the version during a game, notes in other
-languages, publishing and the release on GitHub (6.2).
 
 ## Waiting for the owner
 
@@ -153,7 +104,7 @@ Found in reviews. None blocks other work.
 - Tests: a question about the same player whose reasons change while it is open, and the
   empty space under the last player on the result screen, are not protected by a test. The
   app handles both correctly.
-- The checks on GitHub stop after 10 minutes, and took about 6 at the end of step 2. Raise
+- The checks on GitHub stop after 10 minutes, and took about 7 at the end of step 5. Raise
   the limit or make them faster when they get close to it.
 - Accepted by the owner: with the same game open in two tabs, clearing the data of the browser
   lets the tabs overwrite each other without a message. The same happens when a copy is

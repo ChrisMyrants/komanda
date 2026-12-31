@@ -246,6 +246,10 @@ in plain words what is different for the people who use the app. They are prepar
 and are part of the review, in `docs/release-notes.md`. **Why:** everyone can see which version is
 running and what it brought.
 
+The app shows its version and the notes. The number is written only in `package.json`, and the notes
+only in `docs/release-notes.md`: the build takes both from there. `npm test` fails if they do not
+fit together, or if the notes use Markdown that the app does not show.
+
 The owner still approves each publication. That one approval covers publishing, the tag and the
 release notes on GitHub, because they belong together.
 
