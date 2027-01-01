@@ -33,10 +33,11 @@ import {
 import {
   addPartner,
   button,
+  chooseFirst,
   commanderField,
   controlAt,
-  expectGoesFirst,
   expectNames,
+  expectNobodyGoesFirst,
   expectStarted,
   lifeField,
   lookAtPage,
@@ -364,7 +365,9 @@ test("the history of the result has the end and the taps that still waited", asy
 });
 
 test.describe("a new game", () => {
-  test("starts at once and clean, with the same players", async ({ page }) => {
+  test("starts clean, with the same players and nobody chosen", async ({
+    page,
+  }) => {
     await startGame(page, THREE, 3);
     await button(page, "Sara gains 1").tap();
     await openPanel(page, "Marco");
@@ -387,9 +390,10 @@ test.describe("a new game", () => {
     await button(page, "New game").tap();
     await expectNames(page, THREE);
     await expect(lifeField(page)).toHaveValue("3");
-    await expectGoesFirst(page, 1);
+    await expectNobodyGoesFirst(page);
     await lookAtPage(page);
 
+    await chooseFirst(page);
     await button(page, "Start game").tap();
     await expectStarted(page, THREE, { life: 3 });
     await lookAtPage(page);
@@ -467,7 +471,7 @@ test("a second tap right after the end, after undo and after a question does not
   await lookAtPage(page);
   await expectNames(page, TWO);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expectGoesFirst(page, 1);
+  await expectNobodyGoesFirst(page);
 });
 
 test("a second tap right after 'Keep playing' and 'Draw' does nothing", async ({
@@ -524,6 +528,7 @@ test.describe("6 players with two commanders each and long names", () => {
         `${player}`.padEnd(30, "W"),
       );
     }
+    await chooseFirst(page);
     await button(page, "Start game").tap();
     await expect(area(page, names[0])).toBeVisible();
     await lookAtPage(page);
@@ -670,6 +675,7 @@ test("the keyboard only: end a game, undo, and start a new one", async ({
   await expect(
     page.getByRole("heading", { name: "New game", exact: true }),
   ).toBeFocused();
+  await chooseFirst(page);
   await button(page, "Start game").press("Enter");
   await expectStarted(page, TWO);
 });

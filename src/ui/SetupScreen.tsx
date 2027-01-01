@@ -73,6 +73,7 @@ export function SetupScreen({
   const screen = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const addPlayerButton = useRef<HTMLButtonElement>(null);
+  const firstPlayerMessage = useRef<HTMLParagraphElement>(null);
 
   // Loading them can end while people are typing, and then the list of suggestions opens
   // or changes under the finger. No other change of the names does that.
@@ -89,20 +90,25 @@ export function SetupScreen({
   }, [takesFocus]);
 
   // An effect, because the fields are marked as invalid only after React has
-  // drawn the problems. The page order decides which one is the first.
+  // drawn the problems. The page order decides which one is the first. That nobody is
+  // chosen to go first comes after all fields, and has no field of its own: there the
+  // message gets the focus, so that it is in view and read aloud. Not "Random first",
+  // where a second press of Enter would choose someone by accident.
   useEffect(() => {
-    screen.current
-      ?.querySelector<HTMLElement>('[aria-invalid="true"]')
-      ?.focus();
+    const field = screen.current?.querySelector<HTMLElement>(
+      '[aria-invalid="true"]',
+    );
+    (field ?? firstPlayerMessage.current)?.focus();
   }, [problems]);
 
   function start() {
     const { players, firstPlayerId } = form;
     const startingLife = readWholeNumber(form.startingLife);
 
-    const found = findSetupProblems({ players, startingLife });
+    const found = findSetupProblems({ players, firstPlayerId, startingLife });
     setProblems(found);
-    if (found.length > 0) {
+    // Without a first player there is always a problem. TypeScript cannot know that.
+    if (found.length > 0 || firstPlayerId === undefined) {
       // The page is about to jump to the first problem.
       ignoreTapsForAMoment();
       return;
@@ -154,6 +160,10 @@ export function SetupScreen({
   const lifeProblem = problems.find(
     ({ reason }) => reason === "invalid-starting-life",
   );
+  const firstPlayerProblem = problems.find(
+    ({ reason }) => reason === "unknown-player",
+  );
+  const isFirstChosen = form.firstPlayerId !== undefined;
   const firstPlayerNumber =
     form.players.findIndex(({ id }) => id === form.firstPlayerId) + 1;
 
@@ -230,7 +240,17 @@ export function SetupScreen({
       </div>
       {/* The chosen card may be off the screen. A screen reader reads a
           "status" aloud when it changes. */}
-      <p role="status">Player {firstPlayerNumber} goes first</p>
+      <p role="status">
+        {isFirstChosen
+          ? `Player ${firstPlayerNumber} goes first`
+          : "Nobody is chosen to go first yet"}
+      </p>
+      {/* Unlike the other messages it goes away at once: a choice is never half made. */}
+      {firstPlayerProblem && !isFirstChosen && (
+        <p ref={firstPlayerMessage} tabIndex={-1} className="error">
+          {problemMessages[firstPlayerProblem.reason]}
+        </p>
+      )}
 
       <button type="button" className="main-action" onClick={start}>
         Start game

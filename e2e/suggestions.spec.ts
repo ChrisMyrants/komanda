@@ -23,6 +23,7 @@ import {
 import {
   addPartner,
   button,
+  chooseFirst,
   commanderField,
   expectNames,
   expectStarted,
@@ -121,6 +122,7 @@ test("the names of a game that was played are there for the next one, by tap and
   await keyboard.press("Enter");
 
   await lookAtPage(page);
+  await chooseFirst(page);
   await button(page, "Start game").tap();
   await expectStarted(page, ["Marco", "Anna"]);
   const { records } = await readDatabaseWithMarks(page);

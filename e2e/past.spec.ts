@@ -41,6 +41,7 @@ import {
 } from "./savedGames";
 import {
   button,
+  chooseFirst,
   expectGoesFirst,
   expectNames,
   expectStarted,
@@ -852,6 +853,7 @@ test("while an earlier result is not saved, no message offers a reload", async (
   await button(page, "New game").tap();
   await expectNames(page, TWO);
   await lookAtPage(page);
+  await chooseFirst(page);
   await button(page, "Start game").tap();
   await expectStarted(page, TWO);
   await lookAtPage(page);

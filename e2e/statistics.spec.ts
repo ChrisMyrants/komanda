@@ -34,6 +34,7 @@ import {
 import {
   addPartner,
   button,
+  chooseFirst,
   expectGoesFirst,
   expectNames,
   expectStarted,
@@ -132,6 +133,7 @@ test("games that were played are in the numbers, also after undo", async ({
   // The same players again, but Anna has a partner now.
   await addPartner(page, 1).tap();
   await secondCommanderField(page, 1).fill("Thrasios");
+  await chooseFirst(page);
   await button(page, "Start game").tap();
   await expectStarted(page, TWO);
   await lookAtPage(page);

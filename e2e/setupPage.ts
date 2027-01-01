@@ -42,8 +42,27 @@ export async function removeFilledPlayer(page: Page, player: number) {
   await lookAtPage(page);
 }
 
-/** Fills in the players in this order. Their commanders are named after them. */
+/**
+ * Chooses who goes first. With the keyboard, because the app never ignores keys: the
+ * tests call this also right after the page has changed.
+ */
+export async function chooseFirst(page: Page, player = 1) {
+  const choice = button(page, `Player ${player} goes first`);
+  await choice.press("Enter");
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+}
+
+/**
+ * Fills in everything that a game needs: the players in this order, with commanders
+ * named after them, and player 1 as the one who goes first.
+ */
 export async function fillPlayers(page: Page, names: string[]) {
+  await chooseFirst(page);
+  await fillNames(page, names);
+}
+
+/** The same, but without choosing who goes first. */
+export async function fillNames(page: Page, names: string[]) {
   for (const [index, name] of names.entries()) {
     await nameField(page, index + 1).fill(name);
     await commanderField(page, index + 1).fill(`Commander of ${name}`);
@@ -68,6 +87,17 @@ export async function expectGoesFirst(page: Page, player: number) {
   await expect(pressed).toHaveText("Goes first");
   await expect(page.getByRole("status")).toHaveText(
     `Player ${player} goes first`,
+  );
+}
+
+/** Checks that nobody is chosen to go first on the setup screen, and that it says so. */
+export async function expectNobodyGoesFirst(page: Page) {
+  await expect(page.getByRole("button", { name: /goes first$/ })).toHaveText(
+    (await page.getByLabel(/^Name of player/).all()).map(() => "First?"),
+  );
+  await expect(page.getByRole("button", { pressed: true })).toHaveCount(0);
+  await expect(page.getByRole("status")).toHaveText(
+    "Nobody is chosen to go first yet",
   );
 }
 

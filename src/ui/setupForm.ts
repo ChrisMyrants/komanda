@@ -12,23 +12,24 @@ export interface SetupForm {
   /** Text, not a number, so that a half-typed or wrong value is not lost. */
   readonly startingLife: string;
   readonly players: readonly Player[];
-  readonly firstPlayerId: string;
+  /** Undefined until someone is chosen: decision 34 in docs/architecture.md. */
+  readonly firstPlayerId: string | undefined;
 }
 
 const PLAYERS_AT_THE_START = 4;
 
 export function createEmptyForm(): SetupForm {
-  const players = Array.from({ length: PLAYERS_AT_THE_START }, emptyPlayer);
   return {
     startingLife: String(DEFAULT_STARTING_LIFE),
-    players,
-    firstPlayerId: players[0].id,
+    players: Array.from({ length: PLAYERS_AT_THE_START }, emptyPlayer),
+    firstPlayerId: undefined,
   };
 }
 
 /**
  * The players of the last game, ready for the next one. Their IDs are new, because a
- * person is recognised by the name: decision 21 in docs/architecture.md.
+ * person is recognised by the name: decision 21 in docs/architecture.md. Who goes first
+ * is chosen again for every game: decision 34.
  */
 export function createFormFromGame(game: Game): SetupForm {
   const players = game.players.map(({ name, commanders }) => ({
@@ -36,11 +37,10 @@ export function createFormFromGame(game: Game): SetupForm {
     name,
     commanders: commanders.map(({ name }) => ({ id: createId(), name })),
   }));
-  const first = game.players.findIndex(({ id }) => id === game.firstPlayerId);
   return {
     startingLife: String(game.startingLife),
     players,
-    firstPlayerId: players[first].id,
+    firstPlayerId: undefined,
   };
 }
 
@@ -63,11 +63,11 @@ export function hasTypedText({ name, commanders }: Player): boolean {
   );
 }
 
-/** Player 1 goes first when the player who went first is removed. */
+/** Nobody is chosen any more when the player who goes first is removed. */
 export function removePlayer(form: SetupForm, playerId: string): SetupForm {
   const players = form.players.filter(({ id }) => id !== playerId);
   const firstPlayerId =
-    form.firstPlayerId === playerId ? players[0].id : form.firstPlayerId;
+    form.firstPlayerId === playerId ? undefined : form.firstPlayerId;
   return { ...form, players, firstPlayerId };
 }
 

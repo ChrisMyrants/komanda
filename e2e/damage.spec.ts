@@ -32,6 +32,7 @@ import {
 import {
   addPartner,
   button,
+  chooseFirst,
   commanderField,
   controlAt,
   lookAtPage,
@@ -174,6 +175,7 @@ test.describe("the panel", () => {
     }
     await addPartner(page, 2).tap();
     await secondCommanderField(page, 2).fill("Second of Marco");
+    await chooseFirst(page);
     await button(page, "Start game").tap();
     await expect(area(page, "Anna")).toBeVisible();
     await lookAtPage(page);
@@ -629,6 +631,7 @@ test("6 players with two commanders each and long names fit", async ({
     await addPartner(page, player).tap();
     await secondCommanderField(page, player).fill(`${player}`.padEnd(30, "W"));
   }
+  await chooseFirst(page);
   await button(page, "Start game").tap();
   await expect(area(page, names[0])).toBeVisible();
   await lookAtPage(page);
