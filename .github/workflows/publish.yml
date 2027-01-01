@@ -1,11 +1,12 @@
 # Puts the app online: https://chrismyrants.github.io/komanda/
+# Then it compares the files online with the tested ones, and makes the tag and the release.
 # It starts only by hand: Actions > Publish > Run workflow.
 name: Publish
 
 on:
   workflow_dispatch:
 
-# The token can read the code. Only the publish job below gets other rights.
+# The token can read the code. Only the jobs "publish" and "release" get other rights.
 permissions:
   contents: read
 
@@ -16,10 +17,28 @@ concurrency:
   group: publish-${{ github.ref }}
   cancel-in-progress: false
 
+# The steps with "release/run.ts" need no "npm ci": Node runs the file as it is. They get
+# what they need from GitHub's own variables and from files, never as text in the command.
 jobs:
+  # Stops at once if this version was already released from another commit.
+  version:
+    # GitHub lets people pick any branch when they start a run. Others are skipped.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Actions are pinned to a commit SHA: see checks.yml.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node release/run.ts check-version
+
   # All the steps of checks.yml, on the commit this run was started from.
   checks:
-    # GitHub lets people pick any branch when they start a run. Others are skipped.
+    needs: version
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/checks.yml
     with:
@@ -42,6 +61,55 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
+    outputs:
+      page-url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # Waits until every file online is the tested one, or fails and names the file.
+  compare:
+    needs: publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Longer than the limit in release/compareOnline.ts, so that its message is seen.
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # The same build that the job above has published.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/artifact
+      - run: |
+          mkdir "$RUNNER_TEMP/build"
+          tar -xf "$RUNNER_TEMP/artifact/artifact.tar" -C "$RUNNER_TEMP/build"
+      - run: node release/run.ts compare-online "$RUNNER_TEMP/build" "$PAGE_URL"
+        env:
+          PAGE_URL: ${{ needs.publish.outputs.page-url }}
+
+  # The only job that may write to the repository. It runs no installed package.
+  release:
+    needs: compare
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # Make the tag and the release.
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node release/run.ts make-release --publish
+        env:
+          # Only this step gets the token. The program gh reads it from here.
+          GH_TOKEN: ${{ github.token }}
