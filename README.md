@@ -123,9 +123,9 @@ Tap the run to see which part is red, and its message. Nothing has to be cleaned
   release. The message names the files. Open the run, then **Re-run jobs > Re-run failed jobs**.
   This compares again and then makes the release. If it fails again, start a new run.
 - **`release`**: the new version is online and checked, but its tag or its release is missing.
-  Choose **Re-run failed jobs** too. It makes only what is missing. If the message says that
-  the version is already released, someone made that tag on another commit in the meantime:
-  raise the version, and start a new run.
+  Choose **Re-run failed jobs** too. It makes only what is missing. If it fails again, start a new
+  run. If the message says that the version is already released, someone made that tag on another
+  commit in the meantime: raise the version first.
 
 **Re-run failed jobs** works on the same day, because GitHub keeps the tested build for one day.
 Use it only if nothing was published since. Never choose **Re-run all jobs** on an old run: it

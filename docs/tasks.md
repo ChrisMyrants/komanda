@@ -62,7 +62,7 @@ version of their own.
 | ID | Task | Status |
 |---|---|---|
 | 6.1 | Show the version in the app, with the notes of every release | done |
-| 6.2 | Publishing checks the version and its notes, and makes the release on GitHub | review |
+| 6.2 | Publishing checks the version and its notes, and makes the release on GitHub | done |
 
 The owner asked for this on 31 December 2026. The plan, to be agreed when each task starts:
 - 6.1: the setup screen shows the version that is running, also offline. A tap opens a page with
@@ -77,38 +77,9 @@ The owner asked for this on 31 December 2026. The plan, to be agreed when each t
 
 Version 1.1.0 was released by hand on 1 January 2027, with the notes of `docs/release-notes.md`.
 
-### 6.2: Publishing makes the release
-Goal: one start of "Publish" does the whole release, and no step can be forgotten.
-
-Acceptance criteria:
-1. Publishing is still started only by hand, and works only from `main`.
-2. Before the checks, the run stops with a clear message if the version in `package.json` already has
-   a tag on another commit. If the tag is on this very commit, the run may publish again, but makes
-   no second release. So a run that broke off can be repeated.
-3. All checks run as today, and only the tested build is published. Missing or wrong notes stop the
-   run before anything is online, as `npm test` already does.
-4. After publishing, the run compares every file online with the tested build, also `sw.js`. It
-   gives the servers of GitHub some minutes to deliver the new files, then fails with a message that
-   names the file. Then there is no tag and no release.
-5. Only after that, it makes the tag, such as `v1.1.1`, on the published commit, and a release
-   "komanda 1.1.1" with the notes of this version and nothing else. Lines that are wrapped in the file
-   are joined, because GitHub would show each break. The notes of 1.0.0 and 1.1.0 made this way are
-   the same as those that are on GitHub now.
-6. Only the last job may write to the repository. It runs no installed package, and only the step
-   that makes the release sees the token. Actions are pinned to a commit, as before. No secrets, no
-   new packages, no new actions from others than GitHub.
-7. Text from the repository is never put into a shell command, so notes can hold any sign.
-8. What is decided in code (reading the version, the notes for GitHub, comparing files, what to do
-   with a tag that exists) has logic tests, with each case of 2, 4 and 5. The scripts can be run on
-   a computer without publishing anything.
-9. The README describes the new way from a phone, what to do when a run fails at each step, and no
-   longer asks for a release by hand.
-10. The app does not change: the files in `dist/` are the same as from `main`, and the version stays
-    1.1.0. No test is removed or weakened, and all six check commands pass.
-
-Cannot be tested before the next version: the whole run on GitHub. The review says what remains.
-
-Out of scope: raising the version by itself, publishing on every merge, changes to the app.
+None. Next is 5.3, once 6.2 is merged. The owner chose its change on 1 January 2027: on the setup
+screen nobody goes first until someone is chosen, by hand or with "Random first", for the first game
+and after "New game". "Start" says so if the choice is missing.
 
 ## Waiting for the owner
 
@@ -134,8 +105,7 @@ Found in reviews. None blocks other work.
   step 2 whether anyone hit it by accident.
 - Undoing "Yes, out" asks the same question again at once. Ask at the checkpoint whether that
   is annoying.
-- "New game" keeps who went first in the last game. Ask at the checkpoint whether the choice
-  should be cleared.
+- "New game" keeps who went first in the last game. The owner wants this changed, in 5.3.
 - Two players at 0 moments apart: a quick "Yes, out" for the first can lead to "Did Marco
   win?" instead of the offer of a draw. Undo fixes it. Ask at the checkpoint.
 - Tests: a question about the same player whose reasons change while it is open, and the
@@ -185,6 +155,14 @@ Found in reviews. None blocks other work.
 - After a reload on the past games, statistics or release notes, a tap that opens a page in
   the very first moment can show the page that was reloaded instead. Seen only with an artificial delay, also in 1.0.0.
 - `src/storage/.gitkeep` is no longer needed. Deleting it needs the owner's approval.
+- Publishing, found in the review of 6.2. The first real run comes with the next version: watch
+  `compare` and `release`, which could not be tried on GitHub.
+  - In the job `release`, GitHub's own `checkout` and `setup-node` also get the token, as their
+    default. The comment in `publish.yml` says that only one step gets it: correct it.
+  - No test fails if `release/version.ts` would accept text after the version, such as `1.1.0-beta`.
+  - `release/node.d.ts` declares `process` for the whole project, so the type check no longer
+    notices it in the code of the app, where it would crash.
+  - A file name with `#` or `%` would always fail the comparison online. There is none today.
 
 ## Task template
 
