@@ -1,6 +1,7 @@
 # Backend: shared history for a group
 
-Status: plan. Nothing here is built yet. The owner agreed on the goal on 1 January 2027.
+Status: plan. So far only an empty server exists, which runs on one computer (task 8.2a). The owner
+agreed on the goal on 1 January 2027.
 The hosting is a proposal until the owner signs up for it. Open questions are at the end.
 
 ## Goal
@@ -134,7 +135,8 @@ server/
 ```
 
 `server/` may import from `src/game/` and from nothing else in `src/`. Nothing in `src/` imports
-from `server/`. The lint checks both. Carl owns `server/`, and Mat owns `src/`.
+from `server/`. The lint checks both. The empty file in `types/node/` keeps the types of Node.js, which
+come with Wrangler, out of the app. Carl owns `server/`, and Mat owns `src/`.
 
 ## Hosting: proposed
 

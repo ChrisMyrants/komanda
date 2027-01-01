@@ -96,6 +96,9 @@ It prints its address, usually http://localhost:8787. Open `/health` there: `{"o
 that the server and its database work. Press `x` or Ctrl+C to stop it. The local database is in
 `server/.wrangler/`, which git ignores.
 
+Do not press `t` ("start tunnel") in its menu: by its name, it makes the server reachable from the
+internet.
+
 ## Publishing
 
 Merging changes nothing online. Publishing is a separate step, and only the owner decides when
