@@ -50,12 +50,12 @@ If a code leaks, the group makes a new group, and each phone sends its own games
 
 | Request | Does |
 |---|---|
-| `POST /groups` | Makes a group |
+| `POST /groups` | Makes a group. Its body is `{ "recoveryCode": "…" }` |
 | `PUT /games/:id` | Adds a game, or replaces it with a newer revision |
 | `GET /games?after=…` | What changed after that point, in parts, including deletions |
 | `DELETE /games/:id` | Deletes the game and keeps only a marker with its ID |
-| `DELETE /group` | Deletes the group with all its games |
-| `PUT /group/maker` | Makes this phone the maker, with the recovery code |
+| `DELETE /group` | Deletes the group with all its games, and keeps only the hash of its code |
+| `PUT /group/maker` | Makes this phone the maker. Its body is `{ "recoveryCode": "…" }` |
 
 Except for `POST /groups`, every request needs the group code. Making a group,
 adding, changing and deleting also need the phone key.
@@ -71,7 +71,7 @@ adding, changing and deleting also need the phone key.
 - **Getting changes:** at most 20 per answer, as `{ "changes": […], "last": 42, "more": true }`. The
   next request asks with `after=42`. Each change is a game or the marker of a deleted one.
 - **Size:** a request has at most 1.5 MB. A game of 5000 events (decision 22) should be about 1.1 MB,
-  and one row of the database holds 2 MB. Task 8.2b checks this.
+  and one row of the database holds 2 MB. Task 8.2c checks this.
 - **Other sites:** browsers may call the API only from the address of the app, and from
   `localhost` during development. This does not stop programs outside a browser.
 - **Errors** are `{ "error": "<code>" }`, without keys, names or notes:
@@ -79,9 +79,10 @@ adding, changing and deleting also need the phone key.
 | Status | Meaning | The phone |
 |---|---|---|
 | 400 | The request or the game is not valid | does not try again |
-| 401 | No group with this code. It may have been deleted | see answer 8 |
+| 401 | There was never a group with this code | does not try again |
 | 403 | This phone may not do that | does not try again |
-| 410 | The game was deleted | does not try again |
+| 409 | This group code is already used with other keys | makes new keys |
+| 410 | `game-deleted` or `group-deleted` | does not try again; for a group, see answer 8 |
 | 413 | Too large | does not try again |
 | 429, 5xx, no answer | Too many requests, or a problem | tries again later |
 
@@ -93,7 +94,9 @@ adding, changing and deleting also need the phone key.
 - **Undoing the end of a game** leaves the last finished state on the server. It is replaced
   when the game ends again.
 - **The order of changes** is a number that the server gives, not a time. Clocks of phones differ.
-- **Deleted stays deleted.** The server refuses a game whose ID has a marker.
+- **Deleted stays deleted.** The server refuses a game whose ID has a marker. The hash of a deleted
+  group's code stays too: a late request cannot make the group again, and phones can tell a deleted
+  group from a wrong code. The code is random, so its hash says nothing about people.
 - **The server checks every upload** with `readGame` from `src/game/`, and limits its size.
 - **Downloaded games are checked again** on the phone, as files are today. One that needs a
   newer version of the app is shown as such and not dropped.
@@ -104,7 +107,7 @@ adding, changing and deleting also need the phone key.
 
 | Table | Fields |
 |---|---|
-| `groups` | id, hash of the code, hash of the phone key of its maker, hash of the recovery code, time made, last change number |
+| `groups` | id, hash of the code, hash of the phone key of its maker, hash of the recovery code, time made, last change number (all empty after deletion, except the hash of the code) |
 | `games` | group, game ID, hash of the phone key, revision, change number, format version, game as JSON (empty after deletion) |
 
 The game stays one piece of JSON. Splitting it into tables would repeat the rules of
@@ -156,7 +159,7 @@ Limits of the free plan, read on Cloudflare's site on 1 January 2027:
 | Going back to an earlier state | 7 days |
 
 One group is far below the daily limits. The 10 ms matter: the server should check one game per
-request, and send stored games on without reading them. Task 8.2b measures this with a long game.
+request, and send stored games on without reading them. Task 8.2c measures this with a long game.
 When a daily limit is reached, requests fail, and the app must keep them waiting.
 
 ## Privacy and misuse
