@@ -256,6 +256,11 @@ fit together, or if the notes use Markdown that the app does not show.
 The owner still approves each publication. That one approval covers publishing, the tag and the
 release notes on GitHub, because they belong together.
 
+### 34. Nobody goes first until someone is chosen
+The setup screen starts without a choice, also after "New game", and a game cannot start without one.
+The owner chose this on 1 January 2027. **Why:** a choice that is already there is easy to miss, and
+then the game is saved with the wrong player going first. It costs one tap for each game.
+
 ## Known risk
 
 Data lives on one device, and the browser can delete it. Export exists from

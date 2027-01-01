@@ -52,7 +52,7 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 |---|---|---|
 | 5.1 | Confirm the hosting; check the name and Wizards' fan content policy | done |
 | 5.2 | Release started only by the owner | done |
-| 5.3 | Full test, from idea to release, run from a phone | todo |
+| 5.3 | Full test, from idea to release, run from a phone | doing |
 
 Version 1.0.0 was released on 31 December 2026. The owner chose to release before the real game
 night that `docs/requirements.md` asks for. That game is still open, and fixes from it get a
@@ -77,9 +77,44 @@ The owner asked for this on 31 December 2026. The plan, to be agreed when each t
 
 Version 1.1.0 was released by hand on 1 January 2027, with the notes of `docs/release-notes.md`.
 
-None. Next is 5.3, once 6.2 is merged. The owner chose its change on 1 January 2027: on the setup
-screen nobody goes first until someone is chosen, by hand or with "Random first", for the first game
-and after "New game". "Start" says so if the choice is missing.
+Task 6.2 was merged on 1 January 2027. Its first real run on GitHub is part of 5.3.
+
+### 5.3: Full test, from idea to release, run from a phone
+Goal: one small change goes the whole way to a release, and the owner needs only a phone for his part.
+
+The change, chosen by the owner on 1 January 2027: nobody goes first until someone is chosen. Before,
+"New game" kept the choice of the last game, and a new setup had Player 1, which was easy to miss.
+
+Acceptance criteria for the change:
+1. On the setup screen nobody is chosen at the start: for the very first game, after "New game", and
+   when the app opens with the names of the last game. Names, commanders and starting life are kept
+   as before.
+2. The line under "Random first" says that nobody is chosen yet, and after a choice
+   "Player 2 goes first", as today. A screen reader hears the change.
+3. A choice is made as today: on the card of a player, or with "Random first". It can be changed.
+4. "Start game" without a choice starts no game. It shows a message that says what to do, in view and
+   also for a screen reader. Other problems are shown at the same time, and the page goes to the
+   first one in page order. The message goes away once someone is chosen.
+5. If the chosen player is removed, nobody is chosen. Removing another player keeps the choice.
+6. A game always has someone who goes first, as today. Saved games, copies and a game that is open
+   during the update work as before. The database does not change.
+7. At 360x640 nothing scrolls sideways, and touch areas are as large as the others.
+8. The version is 1.1.1 in `package.json` and the lock file, with notes in plain words in
+   `docs/release-notes.md`.
+9. Logic and browser tests cover 1 to 6. Tests that relied on Player 1 being chosen now make the
+   choice, and check no less than before. All six check commands pass. No new packages.
+
+Steps of the owner, on the phone only:
+1. Read the report of the review, and approve the merge in the conversation.
+2. On GitHub, start "Publish" on `main`, as the README describes, and wait until it is green.
+3. Find the release 1.1.1 with its notes under "Releases".
+4. Open the app, then open it again: the version is 1.1.1. Start a game without a choice, then with one.
+5. Say which step was unclear or did not work on the phone.
+
+5.3 is done when these steps worked, or when each problem is written down as a task. Luke watches the
+run, above all `compare` and `release`, and checks the tag, the release and the files online.
+
+Out of scope: other changes to the setup screen, `.github/`, `release/`, the other follow-ups.
 
 ## Waiting for the owner
 
