@@ -31,13 +31,13 @@ game -> IndexedDB -> waiting -> API (Worker) -> D1 (SQL) ---> copy of the group'
 |---|---|---|
 | Group code | everyone in the group | see all games, add games |
 | Phone key | one phone, made by the app | change or delete the games that this phone added |
+| Recovery code | whoever made the group, kept outside the app | make another phone the maker of the group |
 
 The phone that made the group can also delete any game of the group, and the group itself. The
 server recognises it by its phone key.
 
-Both are long random values. The server stores only a hash of them, a fingerprint that cannot be
-turned back into the key. They are sent in a header, never in an address, because addresses
-end up in logs.
+All three are long random values. The server stores only a hash of them, a fingerprint that cannot
+be turned back into the key. They are never sent in an address, because addresses end up in logs.
 
 People join with a link or QR code, or by pasting the code. The link has the code after `#`,
 a part that browsers do not send to the server. Pasting is needed because on an iPhone a link may
@@ -54,9 +54,35 @@ If a code leaks, the group makes a new group, and each phone sends its own games
 | `GET /games?after=…` | What changed after that point, in parts, including deletions |
 | `DELETE /games/:id` | Deletes the game and keeps only a marker with its ID |
 | `DELETE /group` | Deletes the group with all its games |
+| `PUT /group/maker` | Makes this phone the maker, with the recovery code |
 
 Except for `POST /groups`, every request needs the group code. Making a group,
 adding, changing and deleting also need the phone key.
+
+### Details
+
+- **Keys** are 32 random bytes, written as 43 characters of base64url. The phone makes all of them, so
+  repeating a request whose answer was lost does no harm. The server refuses any other form.
+- **Headers:** `Authorization: Bearer <group code>` and `Komanda-Phone: <phone key>`. The recovery
+  code is sent only in the body of `POST /groups` and `PUT /group/maker`.
+- **Sending a game:** `{ "revision": 1, "version": 1, "game": {…}, "note": "…" }`. `version` is that of
+  the saved records (decision 5). The game must be finished, and its ID the same as in the address.
+- **Getting changes:** at most 20 per answer, as `{ "changes": […], "last": 42, "more": true }`. The
+  next request asks with `after=42`. Each change is a game or the marker of a deleted one.
+- **Size:** a request has at most 1.5 MB. A game of 5000 events (decision 22) should be about 1.1 MB,
+  and one row of the database holds 2 MB. Task 8.2b checks this.
+- **Other sites:** browsers may call the API only from the address of the app, and from
+  `localhost` during development. This does not stop programs outside a browser.
+- **Errors** are `{ "error": "<code>" }`, without keys, names or notes:
+
+| Status | Meaning | The phone |
+|---|---|---|
+| 400 | The request or the game is not valid | does not try again |
+| 401 | No group with this code. It may have been deleted | see answer 8 |
+| 403 | This phone may not do that | does not try again |
+| 410 | The game was deleted | does not try again |
+| 413 | Too large | does not try again |
+| 429, 5xx, no answer | Too many requests, or a problem | tries again later |
 
 ## Rules
 
@@ -77,25 +103,25 @@ adding, changing and deleting also need the phone key.
 
 | Table | Fields |
 |---|---|
-| `groups` | id, hash of the code, hash of the phone key of its maker, time made, last change number |
+| `groups` | id, hash of the code, hash of the phone key of its maker, hash of the recovery code, time made, last change number |
 | `games` | group, game ID, hash of the phone key, revision, change number, format version, game as JSON (empty after deletion) |
 
 The game stays one piece of JSON. Splitting it into tables would repeat the rules of
 `src/game/` in SQL, and the server never searches inside a game.
 
-## Tools: proposed
+## Tools
 
 | Part | Choice | Why |
 |---|---|---|
 | Language | TypeScript (strict) | The same as the app, and it can use `src/game/` |
 | Runtime | Cloudflare Workers | See Hosting |
-| Routes | Written by hand | Five requests do not need a framework |
+| Routes | Written by hand | Six requests do not need a framework |
 | Database | D1, with plain SQL and migrations | Two tables do not need a layer on top |
 | Keys | Web Crypto, part of the runtime | No package needed |
 | Tests | Vitest, with the test server of Wrangler | Real requests against a real local database |
 | Run and publish | Wrangler | Cloudflare's tool. It also works without an account on one computer |
 
-The only new package is `wrangler`, for development. Checked on 1 January 2027:
+The only new package is `wrangler`, for development. The owner approved it on 1 January 2027. Checked on 1 January 2027:
 - Cloudflare's add-on for Vitest (0.23.0) needs Vitest 4, and this project uses Vitest 5. So the tests
   use `createTestHarness` from Wrangler, which works with any test runner.
 - Cloudflare also has a newer tool, `cf`. Wrangler does everything that is needed here.
@@ -128,7 +154,7 @@ Limits of the free plan, read on Cloudflare's site on 1 January 2027:
 | Going back to an earlier state | 7 days |
 
 One group is far below the daily limits. The 10 ms matter: the server should check one game per
-request, and send stored games on without reading them. Task 8.2 measures this with a long game.
+request, and send stored games on without reading them. Task 8.2b measures this with a long game.
 When a daily limit is reached, requests fail, and the app must keep them waiting.
 
 ## Privacy and misuse

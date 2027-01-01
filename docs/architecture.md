@@ -274,9 +274,10 @@ apart from everyone else's. The price: whoever has the code can read all games o
 ### 37. Only the phone that added a game can change it
 **Why:** two phones can then never change the same game differently, so nothing has to be merged.
 
-### 38. Proposed: Cloudflare Workers and D1
-Not approved yet: signing up and every new package need the owner's yes. The tools, the reasons and
-the limits are in `docs/backend.md`. The only new package would be `wrangler`.
+### 38. Cloudflare Workers and D1, with Wrangler as the only new package
+The owner approved the package `wrangler` on 1 January 2027. Signing up and putting the server online
+still need his yes. **Why:** TypeScript on both sides, and no machine to maintain. The tools and the
+limits are in `docs/backend.md`.
 
 ### 39. The server has its own folder and its own engineer
 It is in `server/`, in the same repository, and Carl builds it. It may use `src/game/` and nothing
