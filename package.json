@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "dev:server": "wrangler dev --config server/wrangler.jsonc",
+    "dev:server": "WRANGLER_SEND_METRICS=false wrangler dev --config server/wrangler.jsonc",
     "build": "vite build",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",

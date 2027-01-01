@@ -29,6 +29,7 @@ test("does not say so without a database", async () => {
           name: "without-database",
           main: "server/src/index.ts",
           compatibility_date: "2026-12-17",
+          send_metrics: false,
         },
       },
     ],
