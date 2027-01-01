@@ -76,7 +76,7 @@ The owner asked for this on 31 December 2026. The plan, to be agreed when each t
 ## Step 7: Fixes after 1.1.1
 | ID | Task | Status |
 |---|---|---|
-| 7.1 | The setup page stays still when the message about who goes first comes or goes | doing |
+| 7.1 | The setup page stays still when the message about who goes first comes or goes | review |
 
 ## Current task
 
