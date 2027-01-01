@@ -2,6 +2,16 @@
 
 What is different in each version, for the people who use komanda. The newest comes first.
 
+## 1.1.1
+
+You now choose who goes first in every game.
+
+- **Nobody is chosen at the start,** also after "New game". Before, the app kept the choice of the
+  last game, and that was easy to miss.
+- **Choose as before:** tap "First?" next to a name, or "Random first". If you forget, "Start game"
+  reminds you.
+- **If you remove the player who goes first,** you choose again. Before, the app chose player 1.
+
 ## 1.1.0
 
 You can now see which version of komanda you are using, and what each version brought.

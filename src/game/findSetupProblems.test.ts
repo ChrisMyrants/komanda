@@ -6,19 +6,20 @@ import type { Player } from "./game";
 import { sampleNewGame, samplePlayersWithTwoCommanders } from "./testGame";
 
 /** Six players with two commanders each, and no problems. */
-function sampleSetup(): { players: Player[]; startingLife: number } {
-  return { players: samplePlayersWithTwoCommanders(6), startingLife: 40 };
+function sampleSetup() {
+  const players: Player[] = samplePlayersWithTwoCommanders(6);
+  return { players, firstPlayerId: "p1", startingLife: 40 };
 }
 
 /** The sample, where this player has another name. */
-function withPlayerName(number: number, name: string): SetupData {
+function withPlayerName(number: number, name: string) {
   const setup = sampleSetup();
   setup.players[number - 1] = { ...setup.players[number - 1], name };
   return setup;
 }
 
 /** The sample, where this commander, such as "p1-c2", has another name. */
-function withCommanderName(commanderId: string, name: string): SetupData {
+function withCommanderName(commanderId: string, name: string) {
   const setup = sampleSetup();
   return {
     ...setup,
@@ -33,7 +34,7 @@ function withCommanderName(commanderId: string, name: string): SetupData {
 
 /** Checks the list of problems, and that `createGame` refuses the same data. */
 function expectProblems(
-  setup: SetupData,
+  setup: SetupData & { firstPlayerId: string },
   problems: SetupProblem[],
   firstReason: SetupReason = problems[0].reason,
 ) {
@@ -44,7 +45,7 @@ function expectProblems(
   });
 }
 
-function expectNoProblems(setup: SetupData) {
+function expectNoProblems(setup: SetupData & { firstPlayerId: string }) {
   expect(findSetupProblems(setup)).toEqual([]);
   expect(createGame(sampleNewGame(setup)).ok).toBe(true);
 }
@@ -57,7 +58,7 @@ test("accepts two players with one commander each and a life of 1", () => {
   const players = sampleSetup()
     .players.slice(0, 2)
     .map((player) => ({ ...player, commanders: [player.commanders[0]] }));
-  expectNoProblems({ players, startingLife: 1 });
+  expectNoProblems({ players, firstPlayerId: "p2", startingLife: 1 });
 });
 
 describe.each([1, 6])("player %i of 6", (number) => {
@@ -112,6 +113,25 @@ test.each([0, -1, 20.5, NaN, Infinity])(
   },
 );
 
+test.each(["p1", "p4", "p6"])("accepts that %s goes first", (firstPlayerId) => {
+  expectNoProblems({ ...sampleSetup(), firstPlayerId });
+});
+
+test("refuses a game where nobody is chosen to go first", () => {
+  expect(
+    findSetupProblems({ ...sampleSetup(), firstPlayerId: undefined }),
+  ).toEqual([{ reason: "unknown-player" }]);
+});
+
+test.each(["", "p7", "p1-c1"])(
+  "refuses '%s' as the one who goes first, because it is no player",
+  (firstPlayerId) => {
+    expectProblems({ ...sampleSetup(), firstPlayerId }, [
+      { reason: "unknown-player" },
+    ]);
+  },
+);
+
 test("marks the first and the last player when they share a name", () => {
   expectProblems(withPlayerName(6, "Player 1"), [
     { reason: "duplicate-player-name", playerId: "p1" },
@@ -133,13 +153,14 @@ test("reports several problems at once", () => {
     commanders: [{ id: "p6-c1", name: "" }, players[5].commanders[1]],
   };
 
-  expectProblems({ players, startingLife: 0 }, [
+  expectProblems({ players, firstPlayerId: "p7", startingLife: 0 }, [
     { reason: "empty-player-name", playerId: "p1" },
     { reason: "empty-player-name", playerId: "p6" },
     { reason: "empty-commander-name", commanderId: "p3-c2" },
     { reason: "empty-commander-name", commanderId: "p6-c1" },
     { reason: "duplicate-player-name", playerId: "p2" },
     { reason: "duplicate-player-name", playerId: "p5" },
+    { reason: "unknown-player" },
     { reason: "invalid-starting-life" },
   ]);
 });

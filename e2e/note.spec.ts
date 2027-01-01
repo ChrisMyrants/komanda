@@ -31,7 +31,13 @@ import {
   putRecords,
   readDatabase,
 } from "./savedGames";
-import { button, expectNames, expectStarted, lookAtPage } from "./setupPage";
+import {
+  button,
+  chooseFirst,
+  expectNames,
+  expectStarted,
+  lookAtPage,
+} from "./setupPage";
 
 test.use({ timezoneId: "Europe/Rome" });
 
@@ -122,6 +128,7 @@ test("undo keeps the note, and the next game starts without one", async ({
   await expect(noteField(page)).toHaveValue(NOTE);
   await lookAtPage(page);
   await newGame(page);
+  await chooseFirst(page);
   await button(page, "Start game").tap();
   await expectStarted(page, TWO);
   await lookAtPage(page);

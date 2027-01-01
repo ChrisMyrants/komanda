@@ -40,8 +40,9 @@ import {
 } from "./savedGames";
 import {
   button,
-  expectGoesFirst,
+  chooseFirst,
   expectNames,
+  expectNobodyGoesFirst,
   expectStarted,
   leaveGame,
   lifeField,
@@ -230,7 +231,7 @@ test("the result stays after a reload, with undo and a new game", async ({
   await button(page, "New game").tap();
   await expectNames(page, TWO);
   await expect(lifeField(page)).toHaveValue("25");
-  await expectGoesFirst(page, 1);
+  await expectNobodyGoesFirst(page);
 
   await expect
     .poll(async () => (await readDatabase(page)).openGameId)
@@ -259,6 +260,7 @@ test("two games in a row are both saved, and leaving deletes only the second", a
     "game-end",
   ]);
 
+  await chooseFirst(page);
   await button(page, "Start game").tap();
   await expectStarted(page, TWO);
   await lookAtPage(page);
@@ -310,6 +312,7 @@ test("a late save of a game that was left does not change which game is open", a
   await button(page, "New game").tap();
   await expectNames(page, TWO);
   await lookAtPage(page);
+  await chooseFirst(page);
   await button(page, "Start game").tap();
   await expectStarted(page, TWO);
   await failSave();
@@ -732,6 +735,7 @@ test("'New game' without an answer says so, and closes only that game later", as
   await expect(notice(page).locator("..").getByRole("button")).toHaveCount(0);
   await lookAtPage(page);
 
+  await chooseFirst(page);
   await button(page, "Start game").tap();
   await expectStarted(page, TWO);
   await lookAtPage(page);
@@ -775,6 +779,7 @@ test("leaving without an answer says so, and deletes only that game later", asyn
   await expect(notice(page)).toHaveText(/^The game could not be deleted/);
   await lookAtPage(page);
 
+  await chooseFirst(page);
   await button(page, "Start game").tap();
   await expectStarted(page, TWO);
   await lookAtPage(page);

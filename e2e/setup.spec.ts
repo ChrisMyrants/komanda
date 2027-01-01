@@ -4,11 +4,14 @@ import { endWith } from "./gamePage";
 import {
   addPartner,
   button,
+  chooseFirst,
   commanderField,
   controlAt,
   expectGoesFirst,
   expectNames,
+  expectNobodyGoesFirst,
   expectStarted,
+  fillNames,
   fillPlayers,
   leaveGame,
   lifeField,
@@ -25,6 +28,8 @@ const SIX = [...FOUR, "Giulia", "Paolo"];
 const EMPTY_NAME = "Enter a name for this player.";
 const SAME_NAME = "Another player has the same name.";
 const EMPTY_COMMANDER = "Enter the name of the commander.";
+const NO_FIRST_PLAYER =
+  'Choose who goes first, on the card of a player or with "Random first".';
 const WRONG_LIFE = "Enter a whole number, 1 or more.";
 
 test.beforeEach(async ({ page }) => {
@@ -41,24 +46,34 @@ async function expectProblem(field: Locator, message: string) {
   await expect(field).toHaveAccessibleDescription(message);
 }
 
+/** It belongs to no field, so it is found by its words. */
+function firstPlayerMessage(page: Page) {
+  return page.getByText(NO_FIRST_PLAYER, { exact: true });
+}
+
+/** Checks that the message is on the screen, and not only on the page. */
+async function expectFirstPlayerMessage(page: Page) {
+  await expect(firstPlayerMessage(page)).toBeInViewport({ ratio: 1 });
+}
+
 async function expectNoProblem(field: Locator) {
   await expect(field).toHaveAttribute("aria-invalid", "false");
   await expect(field).toHaveAccessibleDescription("");
 }
 
-test("starts with four empty players, 40 life and player 1 first", async ({
+test("starts with four empty players, 40 life and nobody chosen", async ({
   page,
 }) => {
   await expectNames(page, ["", "", "", ""]);
   await expect(lifeField(page)).toHaveValue("40");
-  await expectGoesFirst(page, 1);
+  await expectNobodyGoesFirst(page);
   await expect(page.locator(".error")).toHaveCount(0);
 });
 
 test("a game with four players, from an empty form to the game screen", async ({
   page,
 }) => {
-  await fillPlayers(page, FOUR);
+  await fillNames(page, FOUR);
   await button(page, "Player 3 goes first").tap();
   await button(page, "Start game").tap();
 
@@ -74,7 +89,9 @@ test("works with the keyboard only", async ({ page }) => {
   // From one field to the next, past the buttons that stand between them.
   for (const name of FOUR) {
     await page.keyboard.type(name);
-    for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    if (name === "Anna") await page.keyboard.press("Enter");
+    for (let i = 0; i < 2; i++) await page.keyboard.press("Tab");
     await page.keyboard.type(`Commander of ${name}`);
     for (let i = 0; i < 2; i++) await page.keyboard.press("Tab");
   }
@@ -109,6 +126,8 @@ test.describe("number of players", () => {
     await expect(button(page, "Remove player 1")).toBeDisabled();
     await expect(button(page, "Remove player 2")).toBeDisabled();
 
+    // Anna, who was chosen, is gone.
+    await chooseFirst(page);
     await button(page, "Start game").tap();
     await expectStarted(page, ["Marco", "Sara"]);
   });
@@ -252,14 +271,22 @@ test.describe("first player", () => {
     }
   });
 
-  test("is player 1 after the first player is removed", async ({ page }) => {
-    await fillPlayers(page, FOUR);
+  test("is nobody after the first player is removed", async ({ page }) => {
+    await fillNames(page, FOUR);
     await button(page, "Player 3 goes first").tap();
     await removeFilledPlayer(page, 3);
-    await expectGoesFirst(page, 1);
+    await expectNobodyGoesFirst(page);
 
-    await removeFilledPlayer(page, 1);
+    await button(page, "Player 1 goes first").tap();
     await expectGoesFirst(page, 1);
+    await removeFilledPlayer(page, 1);
+    await expectNobodyGoesFirst(page);
+    await button(page, "Start game").tap();
+    await expectFirstPlayerMessage(page);
+    await expect(page.getByRole("region")).toHaveCount(0);
+
+    await lookAtPage(page);
+    await button(page, "Player 1 goes first").tap();
     await button(page, "Start game").tap();
     await expectStarted(page, ["Marco", "Luca"]);
   });
@@ -271,6 +298,46 @@ test.describe("first player", () => {
     await button(page, "Remove player 1").tap();
     await expectGoesFirst(page, 2);
   });
+
+  test("must be chosen, and the message goes away after that", async ({
+    page,
+  }) => {
+    await fillNames(page, FOUR);
+    await expect(firstPlayerMessage(page)).toHaveCount(0);
+
+    // Also a second time, when the message is already there.
+    for (let i = 0; i < 2; i++) {
+      await button(page, "Start game").tap();
+      await expectFirstPlayerMessage(page);
+      await expect(firstPlayerMessage(page)).toBeFocused();
+      await expect(page.locator(".error")).toHaveCount(1);
+      await expectNobodyGoesFirst(page);
+      await expectNames(page, FOUR);
+      await lookAtPage(page);
+    }
+
+    await button(page, "Random first").tap();
+    await expect(page.getByRole("button", { pressed: true })).toHaveCount(1);
+    await expect(firstPlayerMessage(page)).toHaveCount(0);
+    await button(page, "Player 2 goes first").tap();
+    await expectGoesFirst(page, 2);
+    await button(page, "Start game").tap();
+    await expectStarted(page, FOUR, { first: "Marco" });
+  });
+
+  test("is not chosen by pressing Enter twice on 'Start game'", async ({
+    page,
+  }) => {
+    await fillNames(page, FOUR);
+    await button(page, "Start game").press("Enter");
+    await page.keyboard.press("Enter");
+    await expect(firstPlayerMessage(page)).toBeFocused();
+    await expectNobodyGoesFirst(page);
+
+    // The way back to the choice is one step.
+    await page.keyboard.press("Shift+Tab");
+    await expect(button(page, "Random first")).toBeFocused();
+  });
 });
 
 test.describe("problems", () => {
@@ -281,9 +348,17 @@ test.describe("problems", () => {
       await expectProblem(nameField(page, player), EMPTY_NAME);
       await expectProblem(commanderField(page, player), EMPTY_COMMANDER);
     }
-    await expect(page.locator(".error")).toHaveCount(8);
+    await expect(firstPlayerMessage(page)).toHaveText(NO_FIRST_PLAYER);
+    await expect(page.locator(".error")).toHaveCount(9);
     await expect(nameField(page, 1)).toBeFocused();
     await expect(button(page, "Start game")).toBeVisible();
+
+    // A choice takes away its own message only, and the page does not jump again.
+    await lookAtPage(page);
+    await button(page, "Player 4 goes first").tap();
+    await expect(firstPlayerMessage(page)).toHaveCount(0);
+    await expect(page.locator(".error")).toHaveCount(8);
+    await expect(button(page, "Player 4 goes first")).toBeFocused();
   });
 
   test("show together, and each goes away once it is fixed", async ({
@@ -384,7 +459,7 @@ test.describe("starting life", () => {
   });
 });
 
-test("leaving the game keeps everything on the setup screen", async ({
+test("leaving the game keeps everything but who goes first", async ({
   page,
 }) => {
   await addPlayers(page, 1);
@@ -402,10 +477,14 @@ test("leaving the game keeps everything on the setup screen", async ({
 
   await expectNames(page, names);
   await expect(secondCommanderField(page, 5)).toHaveValue("Partner of Giulia");
-  await expectGoesFirst(page, 2);
+  await expectNobodyGoesFirst(page);
   await expect(lifeField(page)).toHaveValue("25");
 
   await lookAtPage(page);
+  await button(page, "Start game").tap();
+  await expectFirstPlayerMessage(page);
+  await lookAtPage(page);
+  await button(page, "Player 2 goes first").tap();
   await button(page, "Start game").tap();
   await expectStarted(page, names, { life: 25, first: "Marco" });
 });
@@ -517,7 +596,7 @@ test.describe("a repeated tap on 'Start game'", () => {
 
     await button(page, "Player 3 goes first").tap();
     await lookAtPage(page);
-    await expectGoesFirst(page, 1);
+    await expectNobodyGoesFirst(page);
 
     await button(page, "Player 3 goes first").tap();
     await expectGoesFirst(page, 3);
@@ -561,7 +640,9 @@ test.describe("on a phone 360 px wide, with 6 players and two commanders each", 
   test("nothing scrolls sideways", async ({ page }) => {
     await expectNoSidewaysScroll(page);
     await button(page, "Start game").tap();
-    await expect(page.locator(".error")).toHaveCount(18);
+    // Also the message that nobody is chosen to go first.
+    await expect(firstPlayerMessage(page)).toBeVisible();
+    await expect(page.locator(".error")).toHaveCount(19);
     await expectNoSidewaysScroll(page);
 
     // The longest names, without a space where the line could break.
@@ -572,6 +653,7 @@ test.describe("on a phone 360 px wide, with 6 players and two commanders each", 
     }
     await expectNoSidewaysScroll(page);
     await lookAtPage(page);
+    await chooseFirst(page);
     await button(page, "Start game").tap();
     await expect(page.getByRole("region")).toHaveCount(6);
     await expectNoSidewaysScroll(page);

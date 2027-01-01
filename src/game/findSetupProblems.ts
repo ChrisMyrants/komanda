@@ -3,9 +3,11 @@ import type { Player } from "./game";
 import type { RefusalReason } from "./gameResult";
 import { normalizeName } from "./normalizeName";
 
-/** The part of a new game that people type on the setup screen. */
+/** The part of a new game that people fill in on the setup screen. */
 export interface SetupData {
   readonly players: readonly Player[];
+  /** Undefined until someone is chosen. */
+  readonly firstPlayerId: string | undefined;
   readonly startingLife: number;
 }
 
@@ -22,9 +24,12 @@ export type NameProblem =
 
 /** One thing to correct, and where it is. */
 export type SetupProblem =
-  NameProblem | { readonly reason: "invalid-starting-life" };
+  | NameProblem
+  /** Nobody in the game is chosen to go first. */
+  | { readonly reason: "unknown-player" }
+  | { readonly reason: "invalid-starting-life" };
 
-/** The reasons a person can cause, and correct, by typing. */
+/** The reasons a person can cause, and correct, on the setup screen. */
 export type SetupReason = Extract<RefusalReason, SetupProblem["reason"]>;
 
 /**
@@ -34,6 +39,9 @@ export type SetupReason = Extract<RefusalReason, SetupProblem["reason"]>;
  */
 export function findSetupProblems(data: SetupData): SetupProblem[] {
   const problems: SetupProblem[] = findNameProblems(data.players);
+  if (!data.players.some(({ id }) => id === data.firstPlayerId)) {
+    problems.push({ reason: "unknown-player" });
+  }
   if (!isValidStartingLife(data.startingLife)) {
     problems.push({ reason: "invalid-starting-life" });
   }
