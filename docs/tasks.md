@@ -62,7 +62,7 @@ version of their own.
 | ID | Task | Status |
 |---|---|---|
 | 6.1 | Show the version in the app, with the notes of every release | done |
-| 6.2 | Publishing checks the version and its notes, and makes the release on GitHub | todo |
+| 6.2 | Publishing checks the version and its notes, and makes the release on GitHub | done |
 
 The owner asked for this on 31 December 2026. The plan, to be agreed when each task starts:
 - 6.1: the setup screen shows the version that is running, also offline. A tap opens a page with
@@ -72,6 +72,14 @@ The owner asked for this on 31 December 2026. The plan, to be agreed when each t
   makes the tag and the release on GitHub, with the same notes as in the app. Decision 32 asks for
   a check of the app online before the tag: keep that check, or change the decision. Until then,
   Luke does this by hand.
+
+## Current task
+
+Version 1.1.0 was released by hand on 1 January 2027, with the notes of `docs/release-notes.md`.
+
+None. Next is 5.3, once 6.2 is merged. The owner chose its change on 1 January 2027: on the setup
+screen nobody goes first until someone is chosen, by hand or with "Random first", for the first game
+and after "New game". "Start" says so if the choice is missing.
 
 ## Waiting for the owner
 
@@ -97,8 +105,7 @@ Found in reviews. None blocks other work.
   step 2 whether anyone hit it by accident.
 - Undoing "Yes, out" asks the same question again at once. Ask at the checkpoint whether that
   is annoying.
-- "New game" keeps who went first in the last game. Ask at the checkpoint whether the choice
-  should be cleared.
+- "New game" keeps who went first in the last game. The owner wants this changed, in 5.3.
 - Two players at 0 moments apart: a quick "Yes, out" for the first can lead to "Did Marco
   win?" instead of the offer of a draw. Undo fixes it. Ask at the checkpoint.
 - Tests: a question about the same player whose reasons change while it is open, and the
@@ -148,6 +155,14 @@ Found in reviews. None blocks other work.
 - After a reload on the past games, statistics or release notes, a tap that opens a page in
   the very first moment can show the page that was reloaded instead. Seen only with an artificial delay, also in 1.0.0.
 - `src/storage/.gitkeep` is no longer needed. Deleting it needs the owner's approval.
+- Publishing, found in the review of 6.2. The first real run comes with the next version: watch
+  `compare` and `release`, which could not be tried on GitHub.
+  - In the job `release`, GitHub's own `checkout` and `setup-node` also get the token, as their
+    default. The comment in `publish.yml` says that only one step gets it: correct it.
+  - No test fails if `release/version.ts` would accept text after the version, such as `1.1.0-beta`.
+  - `release/node.d.ts` declares `process` for the whole project, so the type check no longer
+    notices it in the code of the app, where it would crash.
+  - A file name with `#` or `%` would always fail the comparison online. There is none today.
 
 ## Task template
 

@@ -239,6 +239,9 @@ code and reuse it. It covers only our own work, nothing that belongs to Wizards.
 release with notes on GitHub. The same number is in `package.json`. Fixes raise the last number.
 **Why:** the tag always names code that people really use, and only the owner starts a release.
 
+Since task 6.2 the workflow "Publish" does all of this in one run, also the check online. A version
+that has a tag on another commit is never published again.
+
 ### 33. Every published version has its own number and notes
 The owner asked for this on 31 December 2026. A change that goes online raises the version: the
 last number for fixes, the middle one for something new, the first one for a big change. Notes say

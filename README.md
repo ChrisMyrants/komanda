@@ -84,39 +84,81 @@ browser tests) on every pull request and every push to `main`.
 
 ## Publishing
 
-If the app has changed, it first needs a new number and notes: see "Making a release" below.
-
-Merging changes nothing online. Publishing is a separate step, started by hand, and it
-also works from the browser of a phone:
+Merging changes nothing online. Publishing is a separate step, and only the owner decides when
+it happens. One start does the whole release, also from the browser of a phone:
 
 1. On GitHub, open [Actions > Publish](https://github.com/ChrisMyrants/komanda/actions/workflows/publish.yml).
 2. Tap **Run workflow**, leave the branch on `main`, and confirm.
-3. When the run is green, open the app on the phone with a connection and wait a few
-   seconds. It still shows the old version while it downloads the new one. Then close it
-   and open it again, or reload it: now it shows the new version.
+3. Wait until the run is green: about 10 minutes, or up to 25 if GitHub delivers the new files
+   slowly. Then the version is online, and it is under
+   [Releases](https://github.com/ChrisMyrants/komanda/releases) with its notes.
+4. Open the app on the phone with a connection and wait a few seconds. It still shows the old
+   version while it downloads the new one. Then close it and open it again, or reload it: now it
+   shows the new version. If not, try again 10 minutes later, because GitHub can give out old
+   files for that long.
 
-The run repeats all the checks and publishes only if they pass. From any other branch
-it is skipped. To publish again, start a new run instead of repeating an old one,
-because an old run publishes the old code.
+The run has five parts, one after the other. If one fails, the rest does not start:
 
-## Making a release
+| Part      | What it does                                                                |
+| --------- | --------------------------------------------------------------------------- |
+| `version` | Stops if this version was already released from another commit              |
+| `checks`  | Runs all the checks above, and keeps the tested build                       |
+| `publish` | Puts that build online                                                      |
+| `compare` | Compares every file online with the tested build, for up to 12 minutes      |
+| `release` | Makes the tag, such as `v1.1.0`, and the release with the notes, if missing |
 
-Every version of the app that goes online has its own number and release notes. Only the owner
-decides when that happens. These are the steps, with version 1.0.0 as the example:
+From any other branch, all parts are skipped.
 
-1. Before publishing, check on `main` that `package.json` has the new number, and that
-   [the release notes](docs/release-notes.md) have a part for it. Both are prepared together
-   with the change. The last number goes up for fixes (1.0.1), the middle one for something
-   new (1.1.0), and the first one for a big change (2.0.0). The app shows both, and
-   `npm test` fails if they do not belong together. In the notes, use only what the app can
-   show: `## 1.0.0` for each version, paragraphs, lists with `-`, and `**bold**` text.
-2. Publish `main` as described above, and check the app online.
-3. On GitHub, open [a new release](https://github.com/ChrisMyrants/komanda/releases/new).
-   Under **Choose a tag**, type `v1.0.0` and create it. Leave **Target** on `main`. Copy the
-   notes of this version from the release notes, and publish the release.
+### When a run fails
 
-Merge nothing into `main` between steps 2 and 3: the tag must name the code that is online. If
-it happened anyway, publish again first.
+Tap the run to see which part is red, and its message. Nothing has to be cleaned up.
+
+- **`version`**: nothing has changed online. The message says that the version is already
+  released. Raise it and add its notes, as described below, then start a new run. If the message
+  is about something else, such as the connection, just start a new run.
+- **`checks`**: nothing has changed online. Fix what the message names, merge it, and start a new
+  run. Missing or wrong release notes also stop the run here.
+- **`publish`**: usually the old version is still online. Start a new run.
+- **`compare`**: the new version may be online, completely or in part, but it has no tag and no
+  release. The message names the files. Open the run, then **Re-run jobs > Re-run failed jobs**.
+  This compares again and then makes the release. If it fails again, start a new run.
+- **`release`**: the new version is online and checked, but its tag or its release is missing.
+  Choose **Re-run failed jobs** too. It makes only what is missing. If it fails again, start a new
+  run. If the message says that the version is already released, someone made that tag on another
+  commit in the meantime: raise the version first.
+
+**Re-run failed jobs** works on the same day, because GitHub keeps the tested build for one day.
+Use it only if nothing was published since. Never choose **Re-run all jobs** on an old run: it
+would put the old code online again.
+
+A new run from the same commit is always possible. It publishes the same version again and makes
+no second release.
+
+### Preparing a version
+
+Every version of the app that goes online has its own number and release notes. Both are prepared
+together with the change, before it is merged:
+
+- The number is in `package.json` and `package-lock.json`. The last number goes up for fixes
+  (1.0.1), the middle one for something new (1.1.0), and the first one for a big change (2.0.0).
+- [The release notes](docs/release-notes.md) need a part for it, at the top. Use only what the app
+  can show: `## 1.0.0` for each version, paragraphs, lists with `-`, and `**bold**` text.
+
+The app shows both, and `npm test` fails if they do not belong together.
+
+### Trying the steps on a computer
+
+These commands publish nothing and need no `npm install`. The last one also needs the GitHub
+program `gh`, signed in. Never add `--publish` to it: that makes the real tag and release.
+
+```
+node release/run.ts check-version
+node release/run.ts compare-online dist https://chrismyrants.github.io/komanda/
+node release/run.ts make-release
+```
+
+The first one stops if the version is already released from another commit. The second one needs a
+build in `dist/`. The last one shows the notes as GitHub would get them, and says what is missing.
 
 ## Unofficial
 

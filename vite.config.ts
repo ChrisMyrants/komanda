@@ -15,6 +15,6 @@ export default defineConfig({
   },
   test: {
     // The tests in e2e/ belong to Playwright.
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "release/**/*.test.ts"],
   },
 });
