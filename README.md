@@ -89,8 +89,8 @@ it happens. One start does the whole release, also from the browser of a phone:
 
 1. On GitHub, open [Actions > Publish](https://github.com/ChrisMyrants/komanda/actions/workflows/publish.yml).
 2. Tap **Run workflow**, leave the branch on `main`, and confirm.
-3. Wait until the run is green: about 10 minutes, or up to 25 if GitHub delivers the new files
-   slowly. Then the version is online, and it is under
+3. Wait until the run is green: about 10 minutes, or up to 30 if GitHub is slow. Then the
+   version is online, and it is under
    [Releases](https://github.com/ChrisMyrants/komanda/releases) with its notes.
 4. Open the app on the phone with a connection and wait a few seconds. It still shows the old
    version while it downloads the new one. Then close it and open it again, or reload it: now it

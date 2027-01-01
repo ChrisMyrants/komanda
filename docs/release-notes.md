@@ -2,6 +2,14 @@
 
 What is different in each version, for the people who use komanda. The newest comes first.
 
+## 1.1.2
+
+The "New game" screen stays still while you choose who goes first.
+
+- **Fixed:** after the reminder to choose who goes first, a quick double tap on "Random first" could
+  also add a partner or open a name field.
+- **Fixed:** the reminder could push "Start game" off the screen.
+
 ## 1.1.1
 
 You now choose who goes first in every game.

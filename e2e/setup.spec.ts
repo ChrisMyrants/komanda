@@ -61,6 +61,19 @@ async function expectNoProblem(field: Locator) {
   await expect(field).toHaveAccessibleDescription("");
 }
 
+/**
+ * Scrolls until "Start game" is just above the bottom of the screen, and returns its
+ * middle. The tests need this exact place, because of what lands there afterwards.
+ */
+async function scrollToStart(page: Page) {
+  await button(page, "Start game").evaluate((start) =>
+    window.scrollBy(0, start.getBoundingClientRect().bottom + 14 - innerHeight),
+  );
+  const box = await button(page, "Start game").boundingBox();
+  if (!box) throw new Error("'Start game' is not on the page");
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
 test("starts with four empty players, 40 life and nobody chosen", async ({
   page,
 }) => {
@@ -340,6 +353,153 @@ test.describe("first player", () => {
   });
 });
 
+test.describe("the message that nobody is chosen stands still", () => {
+  /** Where everything that can be tapped is on the page, and how high the page is. */
+  function layout(page: Page) {
+    return page.evaluate(() => ({
+      height: document.documentElement.scrollHeight,
+      controls: [...document.querySelectorAll("button, input, a")].map(
+        (control) => {
+          const { left, top, width, height } = control.getBoundingClientRect();
+          return [left, top + scrollY, width, height].map(Math.round);
+        },
+      ),
+    }));
+  }
+
+  /** Larger text, as people can set it on their phone. */
+  async function enlargeText(page: Page, scale: number) {
+    await page.evaluate((scale) => {
+      // All sizes are read before the first one changes, because they are inherited.
+      const texts = [...document.querySelectorAll<HTMLElement>("main *")];
+      const fontSizes = texts.map((text) =>
+        parseFloat(getComputedStyle(text).fontSize),
+      );
+      texts.forEach((text, index) => {
+        text.style.fontSize = `${fontSizes[index] * scale}px`;
+      });
+    }, scale);
+  }
+
+  test("a double tap on 'Random first' at the end of the page changes nothing else", async ({
+    page,
+  }) => {
+    await fillNames(page, FOUR);
+    await button(page, "Start game").tap();
+    await expectFirstPlayerMessage(page);
+    await lookAtPage(page);
+
+    await page.evaluate(() =>
+      scrollTo(0, document.documentElement.scrollHeight),
+    );
+    const box = await button(page, "Random first").boundingBox();
+    if (!box) throw new Error("'Random first' is not on the page");
+    const x = box.x + box.width - 20;
+    const y = box.y + box.height / 2;
+    expect(await controlAt(page, x, y)).toBe("Random first");
+
+    await page.touchscreen.tap(x, y);
+    await expect(firstPlayerMessage(page)).toHaveCount(0);
+    await page.touchscreen.tap(x, y);
+
+    expect(await controlAt(page, x, y)).toBe("Random first");
+    await expect(button(page, "Random first")).toBeFocused();
+    await expect(page.getByLabel(/^Second commander/)).toHaveCount(0);
+    await expect(page.getByRole("button", { pressed: true })).toHaveCount(1);
+    await expectNames(page, FOUR);
+  });
+
+  for (const count of [2, 3, 4, 5, 6]) {
+    test(`nothing moves when it comes or goes, with ${count} players`, async ({
+      page,
+    }) => {
+      for (const choice of [
+        "Random first",
+        "Player 1 goes first",
+        `Player ${count} goes first`,
+      ]) {
+        await page.reload();
+        await expect(button(page, "Start game")).toBeVisible();
+        for (let i = 4; i > count; i--) {
+          await button(page, `Remove player ${i}`).tap();
+        }
+        await addPlayers(page, Math.max(0, count - 4));
+        await fillNames(page, SIX.slice(0, count));
+        const before = await layout(page);
+
+        await button(page, "Start game").press("Enter");
+        await expectFirstPlayerMessage(page);
+        expect(await layout(page)).toEqual(before);
+
+        // As far down as the page goes with this button on the screen: there a page
+        // that gets shorter has to scroll.
+        await button(page, choice).evaluate((element) => {
+          element.scrollIntoView({ block: "start" });
+          element.focus({ preventScroll: true });
+        });
+        const scrolled = await page.evaluate(() => scrollY);
+        await page.keyboard.press("Enter");
+        await expect(firstPlayerMessage(page)).toHaveCount(0);
+        expect(await layout(page)).toEqual(before);
+        expect(await page.evaluate(() => scrollY)).toBe(scrolled);
+      }
+    });
+  }
+
+  for (const { width, scale } of [
+    { width: 320, scale: 1 },
+    { width: 360, scale: 1.5 },
+    { width: 320, scale: 1.5 },
+  ]) {
+    test(`nothing moves at ${width} px with text at ${scale * 100}%`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 640 });
+      await fillNames(page, FOUR);
+      await enlargeText(page, scale);
+      const before = await layout(page);
+
+      await button(page, "Start game").press("Enter");
+      await expectFirstPlayerMessage(page);
+      expect(await layout(page)).toEqual(before);
+      // All its words are inside its box.
+      expect(
+        await firstPlayerMessage(page).evaluate(
+          (message) =>
+            message.scrollHeight <= message.clientHeight &&
+            message.scrollWidth <= message.clientWidth,
+        ),
+      ).toBe(true);
+
+      await button(page, "Random first").press("Enter");
+      await expect(firstPlayerMessage(page)).toHaveCount(0);
+      expect(await layout(page)).toEqual(before);
+    });
+  }
+
+  test("'Start game' stays in view, at the bottom and at the top edge", async ({
+    page,
+  }) => {
+    await fillNames(page, FOUR);
+    const { x, y } = await scrollToStart(page);
+    await page.touchscreen.tap(x, y);
+    await expectFirstPlayerMessage(page);
+    await expect(button(page, "Start game")).toBeInViewport({ ratio: 1 });
+    expect(await controlAt(page, x, y)).toBe("Start game");
+    await lookAtPage(page);
+
+    // Lower the screen, so that the page can scroll until the message is above it.
+    await page.setViewportSize({ width: 360, height: 220 });
+    await button(page, "Start game").evaluate((start) =>
+      start.scrollIntoView({ block: "start" }),
+    );
+    await expect(firstPlayerMessage(page)).not.toBeInViewport();
+    await button(page, "Start game").tap();
+    await expectFirstPlayerMessage(page);
+    await expect(button(page, "Start game")).toBeInViewport({ ratio: 1 });
+  });
+});
+
 test.describe("problems", () => {
   test("an untouched form shows a message for every name", async ({ page }) => {
     await button(page, "Start game").tap();
@@ -495,22 +655,6 @@ test.describe("a repeated tap on 'Start game'", () => {
     await fillPlayers(page, SIX);
   });
 
-  /**
-   * Scrolls until "Start game" is just above the bottom of the screen, and returns its
-   * middle. The tests need this exact place, because of what lands there afterwards.
-   */
-  async function scrollToStart(page: Page) {
-    await button(page, "Start game").evaluate((start) =>
-      window.scrollBy(
-        0,
-        start.getBoundingClientRect().bottom + 14 - innerHeight,
-      ),
-    );
-    const box = await button(page, "Start game").boundingBox();
-    if (!box) throw new Error("'Start game' is not on the page");
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  }
-
   test("does not remove the player that lands under the finger", async ({
     page,
   }) => {
@@ -549,8 +693,10 @@ test.describe("a repeated tap on 'Start game'", () => {
   test("keeps the focus when it lands on a disabled button", async ({
     page,
   }) => {
+    // Three messages, which push "+ Add player" down to where "Start game" was.
     await nameField(page, 6).fill("");
     await commanderField(page, 6).fill("");
+    await addPartner(page, 6).tap();
     const { y } = await scrollToStart(page);
     const x = 95;
     expect(await controlAt(page, x, y)).toBe("Start game");

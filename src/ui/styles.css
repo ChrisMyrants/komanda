@@ -108,6 +108,33 @@ button[aria-pressed="true"],
   font-weight: 700;
 }
 
+/* Says who goes first. The status, the message and an invisible copy of the message share
+   one cell, so its height is always that of the message, however its lines break. */
+.who-goes-first {
+  display: grid;
+  align-items: center;
+  border-radius: 8px;
+  background: #2a2a2a;
+}
+
+.who-goes-first > *,
+.who-goes-first::after {
+  grid-area: 1 / 1;
+  padding: 6px 10px;
+}
+
+.who-goes-first::after {
+  content: attr(data-longest);
+  visibility: hidden;
+  font-weight: 600;
+}
+
+/* Covers the status completely. */
+.who-goes-first .error {
+  align-self: stretch;
+  margin: 0;
+}
+
 /* The note at the end of the setup screen. The space above keeps the touch area of its
    link away from "Start game". */
 .unofficial {
@@ -349,9 +376,11 @@ dialog::backdrop {
   color: #111;
 }
 
-/* One width for both texts, so that the name field does not jump. */
+/* One size for both texts, so that nothing jumps. With larger text "Goes first" needs two
+   lines of 1.3em: there is always room for them and the border. */
 .choice {
   width: 88px;
+  min-height: max(44px, 2.6em + 2px);
   padding: 0 4px;
 }
 
