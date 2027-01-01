@@ -9,7 +9,8 @@
   },
   "scripts": {
     "dev": "vite",
-    "dev:server": "WRANGLER_SEND_METRICS=false wrangler dev --config server/wrangler.jsonc",
+    "migrate:server": "WRANGLER_SEND_METRICS=false wrangler d1 migrations apply DB --local --force --config server/wrangler.jsonc",
+    "dev:server": "npm run migrate:server && WRANGLER_SEND_METRICS=false wrangler dev --config server/wrangler.jsonc",
     "build": "vite build",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",

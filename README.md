@@ -68,17 +68,18 @@ the pictures in `public/` from it.
 
 ## Commands
 
-| Command                | What it does                                                         |
-| ---------------------- | -------------------------------------------------------------------- |
-| `npm run dev`          | Starts the app for development and prints its address                |
-| `npm run dev:server`   | Starts the server on this computer                                   |
-| `npm run build`        | Builds the app for release into `dist/`                              |
-| `npm run lint`         | Looks for mistakes and forbidden imports with ESLint                 |
-| `npm run format:check` | Checks the formatting with Prettier                                  |
-| `npm run format`       | Fixes the formatting with Prettier                                   |
-| `npm run typecheck`    | Checks the types with TypeScript                                     |
-| `npm test`             | Runs the logic and server tests once with Vitest                     |
-| `npm run test:e2e`     | Builds the app, starts it and runs the browser tests with Playwright |
+| Command                  | What it does                                                         |
+| ------------------------ | -------------------------------------------------------------------- |
+| `npm run dev`            | Starts the app for development and prints its address                |
+| `npm run dev:server`     | Builds the local database if needed and starts the server            |
+| `npm run migrate:server` | Applies new migrations to the local database                         |
+| `npm run build`          | Builds the app for release into `dist/`                              |
+| `npm run lint`           | Looks for mistakes and forbidden imports with ESLint                 |
+| `npm run format:check`   | Checks the formatting with Prettier                                  |
+| `npm run format`         | Fixes the formatting with Prettier                                   |
+| `npm run typecheck`      | Checks the types with TypeScript                                     |
+| `npm test`               | Runs the logic and server tests once with Vitest                     |
+| `npm run test:e2e`       | Builds the app, starts it and runs the browser tests with Playwright |
 
 GitHub runs all the checks above (lint, formatting, types, logic and server tests,
 build and browser tests) on every pull request and every push to `main`.
@@ -96,7 +97,33 @@ It prints its address, usually http://localhost:8787. Open `/health` there: `{"o
 that the server and its database work. Press `x` or Ctrl+C to stop it. The local database is in
 `server/.wrangler/`, which git ignores.
 
-Do not press `t` ("start tunnel") in its menu: by its name, it makes the server reachable from the
+### Its database
+
+The tables are built by migrations: numbered SQL files in `server/migrations/`, each of which runs
+once. The database remembers which ones it already has. `npm run dev:server` applies the new ones
+before it starts, so there is nothing else to do. To apply them without starting the server:
+
+```
+npm run migrate:server
+```
+
+`npm test` applies the same files to an empty database in memory, and never touches the local one.
+
+To change the tables, add a file with the next number, such as `0002_games.sql`. Never change a
+file that was merged: a database that already ran it would not run it again.
+
+To look into the local database with SQL:
+
+```
+WRANGLER_SEND_METRICS=false npx wrangler d1 execute DB --local --config server/wrangler.jsonc --command "SELECT * FROM groups"
+```
+
+To start again with an empty database, stop the server, delete `server/.wrangler/` and start it
+again. Never add `--remote` to these commands: it means a database on the internet.
+
+### Its menu
+
+Do not press `t` ("start tunnel") in the menu of the running server: by its name, it makes the server reachable from the
 internet.
 
 ## Publishing
