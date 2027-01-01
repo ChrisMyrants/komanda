@@ -52,7 +52,7 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 |---|---|---|
 | 5.1 | Confirm the hosting; check the name and Wizards' fan content policy | done |
 | 5.2 | Release started only by the owner | done |
-| 5.3 | Full test, from idea to release, run from a phone | doing |
+| 5.3 | Full test, from idea to release, run from a phone | review |
 
 Version 1.0.0 was released on 31 December 2026. The owner chose to release before the real game
 night that `docs/requirements.md` asks for. That game is still open, and fixes from it get a
@@ -87,8 +87,7 @@ The change, chosen by the owner on 1 January 2027: nobody goes first until someo
 
 Acceptance criteria for the change:
 1. On the setup screen nobody is chosen at the start: for the very first game, after "New game", and
-   when the app opens with the names of the last game. Names, commanders and starting life are kept
-   as before.
+   after leaving a game. Names, commanders and starting life are kept as before.
 2. The line under "Random first" says that nobody is chosen yet, and after a choice
    "Player 2 goes first", as today. A screen reader hears the change.
 3. A choice is made as today: on the card of a player, or with "Random first". It can be changed.
@@ -140,7 +139,6 @@ Found in reviews. None blocks other work.
   step 2 whether anyone hit it by accident.
 - Undoing "Yes, out" asks the same question again at once. Ask at the checkpoint whether that
   is annoying.
-- "New game" keeps who went first in the last game. The owner wants this changed, in 5.3.
 - Two players at 0 moments apart: a quick "Yes, out" for the first can lead to "Did Marco
   win?" instead of the offer of a draw. Undo fixes it. Ask at the checkpoint.
 - Tests: a question about the same player whose reasons change while it is open, and the
