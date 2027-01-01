@@ -238,19 +238,26 @@ export function SetupScreen({
           Random first
         </button>
       </div>
-      {/* The chosen card may be off the screen. A screen reader reads a
-          "status" aloud when it changes. */}
-      <p role="status">
-        {isFirstChosen
-          ? `Player ${firstPlayerNumber} goes first`
-          : "Nobody is chosen to go first yet"}
-      </p>
-      {/* Unlike the other messages it goes away at once: a choice is never half made. */}
-      {firstPlayerProblem && !isFirstChosen && (
-        <p ref={firstPlayerMessage} tabIndex={-1} className="error">
-          {problemMessages[firstPlayerProblem.reason]}
+      {/* The message lies over the status, in a place that always has room for it: if
+          the page moved, the second tap of a double tap would press something else. */}
+      <div
+        className="who-goes-first"
+        data-longest={problemMessages["unknown-player"]}
+      >
+        {/* The chosen card may be off the screen. A screen reader reads a
+            "status" aloud when it changes. */}
+        <p role="status">
+          {isFirstChosen
+            ? `Player ${firstPlayerNumber} goes first`
+            : "Nobody is chosen to go first yet"}
         </p>
-      )}
+        {/* Unlike the other messages it goes away at once: a choice is never half made. */}
+        {firstPlayerProblem && !isFirstChosen && (
+          <p ref={firstPlayerMessage} tabIndex={-1} className="error">
+            {problemMessages[firstPlayerProblem.reason]}
+          </p>
+        )}
+      </div>
 
       <button type="button" className="main-action" onClick={start}>
         Start game
