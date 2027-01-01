@@ -20,5 +20,12 @@
     // Check our own code, not the type files inside node_modules.
     "skipLibCheck": true
   },
-  "include": ["src", "e2e", "icon", "offlinePlugin.ts", "*.config.ts"]
+  "include": [
+    "src",
+    "e2e",
+    "icon",
+    "release",
+    "offlinePlugin.ts",
+    "*.config.ts"
+  ]
 }
