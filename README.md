@@ -51,7 +51,7 @@ screen tells which version is running.
 
 ## First-time setup
 
-You need [Node.js](https://nodejs.org) 22.18 or later in version 22, any version 24,
+You need [Node.js](https://nodejs.org) 22.19 or later in version 22, any version 24,
 or 26 and later. Versions 23 and 25 are not supported by the test tools.
 
 ```
