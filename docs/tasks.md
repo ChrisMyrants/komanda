@@ -62,7 +62,7 @@ version of their own.
 | ID | Task | Status |
 |---|---|---|
 | 6.1 | Show the version in the app, with the notes of every release | done |
-| 6.2 | Publishing checks the version and its notes, and makes the release on GitHub | doing |
+| 6.2 | Publishing checks the version and its notes, and makes the release on GitHub | review |
 
 The owner asked for this on 31 December 2026. The plan, to be agreed when each task starts:
 - 6.1: the setup screen shows the version that is running, also offline. A tap opens a page with
