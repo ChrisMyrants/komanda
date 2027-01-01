@@ -76,7 +76,7 @@ The owner asked for this on 31 December 2026. The plan, to be agreed when each t
 ## Step 7: Fixes after 1.1.1
 | ID | Task | Status |
 |---|---|---|
-| 7.1 | The setup page stays still when the message about who goes first comes or goes | review |
+| 7.1 | The setup page stays still when the message about who goes first comes or goes | done |
 
 ## Current task
 
@@ -84,30 +84,8 @@ Version 1.1.1 was released on 1 January 2027 by the first real run of the automa
 parts passed at the first try, in 10 minutes. Luke checked the tag, the notes and the files online.
 He also started the run, after the owner's yes: starting it from a phone is still not tested.
 
-### 7.1: The setup page stays still
-Goal: no tap on the setup screen hits something else because the message about who goes first
-appeared or went away. The owner asked for this on 1 January 2027.
-
-Today, at 360x640 with 4 named players: tap "Start game" without a choice, scroll to the very end and
-double tap the right part of "Random first". The page gets 68 px shorter, and the second tap hits
-"+ Partner" or a name field. The message can also push "Start game" below the screen.
-
-Acceptance criteria:
-1. With the steps above, the second tap does nothing but choose again at random, or nothing at all.
-   The same for a choice on the card of a player, at every scroll position, with 2 to 6 players.
-2. When the message appears or goes away, no button on the setup screen changes its place on the
-   page. "Start game" stays in view if it was in view when it was tapped.
-3. The message keeps its words, is in view after "Start game" and reaches a screen reader, as in 5.3.
-   With other problems, the page still goes to the first one in page order.
-4. Before "Start game" is tapped there is no odd empty space: a screenshot at 360x640 is in the report.
-5. At 360x640 nothing scrolls sideways. At 150% text it is not worse than in 1.1.1.
-6. New browser tests fail with the code of 1.1.1. No test is removed or weakened.
-7. `checks.yml` stops after 15 minutes instead of 10, and its comments are still true. The checks took
-   9 minutes in the run that released 1.1.1, so a slow day could block a release.
-8. The version is 1.1.2 in `package.json` and the lock file, with notes in plain words. All six check
-   commands pass. No new packages, and no change to saved data.
-
-Out of scope: other messages on the setup screen, `release/`, `publish.yml`, making the checks faster.
+None. Task 7.1 is approved by the review and becomes version 1.1.2. What remains is merging and
+releasing it, which the owner approves.
 
 ## Waiting for the owner
 
@@ -140,8 +118,8 @@ Found in reviews. None blocks other work.
 - Tests: a question about the same player whose reasons change while it is open, and the
   empty space under the last player on the result screen, are not protected by a test. The
   app handles both correctly.
-- The checks on GitHub took 7 to 9 minutes on 1 January 2027. Task 7.1 raises the limit. Making them
-  faster is still open.
+- The checks on GitHub took 7 to 9 minutes on 1 January 2027. Task 7.1 raised the limit to
+  15. Making them faster is still open.
 - Accepted by the owner: with the same game open in two tabs, clearing the data of the browser
   lets the tabs overwrite each other without a message. The same happens when a copy is
   loaded after clearing the data while an old tab still has one of its games open. Closing
@@ -193,6 +171,9 @@ Found in reviews. None blocks other work.
   - A file name with `#` or `%` would always fail the comparison online. There is none today.
 - Tests, found in the review of 5.3: `expectNobodyGoesFirst` in `e2e/setupPage.ts` counts once without
   waiting, so a new test that calls it right after opening the page fails.
+- Tests, found in the review of 7.1: nothing fails if the invisible copy of the message in
+  `.who-goes-first::after` becomes visible or loses its bold text, or if the message no longer
+  covers the whole box. The app is correct today.
 
 ## Task template
 
