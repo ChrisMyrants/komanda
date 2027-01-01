@@ -77,6 +77,7 @@ The owner asked for this on 31 December 2026. The plan, to be agreed when each t
 | ID | Task | Status |
 |---|---|---|
 | 7.1 | The setup page stays still when the message about who goes first comes or goes | done |
+| 7.2 | Delete the empty file `src/storage/.gitkeep`, approved by the owner. The app stays the same | done |
 
 ## Current task
 
@@ -161,7 +162,6 @@ Found in reviews. None blocks other work.
 - The link in the note was not tried on a real phone, above all from the installed app.
 - After a reload on the past games, statistics or release notes, a tap that opens a page in
   the very first moment can show the page that was reloaded instead. Seen only with an artificial delay, also in 1.0.0.
-- `src/storage/.gitkeep` is no longer needed. Deleting it needs the owner's approval.
 - Publishing, found in the review of 6.2:
   - In the job `release`, GitHub's own `checkout` and `setup-node` also get the token, as their
     default. The comment in `publish.yml` says that only one step gets it: correct it.
