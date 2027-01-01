@@ -261,6 +261,28 @@ The setup screen starts without a choice, also after "New game", and a game cann
 The owner chose this on 1 January 2027. **Why:** a choice that is already there is easy to miss, and
 then the game is saved with the wrong player going first. It costs one tap for each game.
 
+### 35. The backend is for shared history, and the phone stays in charge
+The owner chose this on 1 January 2027. It replaces decision 6 for the versions after this plan.
+Games are saved on the phone first, and only finished games are sent. The plan is in
+`docs/backend.md`. **Why:** a game night must not depend on a connection, and finished games hardly
+change, so phones rarely disagree. Playing one game on several phones needs a much larger design.
+
+### 36. A group has a secret code instead of accounts
+The owner wants to start without a login. **Why:** it is the simplest way to keep a group's games
+apart from everyone else's. The price: whoever has the code can read all games of the group.
+
+### 37. Only the phone that added a game can change it
+**Why:** two phones can then never change the same game differently, so nothing has to be merged.
+
+### 38. Proposed: Cloudflare Workers and D1
+Not approved yet: signing up and every new package need the owner's yes. The tools, the reasons and
+the limits are in `docs/backend.md`. The only new package would be `wrangler`.
+
+### 39. The server has its own folder and its own engineer
+It is in `server/`, in the same repository, and Carl builds it. It may use `src/game/` and nothing
+else from the app. The owner asked for Carl on 1 January 2027. **Why:** one set of game rules serves
+both sides, and a change of the API and the app can be reviewed together.
+
 ## Known risk
 
 Data lives on one device, and the browser can delete it. Export exists from

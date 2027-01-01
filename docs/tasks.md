@@ -79,9 +79,27 @@ The owner asked for this on 31 December 2026. The plan, to be agreed when each t
 | 7.1 | The setup page stays still when the message about who goes first comes or goes | done |
 | 7.2 | Delete the empty file `src/storage/.gitkeep`, approved by the owner. The app stays the same | done |
 
+## Step 8: Shared history for a group
+The plan is in `docs/backend.md`. Each task gets its acceptance criteria when it starts.
+
+| ID | Task | Status |
+|---|---|---|
+| 8.1 | Settle the last questions, and fix the details of the API | todo |
+| 8.2 | API and database, only on the owner's computer, with tests | todo |
+| 8.3 | Make, join and leave a group | todo |
+| 8.4 | Send finished games, their changes and deletions, also after being offline | todo |
+| 8.5 | Show the group's games in the history and the statistics | todo |
+| 8.6 | Put the server online, with limits against misuse, and release the app | todo |
+
+- Carl builds 8.2 and the server part of 8.6. Mat builds 8.3 to 8.5 and the app part of 8.6.
+- Before 8.2: the owner approves the package `wrangler`.
+- Before 8.4: the real game night, because sending builds on saving.
+- Before 8.6: the owner approves the hosting and signs up himself.
+- Until 8.6, a version that goes online must not show anything about groups.
+
 ## Current task
 
-None. All planned tasks are done. Next is the game night with the group, which decides what comes next.
+None. Next are task 8.1 and the game night with the group. Problems with saving come first.
 
 Versions 1.1.1 and 1.1.2 were released on 1 January 2027 with the automatic release. All parts of both
 runs passed at the first try, and Luke checked the tags, the notes and the files online.
