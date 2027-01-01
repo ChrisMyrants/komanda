@@ -52,7 +52,7 @@ phone and chose to start step 3 before that game, so the checkpoint questions be
 |---|---|---|
 | 5.1 | Confirm the hosting; check the name and Wizards' fan content policy | done |
 | 5.2 | Release started only by the owner | done |
-| 5.3 | Full test, from idea to release, run from a phone | review |
+| 5.3 | Full test, from idea to release, run from a phone | done |
 
 Version 1.0.0 was released on 31 December 2026. The owner chose to release before the real game
 night that `docs/requirements.md` asks for. That game is still open, and fixes from it get a
@@ -80,12 +80,14 @@ The owner asked for this on 31 December 2026. The plan, to be agreed when each t
 
 ## Current task
 
-Version 1.1.1 was released on 1 January 2027 by the first real run of the automatic release. All five
-parts passed at the first try, in 10 minutes. Luke checked the tag, the notes and the files online.
-He also started the run, after the owner's yes: starting it from a phone is still not tested.
+None. All planned tasks are done. Next is the game night with the group, which decides what comes next.
 
-None. Task 7.1 is approved by the review and becomes version 1.1.2. What remains is merging and
-releasing it, which the owner approves.
+Versions 1.1.1 and 1.1.2 were released on 1 January 2027 with the automatic release. All parts of both
+runs passed at the first try, and Luke checked the tags, the notes and the files online.
+
+The owner closed 5.3 on the same day: 1.1.2 works on his phone. He did not name the phone or what he
+tried. Luke started both runs after the owner's yes, so starting "Publish" from a phone was not
+tested. It can be tried with any later version.
 
 ## Waiting for the owner
 
@@ -97,8 +99,6 @@ releasing it, which the owner approves.
 - He said on 31 December 2026 that the version of 4.2 works on his phone, without naming the phone
   or what he tried. If it is an iPhone, "Save a copy" inside the installed app matters most: it is
   the only way to keep a backup.
-- 5.3: open 1.1.1 on the phone, start a game without a choice and then with one, and say what was
-  unclear. Starting "Publish" from the phone can be tried with any later version.
 - The checkpoint after step 2: a real game with the group, and the questions in the follow-ups.
 
 ## Small follow-ups
