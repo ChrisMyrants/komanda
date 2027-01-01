@@ -14,6 +14,9 @@ A former software developer who is getting back into it and wants to learn along
 the way. Explain why a choice was made, briefly and in plain words. The owner
 often reads on a phone, so keep messages short and put the result first.
 
+When you ask the owner to look at checks or a pull request, always include its full
+GitHub link, because links to local files do not open on a phone.
+
 ## How a task moves
 
 1. Read `docs/tasks.md` and pick the next task. Agree on it with the owner when a
