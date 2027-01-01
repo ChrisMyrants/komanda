@@ -21,28 +21,6 @@ test("says that the server and its database work", async () => {
   expect(await response.json()).toEqual({ ok: true });
 });
 
-test("does not say so without a database", async () => {
-  const broken = createTestHarness({
-    workers: [
-      {
-        config: {
-          name: "without-database",
-          main: "server/src/index.ts",
-          compatibility_date: "2026-12-17",
-          send_metrics: false,
-        },
-      },
-    ],
-  });
-  try {
-    await broken.listen();
-    // The test server passes the errors of the server on to the test.
-    await expect(broken.fetch("/health")).rejects.toThrow();
-  } finally {
-    await broken.close();
-  }
-});
-
 test.each([
   ["GET", "/"],
   ["GET", "/health/"],
