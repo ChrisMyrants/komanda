@@ -284,6 +284,13 @@ It is in `server/`, in the same repository, and Carl builds it. It may use `src/
 else from the app. The owner asked for Carl on 1 January 2027. **Why:** one set of game rules serves
 both sides, and a change of the API and the app can be reviewed together.
 
+### 40. The server checks the form of a game, and the phones check its rules
+The owner chose this on 1 January 2027. `readGame` plays a game again event by event, and takes much
+longer for long games: on his computer 0.7 ms for 200 events, and 156 ms for 5000. Checking only the
+form takes 2 ms. **Why:** the free plan of Cloudflare allows 10 ms per request, and every phone does
+the full check anyway. The price: someone with the group code can store a game that breaks the rules,
+which the phones then show as damaged.
+
 ## Known risk
 
 Data lives on one device, and the browser can delete it. Export exists from

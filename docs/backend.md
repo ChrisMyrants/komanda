@@ -68,7 +68,7 @@ adding, changing and deleting also need the phone key.
   code is sent only in the body of `POST /groups` and `PUT /group/maker`.
 - **Sending a game:** `{ "revision": 1, "version": 1, "game": {…}, "note": "…" }`. `version` is that of
   the saved records (decision 5). The game must be finished, and its ID the same as in the address.
-- **Getting changes:** at most 20 per answer, as `{ "changes": […], "last": 42, "more": true }`. The
+- **Getting changes:** at most 20 and 3 MB per answer, as `{ "changes": […], "last": 42, "more": true }`. The
   next request asks with `after=42`. Each change is a game or the marker of a deleted one.
 - **Size:** a request has at most 1.5 MB. A game of 5000 events (decision 22) should be about 1.1 MB,
   and one row of the database holds 2 MB. Task 8.2c checks this.
@@ -100,11 +100,15 @@ adding, changing and deleting also need the phone key.
 - **The recovery code always works.** If one phone takes over and then another, a late repeat from
   the first makes it the maker again. The server cannot tell it from a new request. The other phone
   can take over again, so this is accepted.
-- **Deleted stays deleted.** The server refuses a game whose ID has a marker. The hash of a deleted
+- **Deleted stays deleted.** The server refuses a game whose ID has a marker. Deleting a game that it
+  does not know leaves a marker too, because the game may still be on its way. The hash of a deleted
   group's code stays too: a late request cannot make the group again, and phones can tell a deleted
   group from a wrong code. The code is random, so its hash says nothing about people.
-- **The server checks every upload** with `readGame` from `src/game/`, and limits its size.
-- **Downloaded games are checked again** on the phone, as files are today. One that needs a
+- **The server is updated before the app** when the format of the games changes, because it refuses a
+  version that it does not know.
+- **The server checks the form of every upload** with `hasGameShape` from `src/game/`, that the game is
+  finished, and its size. It does not play the game again: decision 40.
+- **Downloaded games are checked in full** on the phone with `readGame`, as files are today. One that needs a
   newer version of the app is shown as such and not dropped.
 - **Only what others need is sent:** the game and its note. `savedBy`, `putAside` and
   `winnerPutAside` stay on the phone.

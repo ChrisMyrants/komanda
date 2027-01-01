@@ -87,7 +87,7 @@ The plan is in `docs/backend.md`. Each task gets its acceptance criteria when it
 | 8.1 | Settle the last questions, and fix the details of the API | done |
 | 8.2a | Wrangler and an empty server, only on the owner's computer, with tests | done |
 | 8.2b | Groups in the API and the database, only on the owner's computer, with tests | done |
-| 8.2c | Games in the API and the database, only on the owner's computer, with tests | todo |
+| 8.2c | Games in the API and the database, only on the owner's computer, with tests | doing |
 | 8.3 | Make, join and leave a group | todo |
 | 8.4 | Send finished games, their changes and deletions, also after being offline | todo |
 | 8.5 | Show the group's games in the history and the statistics | todo |
@@ -107,7 +107,40 @@ The plan is in `docs/backend.md`. Each task gets its acceptance criteria when it
 
 The game night with the group is still open. Problems with saving come first.
 
-None is being built. Next is 8.2c. Its acceptance criteria are still to be written.
+### 8.2c: Games in the API
+Goal: phones of a group can send, get and delete finished games.
+The details are in `docs/backend.md`.
+
+Acceptance criteria:
+1. A new migration adds the table `games` and the last change number of a group. It keeps the groups
+   that a local database already has.
+2. `PUT /games/:id` adds a finished game. Any phone with the group code can do it. Sending it again
+   changes nothing, and gives the game no new change number.
+3. The phone that added a game can replace it with a higher revision. An equal or lower revision gets
+   200 and changes nothing. Another phone gets 403, also the maker.
+4. Refused with 400: a game that `hasGameShape` refuses, one that is not finished, a note that the app
+   would not accept, an ID that differs from the address, and a wrong revision or version.
+5. Only the game and its note are stored. Other fields, such as `savedBy`, are not in the database.
+6. `DELETE /games/:id` works for the phone that added the game and for the maker. Another phone gets
+   403. Only the ID and a change number are left, and a repeat gets 200. A later `PUT` gets 410.
+7. Deleting a game that the server does not know leaves a marker too, so that a `PUT` that arrives late
+   cannot bring it back.
+8. `GET /games?after=…` gives what changed after that number, in order, with at most 20 changes and
+   3 MB per answer. A phone that follows `last` until `more` is false has every game and every
+   deletion, also when games change in between. A wrong `after` gets 400.
+9. A request has at most 1.5 MB, otherwise 413. The longest game that the app accepts, 5000 events, can
+   be sent and comes back the same.
+10. Deleting a group deletes its games and markers. A game that arrives at the same moment does not
+    stay behind.
+11. Nothing that one group does changes or shows the games of another, also with the same game ID.
+12. Requests at the same moment never give two changes the same number, and never leave an older
+    revision in place of a newer one.
+13. No names, notes or keys are in an error or a log.
+14. The server does not play a game again to check it (decision 40). Measured and reported: the size of a game of 5000 events and of a usual one, and the computing time
+    of sending and getting each. If one is near 10 ms, Luke brings it to the owner before the merge.
+15. No new package, no change in `src/`, and all old checks pass.
+
+Out of scope: the app, limits on the number of requests or games (8.6), publishing.
 
 ## Waiting for the owner
 
