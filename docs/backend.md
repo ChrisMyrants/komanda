@@ -57,7 +57,7 @@ If a code leaks, the group makes a new group, and each phone sends its own games
 | `DELETE /group` | Deletes the group with all its games, and keeps only the hash of its code |
 | `PUT /group/maker` | Makes this phone the maker. Its body is `{ "recoveryCode": "…" }` |
 
-Except for `POST /groups`, every request needs the group code. Making a group,
+Every request needs the group code, also `POST /groups`. Only `GET /health` needs no keys. Making a group,
 adding, changing and deleting also need the phone key.
 
 ### Details
@@ -83,10 +83,11 @@ adding, changing and deleting also need the phone key.
 | 400 | `not-valid`: the request or the game is not valid | does not try again |
 | 401 | `unknown-group`: there was never a group with this code | does not try again |
 | 403 | `not-allowed`: this phone may not do that | does not try again |
+| 404 | `not-found`: no such address | does not try again |
 | 409 | `code-in-use`: this group code is already used with other keys | makes new keys |
 | 410 | `game-deleted` or `group-deleted` | does not try again; for a group, see answer 8 |
 | 413 | `too-large` | does not try again |
-| 429, 5xx, no answer | Too many requests, or a problem | tries again later |
+| 429, 5xx, no answer | Too many requests, or a problem, such as 500 `server-error` | tries again later |
 
 ## Rules
 
@@ -112,7 +113,7 @@ adding, changing and deleting also need the phone key.
 
 | Table | Fields |
 |---|---|
-| `groups` | id, hash of the code, hash of the phone key of its maker, hash of the recovery code, time made, last change number (all empty after deletion, except the id and the hash of the code) |
+| `groups` | id, hash of the code, hash of the phone key of its maker, hash of the recovery code, time made, last change number, which 8.2c adds (all empty after deletion, except the id and the hash of the code) |
 | `games` | group, game ID, hash of the phone key, revision, change number, format version, game as JSON (empty after deletion) |
 
 The game stays one piece of JSON. Splitting it into tables would repeat the rules of

@@ -86,7 +86,7 @@ The plan is in `docs/backend.md`. Each task gets its acceptance criteria when it
 |---|---|---|
 | 8.1 | Settle the last questions, and fix the details of the API | done |
 | 8.2a | Wrangler and an empty server, only on the owner's computer, with tests | done |
-| 8.2b | Groups in the API and the database, only on the owner's computer, with tests | review |
+| 8.2b | Groups in the API and the database, only on the owner's computer, with tests | done |
 | 8.2c | Games in the API and the database, only on the owner's computer, with tests | todo |
 | 8.3 | Make, join and leave a group | todo |
 | 8.4 | Send finished games, their changes and deletions, also after being offline | todo |
@@ -96,7 +96,9 @@ The plan is in `docs/backend.md`. Each task gets its acceptance criteria when it
 - Carl builds 8.2a to 8.2c and the server part of 8.6. Mat builds 8.3 to 8.5 and the app part of 8.6.
 - In 8.2c: a request that is too large is read to its end before the answer. Otherwise the connection
   breaks, and the phone would try forever. Sending a game needs a limit of its own.
-- In 8.6: check whether Cloudflare's own logs store the headers with the keys.
+- In 8.6: check whether Cloudflare's own logs store the headers with the keys. Limit what someone
+  without a key can send: today the server reads any body to its end before it checks the keys, and a
+  body that never ends keeps its connection open.
 - Before 8.4: the real game night, because sending builds on saving.
 - Before 8.6: the owner approves the hosting and signs up himself.
 - Until 8.6, a version that goes online must not show anything about groups.
@@ -105,36 +107,7 @@ The plan is in `docs/backend.md`. Each task gets its acceptance criteria when it
 
 The game night with the group is still open. Problems with saving come first.
 
-### 8.2b: Groups in the API
-Goal: a phone can make a group and delete it, and another phone can take over with the recovery code.
-The details are in `docs/backend.md`.
-
-Acceptance criteria:
-1. A migration builds the table `groups`. Starting the local server and running the tests both work
-   from an empty database, and the README says how to apply migrations.
-2. `POST /groups` makes a group from the group code, the phone key and the recovery code. The same
-   request again gives the same answer and changes nothing. The same code with another phone key or
-   recovery code gets 409 and changes nothing.
-3. `DELETE /group` works only for the maker. Another phone gets 403, and the group stays.
-4. `PUT /group/maker` with the right recovery code makes this phone the maker, and the phone before it
-   loses that right. Repeating it does no harm. A wrong recovery code gets 403 and changes nothing.
-5. After a deletion, only the hash of the group code is left. Every later request with that code,
-   also a late `POST /groups`, gets 410. An unknown code gets 401.
-6. The database holds only hashes of the three keys. A test looks for the keys in every table. No key is
-   in an answer or in a log.
-7. A missing key, a key of the wrong form, or a body that is not valid gets 400. A body of more than
-   1 KB gets 413, also when the request does not say its size.
-8. Nothing that one group does changes another group.
-9. Two equal or competing requests at the same moment leave one valid group, never half of one.
-10. Browsers may use the API from the address of the app and from `localhost`. Other sites get no
-    permission, also in the request that browsers send first to ask (`OPTIONS`).
-11. Every error has the form `{ "error": "<code>" }`, also when the database fails, without details
-    of the failure. This includes `/health`.
-12. A test fails if `/health` does not wait for its query, or if the query fails and it still says ok.
-13. No new package, no change in `src/`, and all old checks pass.
-
-Out of scope: games, joining and leaving (they are in the app, 8.3), limits on the number of requests
-(8.6), publishing, a Cloudflare account.
+None is being built. Next is 8.2c. Its acceptance criteria are still to be written.
 
 ## Waiting for the owner
 
@@ -229,6 +202,9 @@ Found in reviews. None blocks other work.
     `import()` with backticks, and `import.meta.glob`. Nobody writes them by accident.
   - The comment in `types/node/index.d.ts` says that it keeps `process` out of the app. It does not,
     because of `release/node.d.ts`: see "Publishing" above.
+
+- Tests, for 8.2b: nothing fails if the two statements of a batch run without a transaction. Then a
+  request that worked could be reported as refused. The server uses a transaction today.
 
 ## Task template
 
