@@ -1,6 +1,6 @@
 # Backend: shared history for a group
 
-Status: plan. So far only an empty server exists, which runs on one computer (task 8.2a). The owner
+Status: plan. So far the server can make and delete groups, and runs only on one computer (8.2b). The owner
 agreed on the goal on 1 January 2027.
 The hosting is a proposal until the owner signs up for it. Open questions are at the end.
 
@@ -74,16 +74,18 @@ adding, changing and deleting also need the phone key.
   and one row of the database holds 2 MB. Task 8.2c checks this.
 - **Other sites:** browsers may call the API only from the address of the app, and from
   `localhost` during development. This does not stop programs outside a browser.
+- **Success** is `200 { "ok": true }` for the requests about groups, also when they are repeated. Only a
+  repeated `DELETE /group` gets 410, which the phone takes as done.
 - **Errors** are `{ "error": "<code>" }`, without keys, names or notes:
 
 | Status | Meaning | The phone |
 |---|---|---|
-| 400 | The request or the game is not valid | does not try again |
-| 401 | There was never a group with this code | does not try again |
-| 403 | This phone may not do that | does not try again |
-| 409 | This group code is already used with other keys | makes new keys |
+| 400 | `not-valid`: the request or the game is not valid | does not try again |
+| 401 | `unknown-group`: there was never a group with this code | does not try again |
+| 403 | `not-allowed`: this phone may not do that | does not try again |
+| 409 | `code-in-use`: this group code is already used with other keys | makes new keys |
 | 410 | `game-deleted` or `group-deleted` | does not try again; for a group, see answer 8 |
-| 413 | Too large | does not try again |
+| 413 | `too-large` | does not try again |
 | 429, 5xx, no answer | Too many requests, or a problem | tries again later |
 
 ## Rules
@@ -94,6 +96,9 @@ adding, changing and deleting also need the phone key.
 - **Undoing the end of a game** leaves the last finished state on the server. It is replaced
   when the game ends again.
 - **The order of changes** is a number that the server gives, not a time. Clocks of phones differ.
+- **The recovery code always works.** If one phone takes over and then another, a late repeat from
+  the first makes it the maker again. The server cannot tell it from a new request. The other phone
+  can take over again, so this is accepted.
 - **Deleted stays deleted.** The server refuses a game whose ID has a marker. The hash of a deleted
   group's code stays too: a late request cannot make the group again, and phones can tell a deleted
   group from a wrong code. The code is random, so its hash says nothing about people.
@@ -107,7 +112,7 @@ adding, changing and deleting also need the phone key.
 
 | Table | Fields |
 |---|---|
-| `groups` | id, hash of the code, hash of the phone key of its maker, hash of the recovery code, time made, last change number (all empty after deletion, except the hash of the code) |
+| `groups` | id, hash of the code, hash of the phone key of its maker, hash of the recovery code, time made, last change number (all empty after deletion, except the id and the hash of the code) |
 | `games` | group, game ID, hash of the phone key, revision, change number, format version, game as JSON (empty after deletion) |
 
 The game stays one piece of JSON. Splitting it into tables would repeat the rules of
