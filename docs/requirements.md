@@ -49,6 +49,9 @@ timers, best-of-three matches, app store versions.
 
 - The app shows which version is running, and the notes of every release.
 
+- Planned: a group shares its past games and statistics between phones, without a login. Playing
+  works the same without a connection or without a group. See `docs/backend.md`.
+
 ## Done means
 
 - A four-player game can be played from setup to saved result on a phone.

@@ -9,6 +9,7 @@ This file applies to everyone on the team. Each role is defined in `.claude/agen
 - `docs/requirements.md`: what version 1 does, and what it leaves out
 - `docs/architecture.md`: structure and decisions
 - `docs/tasks.md`: the plan, task by task
+- `docs/backend.md`: the plan for the server and its API
 
 Agents do not share a memory. If a decision matters later, it belongs in these files.
 
@@ -16,6 +17,7 @@ Agents do not share a memory. If a decision matters later, it belongs in these f
 
 - **Luke**, Team Leader: the only one who talks to the owner
 - **Mat**, Frontend Engineer: builds the app, including the game logic
+- **Carl**, Backend Engineer: builds the server in `server/`
 - **Ely**, QA Engineer: reviews and tests, never fixes
 
 ## Always ask the owner first

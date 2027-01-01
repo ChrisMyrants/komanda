@@ -79,9 +79,48 @@ The owner asked for this on 31 December 2026. The plan, to be agreed when each t
 | 7.1 | The setup page stays still when the message about who goes first comes or goes | done |
 | 7.2 | Delete the empty file `src/storage/.gitkeep`, approved by the owner. The app stays the same | done |
 
+## Step 8: Shared history for a group
+The plan is in `docs/backend.md`. Each task gets its acceptance criteria when it starts.
+
+| ID | Task | Status |
+|---|---|---|
+| 8.1 | Settle the last questions, and fix the details of the API | done |
+| 8.2a | Wrangler and an empty server, only on the owner's computer, with tests | doing |
+| 8.2b | The API and its database, only on the owner's computer, with tests | todo |
+| 8.3 | Make, join and leave a group | todo |
+| 8.4 | Send finished games, their changes and deletions, also after being offline | todo |
+| 8.5 | Show the group's games in the history and the statistics | todo |
+| 8.6 | Put the server online, with limits against misuse, and release the app | todo |
+
+- Carl builds 8.2a, 8.2b and the server part of 8.6. Mat builds 8.3 to 8.5 and the app part of 8.6.
+- Before 8.4: the real game night, because sending builds on saving.
+- Before 8.6: the owner approves the hosting and signs up himself.
+- Until 8.6, a version that goes online must not show anything about groups.
+
 ## Current task
 
-None. All planned tasks are done. Next is the game night with the group, which decides what comes next.
+The game night with the group is still open. Problems with saving come first.
+
+### 8.2a: Wrangler and an empty server
+Goal: a server that runs and is tested on one computer, without an account, so that 8.2b can add the API.
+
+Acceptance criteria:
+1. `wrangler` is the only new package in `package.json`, in `devDependencies`.
+2. `npm run dev:server` starts the server locally, without a Cloudflare account or login.
+3. `GET /health` answers 200 with `{ "ok": true }` after a real query to the local D1 database. Any
+   other address answers 404 with `{ "error": "not-found" }`.
+4. `npm test` also runs the tests in `server/test/`. They send real requests to the server through
+   `createTestHarness`, with a local database, and need no connection to the internet.
+5. Lint, format check and type check cover `server/`. The lint fails when `server/` imports from `src/`
+   outside `src/game/`, and when `src/` imports from `server/`.
+6. The type check still refuses names of the Workers runtime in `src/`, and names of the browser page,
+   such as `document`, in `server/src/`.
+7. Local databases and other files made by Wrangler are ignored by git. No account ID, token or key
+   is in the repository.
+8. The app is unchanged: `npm run build` gives the same files as before, and all old tests pass.
+9. `README.md` says how to start the server.
+
+Out of scope: groups, games, tables, limits against misuse, publishing, and any change in `src/`.
 
 Versions 1.1.1 and 1.1.2 were released on 1 January 2027 with the automatic release. All parts of both
 runs passed at the first try, and Luke checked the tags, the notes and the files online.
