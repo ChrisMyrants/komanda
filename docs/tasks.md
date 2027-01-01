@@ -73,49 +73,41 @@ The owner asked for this on 31 December 2026. The plan, to be agreed when each t
   a check of the app online before the tag: keep that check, or change the decision. Until then,
   Luke does this by hand.
 
+## Step 7: Fixes after 1.1.1
+| ID | Task | Status |
+|---|---|---|
+| 7.1 | The setup page stays still when the message about who goes first comes or goes | doing |
+
 ## Current task
 
-Version 1.1.0 was released by hand on 1 January 2027, with the notes of `docs/release-notes.md`.
+Version 1.1.1 was released on 1 January 2027 by the first real run of the automatic release. All five
+parts passed at the first try, in 10 minutes. Luke checked the tag, the notes and the files online.
+He also started the run, after the owner's yes: starting it from a phone is still not tested.
 
-Task 6.2 was merged on 1 January 2027. Its first real run on GitHub is part of 5.3.
+### 7.1: The setup page stays still
+Goal: no tap on the setup screen hits something else because the message about who goes first
+appeared or went away. The owner asked for this on 1 January 2027.
 
-### 5.3: Full test, from idea to release, run from a phone
-Goal: one small change goes the whole way to a release, and the owner needs only a phone for his part.
+Today, at 360x640 with 4 named players: tap "Start game" without a choice, scroll to the very end and
+double tap the right part of "Random first". The page gets 68 px shorter, and the second tap hits
+"+ Partner" or a name field. The message can also push "Start game" below the screen.
 
-The change, chosen by the owner on 1 January 2027: nobody goes first until someone is chosen. Before,
-"New game" kept the choice of the last game, and a new setup had Player 1, which was easy to miss.
+Acceptance criteria:
+1. With the steps above, the second tap does nothing but choose again at random, or nothing at all.
+   The same for a choice on the card of a player, at every scroll position, with 2 to 6 players.
+2. When the message appears or goes away, no button on the setup screen changes its place on the
+   page. "Start game" stays in view if it was in view when it was tapped.
+3. The message keeps its words, is in view after "Start game" and reaches a screen reader, as in 5.3.
+   With other problems, the page still goes to the first one in page order.
+4. Before "Start game" is tapped there is no odd empty space: a screenshot at 360x640 is in the report.
+5. At 360x640 nothing scrolls sideways. At 150% text it is not worse than in 1.1.1.
+6. New browser tests fail with the code of 1.1.1. No test is removed or weakened.
+7. `checks.yml` stops after 15 minutes instead of 10, and its comments are still true. The checks took
+   9 minutes in the run that released 1.1.1, so a slow day could block a release.
+8. The version is 1.1.2 in `package.json` and the lock file, with notes in plain words. All six check
+   commands pass. No new packages, and no change to saved data.
 
-Acceptance criteria for the change:
-1. On the setup screen nobody is chosen at the start: for the very first game, after "New game", and
-   after leaving a game. Names, commanders and starting life are kept as before.
-2. The line under "Random first" says that nobody is chosen yet, and after a choice
-   "Player 2 goes first", as today. A screen reader hears the change.
-3. A choice is made as today: on the card of a player, or with "Random first". It can be changed.
-4. "Start game" without a choice starts no game. It shows a message that says what to do, in view and
-   also for a screen reader. Other problems are shown at the same time, and the page goes to the
-   first one in page order. The message goes away once someone is chosen.
-5. If the chosen player is removed, nobody is chosen. Removing another player keeps the choice.
-6. A game always has someone who goes first, as today. Saved games, copies and a game that is open
-   during the update work as before. The database does not change.
-7. At 360x640 nothing scrolls sideways, and touch areas are as large as the others.
-8. The version is 1.1.1 in `package.json` and the lock file, with notes in plain words in
-   `docs/release-notes.md`.
-9. Logic and browser tests cover 1 to 6. Tests that relied on Player 1 being chosen now make the
-   choice, and check no less than before. All six check commands pass. No new packages.
-
-The review approved the change on 1 January 2027. What remains are the steps of the owner.
-
-Steps of the owner, on the phone only:
-1. Approve the merge in the conversation. He did this before the review, for green checks.
-2. On GitHub, start "Publish" on `main`, as the README describes, and wait until it is green.
-3. Find the release 1.1.1 with its notes under "Releases".
-4. Open the app, then open it again: the version is 1.1.1. Start a game without a choice, then with one.
-5. Say which step was unclear or did not work on the phone.
-
-5.3 is done when these steps worked, or when each problem is written down as a task. Luke watches the
-run, above all `compare` and `release`, and checks the tag, the release and the files online.
-
-Out of scope: other changes to the setup screen, `.github/`, `release/`, the other follow-ups.
+Out of scope: other messages on the setup screen, `release/`, `publish.yml`, making the checks faster.
 
 ## Waiting for the owner
 
@@ -127,6 +119,8 @@ Out of scope: other changes to the setup screen, `.github/`, `release/`, the oth
 - He said on 31 December 2026 that the version of 4.2 works on his phone, without naming the phone
   or what he tried. If it is an iPhone, "Save a copy" inside the installed app matters most: it is
   the only way to keep a backup.
+- 5.3: open 1.1.1 on the phone, start a game without a choice and then with one, and say what was
+  unclear. Starting "Publish" from the phone can be tried with any later version.
 - The checkpoint after step 2: a real game with the group, and the questions in the follow-ups.
 
 ## Small follow-ups
@@ -146,8 +140,8 @@ Found in reviews. None blocks other work.
 - Tests: a question about the same player whose reasons change while it is open, and the
   empty space under the last player on the result screen, are not protected by a test. The
   app handles both correctly.
-- The checks on GitHub stop after 10 minutes, and took about 7 at the end of step 5. Raise
-  the limit or make them faster when they get close to it.
+- The checks on GitHub took 7 to 9 minutes on 1 January 2027. Task 7.1 raises the limit. Making them
+  faster is still open.
 - Accepted by the owner: with the same game open in two tabs, clearing the data of the browser
   lets the tabs overwrite each other without a message. The same happens when a copy is
   loaded after clearing the data while an old tab still has one of its games open. Closing
@@ -190,20 +184,15 @@ Found in reviews. None blocks other work.
 - After a reload on the past games, statistics or release notes, a tap that opens a page in
   the very first moment can show the page that was reloaded instead. Seen only with an artificial delay, also in 1.0.0.
 - `src/storage/.gitkeep` is no longer needed. Deleting it needs the owner's approval.
-- Publishing, found in the review of 6.2. The first real run comes with the next version: watch
-  `compare` and `release`, which could not be tried on GitHub.
+- Publishing, found in the review of 6.2:
   - In the job `release`, GitHub's own `checkout` and `setup-node` also get the token, as their
     default. The comment in `publish.yml` says that only one step gets it: correct it.
   - No test fails if `release/version.ts` would accept text after the version, such as `1.1.0-beta`.
   - `release/node.d.ts` declares `process` for the whole project, so the type check no longer
     notices it in the code of the app, where it would crash.
   - A file name with `#` or `%` would always fail the comparison online. There is none today.
-- Setup screen, found in the review of 5.3, all minor:
-  - At the very end of the page, a quick double tap on "Random first" while the message is shown can
-    hit "+ Partner" or a field, because the page gets shorter. Nothing typed is lost.
-  - The message can push "Start game" below the screen, if it stood at the bottom edge.
-  - `expectNobodyGoesFirst` in `e2e/setupPage.ts` counts once without waiting, so a new test that
-    calls it right after opening the page fails.
+- Tests, found in the review of 5.3: `expectNobodyGoesFirst` in `e2e/setupPage.ts` counts once without
+  waiting, so a new test that calls it right after opening the page fails.
 
 ## Task template
 
