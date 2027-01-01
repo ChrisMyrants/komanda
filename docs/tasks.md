@@ -103,8 +103,10 @@ Acceptance criteria for the change:
 9. Logic and browser tests cover 1 to 6. Tests that relied on Player 1 being chosen now make the
    choice, and check no less than before. All six check commands pass. No new packages.
 
+The review approved the change on 1 January 2027. What remains are the steps of the owner.
+
 Steps of the owner, on the phone only:
-1. Read the report of the review, and approve the merge in the conversation.
+1. Approve the merge in the conversation. He did this before the review, for green checks.
 2. On GitHub, start "Publish" on `main`, as the README describes, and wait until it is green.
 3. Find the release 1.1.1 with its notes under "Releases".
 4. Open the app, then open it again: the version is 1.1.1. Start a game without a choice, then with one.
@@ -196,6 +198,12 @@ Found in reviews. None blocks other work.
   - `release/node.d.ts` declares `process` for the whole project, so the type check no longer
     notices it in the code of the app, where it would crash.
   - A file name with `#` or `%` would always fail the comparison online. There is none today.
+- Setup screen, found in the review of 5.3, all minor:
+  - At the very end of the page, a quick double tap on "Random first" while the message is shown can
+    hit "+ Partner" or a field, because the page gets shorter. Nothing typed is lost.
+  - The message can push "Start game" below the screen, if it stood at the bottom edge.
+  - `expectNobodyGoesFirst` in `e2e/setupPage.ts` counts once without waiting, so a new test that
+    calls it right after opening the page fails.
 
 ## Task template
 
