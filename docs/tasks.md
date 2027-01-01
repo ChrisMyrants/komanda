@@ -85,7 +85,7 @@ The plan is in `docs/backend.md`. Each task gets its acceptance criteria when it
 | ID | Task | Status |
 |---|---|---|
 | 8.1 | Settle the last questions, and fix the details of the API | done |
-| 8.2a | Wrangler and an empty server, only on the owner's computer, with tests | doing |
+| 8.2a | Wrangler and an empty server, only on the owner's computer, with tests | done |
 | 8.2b | The API and its database, only on the owner's computer, with tests | todo |
 | 8.3 | Make, join and leave a group | todo |
 | 8.4 | Send finished games, their changes and deletions, also after being offline | todo |
@@ -101,33 +101,12 @@ The plan is in `docs/backend.md`. Each task gets its acceptance criteria when it
 
 The game night with the group is still open. Problems with saving come first.
 
-### 8.2a: Wrangler and an empty server
-Goal: a server that runs and is tested on one computer, without an account, so that 8.2b can add the API.
-
-Acceptance criteria:
-1. `wrangler` is the only new package in `package.json`, in `devDependencies`.
-2. `npm run dev:server` starts the server locally, without a Cloudflare account or login.
-3. `GET /health` answers 200 with `{ "ok": true }` after a real query to the local D1 database. Any
-   other address answers 404 with `{ "error": "not-found" }`.
-4. `npm test` also runs the tests in `server/test/`. They send real requests to the server through
-   `createTestHarness`, with a local database, and need no connection to the internet.
-5. Lint, format check and type check cover `server/`. The lint fails when `server/` imports from `src/`
-   outside `src/game/`, and when `src/` imports from `server/`.
-6. The type check still refuses names of the Workers runtime in `src/`, and names of the browser page,
-   such as `document`, in `server/src/`.
-7. Local databases and other files made by Wrangler are ignored by git. No account ID, token or key
-   is in the repository.
-8. The app is unchanged: `npm run build` gives the same files as before, and all old tests pass.
-9. `README.md` says how to start the server.
-
-Out of scope: groups, games, tables, limits against misuse, publishing, and any change in `src/`.
-
-Versions 1.1.1 and 1.1.2 were released on 1 January 2027 with the automatic release. All parts of both
-runs passed at the first try, and Luke checked the tags, the notes and the files online.
-
-The owner closed 5.3 on the same day: 1.1.2 works on his phone. He did not name the phone or what he
-tried. Luke started both runs after the owner's yes, so starting "Publish" from a phone was not
-tested. It can be tried with any later version.
+None is being built. Next is 8.2b. Its acceptance criteria are still to be written, and include these
+points from the review of 8.2a:
+- A test fails when the database is there but the query of `/health` fails, for example because the
+  code does not wait for it. Today no test notices that.
+- Every error has the form `{ "error": "<code>" }`, also when the database fails. Today that gives
+  the runtime's own page with status 500.
 
 ## Waiting for the owner
 
@@ -213,6 +192,15 @@ Found in reviews. None blocks other work.
 - Tests, found in the review of 7.1: nothing fails if the invisible copy of the message in
   `.who-goes-first::after` becomes visible or loses its bold text, or if the message no longer
   covers the whole box. The app is correct today.
+
+- Server, found in the review of 8.2a:
+  - `npm audit` shows 3 high findings, all from `ws`, which comes with Wrangler. They can stop the local
+    server, and are not in the app. Wait for a new Wrangler: `npm audit fix --force` would install an
+    old one.
+  - Two unusual imports from `server/` get past the lint in files directly in `src/`:
+    `import()` with backticks, and `import.meta.glob`. Nobody writes them by accident.
+  - The comment in `types/node/index.d.ts` says that it keeps `process` out of the app. It does not,
+    because of `release/node.d.ts`: see "Publishing" above.
 
 ## Task template
 

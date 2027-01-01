@@ -1,0 +1,13 @@
+{
+  // The same strict rules as the app, with the names of the server's runtime instead of
+  // those of the browser.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    // Comes with wrangler and fits its version, so it is not in package.json.
+    "types": ["@cloudflare/workers-types"],
+    // No React here. Its types would bring back names such as HTMLElement.
+    "jsx": null
+  },
+  "include": ["src", "test"]
+}

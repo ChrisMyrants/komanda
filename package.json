@@ -5,15 +5,16 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": "^22.18.0 || ^24.0.0 || >=26.0.0"
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0"
   },
   "scripts": {
     "dev": "vite",
+    "dev:server": "WRANGLER_SEND_METRICS=false wrangler dev --config server/wrangler.jsonc",
     "build": "vite build",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc",
+    "typecheck": "tsc && tsc --project server",
     "test": "vitest run",
     "test:e2e": "playwright test"
   },
@@ -34,6 +35,7 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.6",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

@@ -6,10 +6,15 @@ test-results/
 .DS_Store
 *.log
 
+# Wrangler: the local database and its other files
+.wrangler/
+
 # Secrets: never commit these
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
 
 # Personal Claude Code settings
 .claude/settings.local.json

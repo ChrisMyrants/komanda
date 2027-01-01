@@ -51,7 +51,7 @@ screen tells which version is running.
 
 ## First-time setup
 
-You need [Node.js](https://nodejs.org) 22.18 or later in version 22, any version 24,
+You need [Node.js](https://nodejs.org) 22.19 or later in version 22, any version 24,
 or 26 and later. Versions 23 and 25 are not supported by the test tools.
 
 ```
@@ -71,16 +71,33 @@ the pictures in `public/` from it.
 | Command                | What it does                                                         |
 | ---------------------- | -------------------------------------------------------------------- |
 | `npm run dev`          | Starts the app for development and prints its address                |
+| `npm run dev:server`   | Starts the server on this computer                                   |
 | `npm run build`        | Builds the app for release into `dist/`                              |
 | `npm run lint`         | Looks for mistakes and forbidden imports with ESLint                 |
 | `npm run format:check` | Checks the formatting with Prettier                                  |
 | `npm run format`       | Fixes the formatting with Prettier                                   |
 | `npm run typecheck`    | Checks the types with TypeScript                                     |
-| `npm test`             | Runs the logic tests once with Vitest                                |
+| `npm test`             | Runs the logic and server tests once with Vitest                     |
 | `npm run test:e2e`     | Builds the app, starts it and runs the browser tests with Playwright |
 
-GitHub runs all the checks above (lint, formatting, types, logic tests, build and
-browser tests) on every pull request and every push to `main`.
+GitHub runs all the checks above (lint, formatting, types, logic and server tests,
+build and browser tests) on every pull request and every push to `main`.
+
+## The server
+
+The server for groups is being built, and only runs on your own computer. The app does not use it
+yet. It needs no account and no login:
+
+```
+npm run dev:server
+```
+
+It prints its address, usually http://localhost:8787. Open `/health` there: `{"ok":true}` means
+that the server and its database work. Press `x` or Ctrl+C to stop it. The local database is in
+`server/.wrangler/`, which git ignores.
+
+Do not press `t` ("start tunnel") in its menu: by its name, it makes the server reachable from the
+internet.
 
 ## Publishing
 
