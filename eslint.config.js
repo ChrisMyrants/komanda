@@ -1,3 +1,4 @@
+import { dirname, relative, resolve } from "node:path";
 import js from "@eslint/js";
 import { defineConfig, globalIgnores } from "eslint/config";
 import reactHooks from "eslint-plugin-react-hooks";
@@ -37,13 +38,60 @@ const databaseGlobals = Object.keys(globals.browser).filter((name) =>
 );
 const noDatabase = "Only src/storage/ uses IndexedDB. Use GameStorage instead.";
 
+// The app and the server meet only in src/game/. This is a rule of its own, because
+// "../src/" means the app or the server's own code, depending on the file that says it.
+const appAndServer = {
+  create(context) {
+    const placeOf = (path) =>
+      relative(import.meta.dirname, path).replaceAll("\\", "/");
+    const fromServer = placeOf(context.filename).startsWith("server/");
+
+    function check(node) {
+      const path = node.source?.value;
+      if (typeof path !== "string" || !path.startsWith(".")) return;
+      const target = `${placeOf(resolve(dirname(context.filename), path))}/`;
+      if (fromServer && /^src\/(?!game\/)/.test(target)) {
+        context.report({
+          node,
+          message: "server/ may use only src/game/ from the app.",
+        });
+      }
+      if (!fromServer && target.startsWith("server/")) {
+        context.report({ node, message: "The app must not use server/." });
+      }
+    }
+    return {
+      ImportDeclaration: check,
+      ExportNamedDeclaration: check,
+      ExportAllDeclaration: check,
+      ImportExpression: check,
+      TSImportType: check,
+    };
+  },
+};
+
 export default defineConfig(
-  globalIgnores(["dist/", "coverage/", "playwright-report/", "test-results/"]),
+  globalIgnores([
+    "dist/",
+    "coverage/",
+    "playwright-report/",
+    "test-results/",
+    "**/.wrangler/",
+  ]),
   js.configs.recommended,
   tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,
   // ESLint skips .jsx files unless a config names them.
   { files: ["**/*.jsx"] },
+  {
+    files: ["src/**", "server/**"],
+    plugins: { komanda: { rules: { "app-and-server": appAndServer } } },
+    rules: { "komanda/app-and-server": "error" },
+  },
+  {
+    files: ["server/**"],
+    rules: { "no-restricted-syntax": ["error", noInlineImport] },
+  },
   {
     files: ["src/game/**"],
     // The parser knows only the types of the language itself, not the browser's.

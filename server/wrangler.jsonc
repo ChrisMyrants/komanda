@@ -1,0 +1,11 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "komanda",
+  "main": "src/index.ts",
+  // The version of the runtime's behaviour. It changes only when we change this date.
+  "compatibility_date": "2026-12-17",
+  // Wrangler sends nothing about how it is used to Cloudflare.
+  "send_metrics": false,
+  // No "database_id": the local database works without one, and there is no other yet.
+  "d1_databases": [{ "binding": "DB", "database_name": "komanda" }],
+}
