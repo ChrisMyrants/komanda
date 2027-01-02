@@ -1,11 +1,16 @@
+import { deleteGame, getChanges, putGame } from "./games";
 import { changeMaker, deleteGroup, makeGroup } from "./groups";
 import { Refusal } from "./refusal";
 import {
+  maxGameBytes,
+  maxKeysBytes,
+  readAfter,
   readBody,
   readGroupCode,
   readPhoneKey,
   readRecoveryCode,
 } from "./requests";
+import { readGameId, readSentGame } from "./sentGame";
 
 /** What the runtime gives to the server, as named in wrangler.jsonc. */
 interface Env {
@@ -32,8 +37,10 @@ async function answer(request: Request, env: Env): Promise<Response> {
   // permission is in the common headers.
   if (request.method === "OPTIONS") return new Response(null, { status: 204 });
   try {
-    await handle(request, env.DB);
-    return Response.json({ ok: true });
+    const json = await handle(request, env.DB);
+    return new Response(json ?? '{"ok":true}', {
+      headers: { "Content-Type": "application/json" },
+    });
   } catch (error) {
     if (error instanceof Refusal) {
       return Response.json({ error: error.code }, { status: error.status });
@@ -44,11 +51,23 @@ async function answer(request: Request, env: Env): Promise<Response> {
   }
 }
 
-/** Does what the request asks. Throws a Refusal if it may not be done. */
-async function handle(request: Request, db: D1Database): Promise<void> {
-  const { pathname } = new URL(request.url);
-  const body = await readBody(request);
-  switch (`${request.method} ${pathname}`) {
+/**
+ * Does what the request asks. Returns the answer as JSON, or nothing if there is no more to say
+ * than "done". Throws a Refusal if it may not be done.
+ */
+async function handle(
+  request: Request,
+  db: D1Database,
+): Promise<string | void> {
+  const { pathname, searchParams } = new URL(request.url);
+  // A slash that belongs to an ID arrives as %2F.
+  const gameId = /^\/games\/([^/]+)$/.exec(pathname)?.[1];
+  const route = `${request.method} ${gameId === undefined ? pathname : "/games/:id"}`;
+  const body = await readBody(
+    request,
+    route === "PUT /games/:id" ? maxGameBytes : maxKeysBytes,
+  );
+  switch (route) {
     case "GET /health":
       // A real query, so that the answer also says that the database works.
       await db.prepare("SELECT 1").run();
@@ -68,6 +87,22 @@ async function handle(request: Request, db: D1Database): Promise<void> {
         readGroupCode(request),
         readPhoneKey(request),
         readRecoveryCode(body),
+      );
+    case "GET /games":
+      return getChanges(db, readGroupCode(request), readAfter(searchParams));
+    case "PUT /games/:id":
+      return putGame(
+        db,
+        readGroupCode(request),
+        readPhoneKey(request),
+        readSentGame(body, readGameId(gameId)),
+      );
+    case "DELETE /games/:id":
+      return deleteGame(
+        db,
+        readGroupCode(request),
+        readPhoneKey(request),
+        readGameId(gameId),
       );
     default:
       throw new Refusal(404, "not-found");

@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { createTestHarness } from "wrangler";
 import worker from "../src/index";
-import { headersOf, newKeys } from "./api";
+import { headersOf, newKeys, sent } from "./api";
 
 const keys = newKeys();
 const origin = "https://chrismyrants.github.io";
@@ -10,6 +10,9 @@ const requests = [
   ["POST", "/groups"],
   ["PUT", "/group/maker"],
   ["DELETE", "/group"],
+  ["GET", "/games?after=0"],
+  ["PUT", "/games/game-1"],
+  ["DELETE", "/games/game-1"],
 ] as const;
 
 function init(method: string) {
@@ -17,7 +20,13 @@ function init(method: string) {
     method,
     headers: { ...headersOf(keys), Origin: origin },
     ...(method === "POST" || method === "PUT"
-      ? { body: JSON.stringify({ recoveryCode: keys.recovery }) }
+      ? // Both bodies in one: each request takes the fields that it knows.
+        {
+          body: JSON.stringify({
+            recoveryCode: keys.recovery,
+            ...sent("game-1"),
+          }),
+        }
       : {}),
   };
 }
