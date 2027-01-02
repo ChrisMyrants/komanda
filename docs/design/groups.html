@@ -75,7 +75,9 @@
 
   .page { padding-bottom: 0; overflow-wrap: anywhere; }
   .page h1 { margin: 10px 0; text-align: center; font-size: 26px; }
-  .panel-bottom { position: sticky; bottom: 0; margin: auto -14px 0; padding: 10px 14px 14px; background: #181818; }
+  /* The shadow covers a thin line of text that rounding can leave below the panel. */
+  .panel-bottom { position: sticky; bottom: 0; margin: auto -14px 0; padding: 10px 14px 14px; background: #181818;
+    box-shadow: 0 4px #181818; }
   .panel-bottom::before { content: ""; position: absolute; right: 0; bottom: calc(100% - 1px); left: 0; height: var(--fade);
     background: linear-gradient(#18181800, #181818e0 60%, #181818); pointer-events: none; }
   .panel-bottom button { min-height: 52px; }
@@ -92,13 +94,13 @@
   /* New for the groups */
   .box { display: grid; gap: 10px; }
   .box h2, .box label { font-size: 18px; font-weight: 700; }
-  .box ul { display: grid; gap: 4px; padding-left: 20px; }
+  .box ul, .box ol { display: grid; gap: 4px; margin: 0; padding-left: 20px; }
   .code { padding: 10px; border-radius: 8px; background: #181818; font: 18px/1.4 ui-monospace, Menlo, monospace;
     word-break: break-all; -webkit-user-select: all; user-select: all; }
   .box textarea { padding: 10px; resize: none; font: 16px/1.4 ui-monospace, Menlo, monospace; word-break: break-all; }
   .apart { margin-top: 22px; }
   .end { height: var(--fade); flex: none; }
-  /* What the phone shows, not the app. */
+  /* What the app does not show itself. */
   .from-phone { border: 2px dashed #fff; }
 </style>
 </head>
@@ -122,6 +124,10 @@
   const UNKNOWN = "Nobody-has-this-made-up-code_0123456789-ABC";
   const DELETED = "This-made-up-group-was-deleted_012345678-AB";
   const LINK = `https://komanda.example/#group=${GROUP}`;
+  // What "Copy both codes" copies. Each code has its own line, so that it is easy to select.
+  const BOTH = ["komanda: codes of our group. Keep them in a safe place.",
+    "Group code, to join the group:", GROUP,
+    "Recovery code, to manage the group. Do not share it:", RECOVERY];
   const MOCKUP = "Mock-up: nothing is saved, sent or copied.";
 
   const $ = (id) => document.getElementById(id);
@@ -131,6 +137,8 @@
   let now, extra = {};
   // "none", "member", or "maker" for the phone that manages the group.
   let role = "none";
+  // Whether this phone has older games that were not sent to the group.
+  let unsent = false;
 
   /* Parts of the screens */
 
@@ -191,30 +199,43 @@
     button("Back", "setup"));
 
   const recovery = () => page("Recovery code", `
-    <p><strong>Keep this code in a safe place outside this app.</strong> It is shown only now.</p>
-    <div class="box">${code(RECOVERY)}${main("Copy the recovery code", "copyRecovery")}</div>
+    <p><strong>Keep both codes in a safe place outside this app.</strong> The recovery code is shown only now.</p>
+    <div class="box"><h2>Group code</h2>${code(GROUP)}<h2>Recovery code</h2>${code(RECOVERY)}
+      ${main("Copy both codes", "copyBoth")}</div>
     <p>This phone manages the group: it can delete any game in it, and the group itself.</p>
-    <p>If you lose this phone or leave the group, only this code lets you manage the group again, from a phone that is
-      in the group.</p>
-    <p>A password manager or a piece of paper is a good place. Do not send it to the group.</p>`,
+    <p>If you lose this phone or leave the group, you need both codes to manage the group again: the group code to join
+      it, and then the recovery code to manage it.</p>
+    <p>A password manager or a piece of paper is a good place. Do not send the recovery code to the group. To invite your
+      friends, use “Invite” later.</p>`,
     button("Done", "askKept"));
 
   const inGroup = () => page("Group", `
     <p>This phone is in a group${role === "maker" ? " and manages it: it can delete any game in it, and the group itself" : ""}.</p>
     <p>Finished games are shared when there is a connection. Playing never needs one.</p>
     ${main("Invite", "invite")}
+    ${unsent ? `<section class="box apart"><h2>Older games</h2>
+      <p>12 finished games on this phone are not in the group.</p>${button("Send older games", "askLater")}</section>` : ""}
     ${role === "maker" ? "" : `<section class="box apart"><h2>Did you make this group?</h2>
       <p>With the recovery code, this phone can manage it.</p>${button("Use the recovery code", "takeOver")}</section>`}
     <div class="line equal apart">${button("Leave group", "askLeave")}
       ${role === "maker" ? button("Delete group", "askDelete") : ""}</div>`,
     button("Back", "setup"));
 
+  const ends = "The group ends for everyone. Every phone keeps the games that were played on it.";
+  const again = "Everyone can send their games to the new group.";
   const invite = () => page("Invite", `
     <p>Send the link to your friends. They open it to join.</p>
     ${main("Share the link", "share")}
     <section class="box apart"><h2>Or send the code</h2>${code(GROUP)}${button("Copy the code", "copyGroup")}</section>
-    <p>Whoever has the link or the code can see everything in the group. If it gets into the wrong hands, make a new
-      group.</p>`,
+    <p>Whoever has the link or the code can see everything in the group.</p>
+    <section class="box"><h2>Is the code in the wrong hands?</h2>
+      ${role === "maker" ? `<p>It works until this group is deleted. Only this phone can delete it, because it manages the group.</p>
+      <ol><li>Tap “Delete group” on the group page. ${ends}</li>
+        <li>Then make a new group, and invite your friends again. ${again}</li></ol>
+      <p>A phone can be in only one group, so delete the old one first.</p>`
+    : `<p>It works until this group is deleted. This phone cannot delete it.</p>
+      <ol><li>Ask whoever manages the group to delete it. ${ends}</li>
+        <li>Then one of you makes a new group, and the others join it with the new code. ${again}</li></ol>`}</section>`,
     button("Back", "group"));
 
   const join = () => page("Join a group", `
@@ -237,16 +258,21 @@
 
   const older = () => question("Send your older games, too?", [
     "This phone has 12 finished games from before. The group would see them with all names and notes, also after you leave.",
-    "If not, they stay only on this phone. The app asks this only once.",
+    "If not, they stay only on this phone. The app asks this only once, but you can send them later: tap “Group”, then “Send older games”.",
   ], button("No, keep here", "keepOlder"), main("Yes, send", "sendOlder"));
 
-  const kept = () => question("Is the code in a safe place?", ["The app cannot show it again."],
-    button("No, go back", "recovery"), main("Yes, it is safe", "kept"));
+  const later = () => question("Send your older games?", [
+    "Everyone in the group will see the 12 finished games from before, with all names and notes.",
+    "They stay in the group, also after you leave.",
+  ], button("No, not now", "group"), main("Yes, send", "sendLater"));
+
+  const kept = () => question("Are both codes in a safe place?", ["The app cannot show the recovery code again."],
+    button("No, go back", "recovery"), main("Yes, they are", "kept"));
 
   const leave = () => question("Leave the group?", [
     "Games from other phones disappear from this phone. Games played on this phone stay here.",
     "The games that this phone sent stay in the group.",
-    ...(role === "maker" ? ["<strong>This phone manages the group.</strong> After you leave, only the recovery code lets a phone manage it again."] : []),
+    ...(role === "maker" ? ["<strong>This phone manages the group.</strong> After you leave, only the recovery code lets a phone manage it again. To come back, you also need the group code."] : []),
   ], button("No, stay", "group"), main("Yes, leave", "left"));
 
   const remove = () => question("Delete the group?", [
@@ -260,29 +286,42 @@
       <p>Join our group in komanda: ${LINK}</p></div>
     <div class="line equal">${button("Close", "invite")}${button("Open it as a friend", "friend")}</div></div></div>`;
 
+  const copied = () => `<div class="ask"><div class="question from-phone" role="dialog" aria-modal="true" aria-labelledby="question">
+    <h2 id="question">What is copied</h2>
+    <div class="explanation"><p>The app does not show this. It only copies this text:</p>
+      ${BOTH.map((line) => `<p>${line}</p>`).join("")}</div>
+    <div class="line equal">${button("Close", "copiedBoth")}</div></div></div>`;
+
   /* The list: part, name, page, and what belongs to it */
 
   const INCOMPLETE = "This code is not complete. A code has 43 characters. Copy all of it and paste it again.";
   const NO_GROUP = "There is no group with this code. Check it, or ask for it again.";
   const WAS_DELETED = "This group was deleted. Ask your friends for the code of a new one.";
   const NOT_RECOVERY = "This is not the recovery code of this group. It is a different code from the one for inviting.";
+  const OLDER_SENT = "Your older games are sent when there is a connection.";
   const noConnection = (what) => `No connection. ${what} Try again later. You can still play.`;
   const NOT_MADE = noConnection("The group could not be made.");
 
   const screens = {
     setupNone: ["Setup", "Setup, without a group", setup, { role: "none" }],
-    setupIn: ["Setup", "Setup, in a group", setup, { role: "member" }],
+    setupIn: ["Setup", "Setup, in a group", setup, {}],
     none: ["Make a group", "No group yet", noGroup, { role: "none" }],
     recovery: ["Make a group", "Recovery code", recovery, { role: "maker" }],
-    askKept: ["Make a group", "Question: is the code safe?", recovery, { role: "maker", ask: kept }],
-    olderMaker: ["Make a group", "Question: older games, after making", inGroup, { role: "maker", ask: older }],
-    maker: ["In a group", "Group, on the phone that made it", inGroup, { role: "maker" }],
-    member: ["In a group", "Group, on the other phones", inGroup, { role: "member" }],
-    invite: ["In a group", "Invite", invite, {}],
+    copyBoth: ["Make a group", "Recovery code: what is copied", recovery, { role: "maker", ask: copied }],
+    askKept: ["Make a group", "Question: are the codes safe?", recovery, { role: "maker", ask: kept }],
+    olderMaker: ["Make a group", "Question: older games, after making", inGroup, { role: "maker", unsent: false, ask: older }],
+    maker: ["In a group", "Group, on the phone that made it", inGroup, { role: "maker", unsent: false }],
+    member: ["In a group", "Group, on the other phones", inGroup, { role: "member", unsent: false }],
+    makerOlder: ["In a group", "Older games not sent, phone that made it", inGroup, { role: "maker", unsent: true }],
+    memberOlder: ["In a group", "Older games not sent, other phones", inGroup, { role: "member", unsent: true }],
+    askLater: ["In a group", "Question: send older games later", inGroup, { unsent: true, ask: later }],
+    olderSent: ["In a group", "Older games sent later", inGroup, { unsent: false }, { message: OLDER_SENT }],
+    invite: ["In a group", "Invite, on the phone that made it", invite, { role: "maker" }],
+    inviteMember: ["In a group", "Invite, on the other phones", invite, { role: "member" }],
     share: ["In a group", "Invite: share the link", invite, { ask: sheet }],
     join: ["Join a group", "Join with the code", join, { role: "none" }],
     opened: ["Join a group", "A link was opened", opened, { role: "none" }],
-    olderMember: ["Join a group", "Question: older games, after joining", inGroup, { role: "member", ask: older }],
+    olderMember: ["Join a group", "Question: older games, after joining", inGroup, { role: "member", unsent: false, ask: older }],
     takeOver: ["Manage a group again", "Use the recovery code", takeOver, { role: "member" }],
     leaveMember: ["Leave or delete", "Question: leave", inGroup, { role: "member", ask: leave }],
     leaveMaker: ["Leave or delete", "Question: leave, on the phone that made it", inGroup, { role: "maker", ask: leave }],
@@ -301,6 +340,7 @@
     now = name;
     extra = added ?? own ?? {};
     role = settings.role ?? (role === "none" ? "maker" : role);
+    unsent = settings.unsent ?? (role !== "none" && unsent);
     list.value = name;
     hint.textContent = MOCKUP;
 
@@ -316,18 +356,19 @@
   /* What the buttons do */
 
   const typed = () => $("code").value;
-  // People may paste the whole link, or a space too many.
-  const readCode = (text) => text.replace(/\s/g, "").split(/[#=]/).pop();
+  // People may paste the whole link, a space too many, or the text with both codes.
+  const readCode = (text, name) => text.match(new RegExp(`${name}[^:]*:\\s*([\\w-]{43})(?![\\w-])`))?.[1]
+    ?? text.replace(/\s/g, "").split(/[#=]/).pop();
   const isCode = (text) => /^[\w-]{43}$/.test(text);
   const stay = (added) => go(now, { value: $("code") ? typed() : undefined, ...added });
-  const home = () => (role === "none" ? "none" : role);
+  const home = () => role + (unsent ? "Older" : "");
 
   const actions = {
     other: () => { hint.textContent = "This button does nothing in the mock-up."; },
     setup: () => go(role === "none" ? "setupNone" : "setupIn"),
     group: () => go(home()),
     join: () => go("join"),
-    invite: () => go("invite"),
+    invite: () => go(role === "member" ? "inviteMember" : "invite"),
     share: () => go("share"),
     friend: () => go("opened"),
     recovery: () => go("recovery"),
@@ -338,15 +379,19 @@
     paste: () => go(now, { value: now === "takeOver" || now === "notRecovery" ? RECOVERY : GROUP }),
 
     make: () => (offline.checked ? stay({ problem: NOT_MADE }) : go("recovery")),
-    copyRecovery: () => stay({ message: "Copied. Now paste it in a safe place." }),
+    copyBoth: () => go("copyBoth"),
+    copiedBoth: () => go("recovery", { message: "Both codes are copied. Now paste them in a safe place." }),
     copyGroup: () => stay({ message: now === "opened" ? "Copied. Now open komanda from your home screen." : "Copied. Now paste it in a message." }),
     kept: () => go("olderMaker"),
-    sendOlder: () => go(role, { message: joined("Your older games are sent when there is a connection.") }),
-    keepOlder: () => go(role, { message: joined("Your older games stay only on this phone.") }),
+    sendOlder: () => go(role, { message: joined(OLDER_SENT) }),
+    keepOlder: () => go(`${role}Older`, { message: joined("Your older games stay only on this phone.") }),
+
+    askLater: () => go("askLater"),
+    sendLater: () => go("olderSent"),
 
     joinHere: () => (offline.checked ? stay({ problem: noConnection("You have not joined.") }) : go("olderMember")),
     tryJoin() {
-      const value = readCode(typed());
+      const value = readCode(typed(), "Group code");
       if (!isCode(value)) stay({ error: value ? INCOMPLETE : "Paste the group code first." });
       else if (offline.checked) stay({ problem: noConnection("You have not joined.") });
       else if (value === UNKNOWN) stay({ error: NO_GROUP });
@@ -354,15 +399,15 @@
       else go("olderMember");
     },
     tryTakeOver() {
-      const value = readCode(typed());
+      const value = readCode(typed(), "Recovery code");
       if (!isCode(value)) stay({ error: value ? INCOMPLETE : "Paste the recovery code first." });
       else if (offline.checked) stay({ problem: noConnection("This phone does not manage the group yet.") });
       else if (value !== RECOVERY) stay({ error: NOT_RECOVERY });
-      else go("maker", { message: "This phone now manages the group. Keep the recovery code: it still works." });
+      else go(unsent ? "makerOlder" : "maker", { message: "This phone now manages the group. Keep the recovery code and the group code: both still work." });
     },
     left: () => go("none", { message: "You left the group." }),
     tryDelete: () => (offline.checked
-      ? go("maker", { problem: noConnection("The group could not be deleted.") })
+      ? go(home(), { problem: noConnection("The group could not be deleted.") })
       : go("none", { message: "The group is deleted." })),
   };
   const joined = (games) => `${role === "maker" ? "The group is ready. Invite your friends." : "You are in the group."} ${games}`;
@@ -380,6 +425,8 @@
 
   function jump(name) {
     offline.checked = name === "offline";
+    role = "none";
+    unsent = false;
     go(name, undefined, false);
   }
   for (const [name, [part, title]] of Object.entries(screens)) {
