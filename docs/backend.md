@@ -40,7 +40,7 @@ server recognises it by its phone key.
 All three are long random values. The server stores only a hash of them, a fingerprint that cannot
 be turned back into the key. They are never sent in an address, because addresses end up in logs.
 
-People join with a link or QR code, or by pasting the code. The link has the code after `#`,
+People join with a link, or by pasting the code. A QR code can come later. The link has the code after `#`,
 a part that browsers do not send to the server. Pasting is needed because on an iPhone a link may
 open in Safari, which does not share its storage with the installed app (decision 27).
 

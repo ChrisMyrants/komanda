@@ -88,12 +88,13 @@ The plan is in `docs/backend.md`. Each task gets its acceptance criteria when it
 | 8.2a | Wrangler and an empty server, only on the owner's computer, with tests | done |
 | 8.2b | Groups in the API and the database, only on the owner's computer, with tests | done |
 | 8.2c | Games in the API and the database, only on the owner's computer, with tests | done |
-| 8.3 | Make, join and leave a group | todo |
+| 8.3a | Mock-up of the group screens, for the owner to judge | doing |
+| 8.3b | Make, join and leave a group | todo |
 | 8.4 | Send finished games, their changes and deletions, also after being offline | todo |
 | 8.5 | Show the group's games in the history and the statistics | todo |
 | 8.6 | Put the server online, with limits against misuse, and release the app | todo |
 
-- Carl builds 8.2a to 8.2c and the server part of 8.6. Mat builds 8.3 to 8.5 and the app part of 8.6.
+- Carl builds 8.2a to 8.2c and the server part of 8.6. Mat builds 8.3a to 8.5 and the app part of 8.6.
 - In 8.4: the server knows the version of the saved records as a number of its own, in
   `server/src/sentGame.ts`. No test notices if it differs from `RECORD_VERSION` of the app.
 - In 8.5: the server also accepts games of more than 5000 events, if they fit in 1.5 MB.
@@ -109,7 +110,36 @@ The plan is in `docs/backend.md`. Each task gets its acceptance criteria when it
 
 The game night with the group is still open. Problems with saving come first.
 
-None is being built. Next is 8.3, for Mat. Its acceptance criteria are still to be written.
+### 8.3a: Mock-up of the group screens
+Goal: the owner can try the group screens on his phone before they are built.
+
+Agreed with the owner on 2 January 2027: a "Group" button on the setup screen opens a page of its own,
+people are invited with a link or the code, and there is no QR code for now.
+
+Acceptance criteria:
+1. `docs/design/groups.html` is one file that works without a connection and loads nothing from
+   elsewhere. Nothing is saved or sent, and the page says that it is a mock-up.
+2. It looks like the app: the same colours, letters, buttons and sizes.
+3. These screens can be reached by tapping, as in the app:
+   - the setup screen with the "Group" button, without and with a group;
+   - no group: what is shared (names, commanders, games and notes), "Make a group", "Join a group";
+   - after making one: the recovery code, what it is for, and a way to copy it;
+   - inviting: share the link, or copy the code;
+   - joining with a pasted code, and the question whether to send the older games, too;
+   - a link that was opened: join here, or copy the code for the app on the home screen, because on
+     an iPhone the two do not share their data;
+   - in a group: "Invite" and "Leave group", and "Delete group" only for the phone that made it;
+   - taking over a group with the recovery code;
+   - the questions before leaving and deleting, which say what happens to which games. The maker who
+     leaves is told that the recovery code is then the only way to manage the group.
+4. A list outside the drawn phone jumps to every screen, and to these messages: no connection, a wrong
+   code, and a group that was deleted.
+5. At 360 and 390 px wide, nothing scrolls sideways. Buttons are at least 44 px high, and the text has
+   the contrast of WCAG AA.
+6. The texts are in plain English, and only promise what `docs/backend.md` says.
+7. The app is unchanged: no file outside `docs/design/` changes.
+
+Out of scope: code for the app, talking to the server, and the group's games in the history (8.5).
 
 ## Waiting for the owner
 
