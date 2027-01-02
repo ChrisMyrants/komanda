@@ -68,7 +68,7 @@ adding, changing and deleting also need the phone key.
   code is sent only in the body of `POST /groups` and `PUT /group/maker`.
 - **Sending a game:** `{ "revision": 1, "version": 1, "game": {…}, "note": "…" }`. `version` is that of
   the saved records (decision 5). The game must be finished, and its ID the same as in the address.
-  An ID has at most 100 characters; the app uses 32. An empty note counts as no note.
+  An ID has at most 100 characters, and `.` and `..` are not possible; the app uses 32. An empty note counts as no note.
 - **Getting changes:** at most 20 and 3 MB per answer, as `{ "changes": […], "last": 42, "more": true }`. The
   next request asks with `after=42`, and the first one with `after=0`. A change is a game,
   `{ "id", "change", "revision", "version", "game", "note" }`, without `note` if there is none, or the
@@ -174,7 +174,8 @@ Limits of the free plan, read on Cloudflare's site on 1 January 2027:
 One group is far below the daily limits. The 10 ms matter: the server should check one game per
 request, and send stored games on without reading them. Measured on the owner's
 computer in 8.2c: less than 1 ms to send or get one usual game, 4.5 to 6.4 ms to send one of 5000
-events, and 6 to 9 ms for a full answer of 3 MB. Cloudflare may be slower, so 8.6 measures it there.
+events, and 6 to 9 ms for a full answer of 3 MB. The first request after a start took up to 9 ms and
+9.5 ms for these two. Cloudflare may be slower, so 8.6 measures it there.
 When a daily limit is reached, requests fail, and the app must keep them waiting.
 
 ## Privacy and misuse
