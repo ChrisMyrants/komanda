@@ -141,6 +141,11 @@ Acceptance criteria:
 
 Out of scope: code for the app, talking to the server, and the group's games in the history (8.5).
 
+The first version is done, and the owner is looking at it. Still to change in it: answers 10 to 12 in
+`docs/backend.md`, and what he says about the pictures. Ely checks it after that. The branch
+`preview/group-mockup` on GitHub holds only pictures for his phone. It is never merged, and can be
+deleted with his approval when 8.3a is done.
+
 ## Waiting for the owner
 
 - Try on a real phone, which no review can do: saving and reopening a game (3.1), past games and

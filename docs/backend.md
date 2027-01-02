@@ -200,3 +200,11 @@ Given on 1 January 2027:
    take the place of a lost one.
 7. When someone leaves, the games they sent stay in the group, because others played in them too.
 8. When a group was deleted, the other phones say so, remove the group's games and keep their own.
+
+Given on 2 January 2027, with the first mock-up of the screens:
+
+9. The phone that makes a group is also asked whether to send its older games.
+10. Who said no can send them later, with a button on the group page.
+11. If the code gets into the wrong hands, the app says to make a new group and to delete the old one,
+    because the old code works until then.
+12. The recovery code and the group code can be copied together, because a new phone needs both.
