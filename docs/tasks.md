@@ -88,12 +88,35 @@ The plan is in `docs/backend.md`. Each task gets its acceptance criteria when it
 | 8.2a | Wrangler and an empty server, only on the owner's computer, with tests | done |
 | 8.2b | Groups in the API and the database, only on the owner's computer, with tests | done |
 | 8.2c | Games in the API and the database, only on the owner's computer, with tests | done |
-| 8.3 | Make, join and leave a group | todo |
+| 8.3a | Mock-up of the group screens, for the owner to judge | done |
+| 8.3b | Make, join and leave a group | todo |
 | 8.4 | Send finished games, their changes and deletions, also after being offline | todo |
 | 8.5 | Show the group's games in the history and the statistics | todo |
 | 8.6 | Put the server online, with limits against misuse, and release the app | todo |
 
-- Carl builds 8.2a to 8.2c and the server part of 8.6. Mat builds 8.3 to 8.5 and the app part of 8.6.
+- Carl builds 8.2a to 8.2c and the server part of 8.6. Mat builds 8.3a to 8.5 and the app part of 8.6.
+- In 8.3b, cases from the reviews of 8.3a that no screen shows:
+  - Leaving is not a request to the server. The app forgets the phone key (answer 13), and makes a new
+    one for the next group, also when it is the same group again.
+  - Another phone took over: the old one gets 403, and must say so and change its page.
+  - A link is opened while the phone is already in a group, or during a game.
+  - Waiting for the server, an answer that got lost, and 429, 5xx and 409. For 409, make new keys
+    before any code is shown.
+  - The app is closed before the recovery code is kept: show it again until "Done".
+  - The recovery code is pasted into "Join a group", or the whole copied text into either field.
+  - No older games: no question and no box. One game needs its own wording.
+  - A phone joins the same group again: games that it sent before are in the group already, so they do
+    not count as older games.
+  - The group is deleted while a page or question about it is open, or during a game.
+  - The browser refuses to copy, paste or share, or cannot do it.
+  - Before the group is deleted, the text names two kinds of games that can be lost for good. There is a
+    third: someone left the group and then deleted a game on their own phone. Consider it in the wording.
+  - Test data: the last character of a code is one of only 16. The codes of the mock-up are not valid.
+  - Do not copy two things from the mock-up: where the focus goes after a question, and the jump to
+    the top after a tap.
+- In 8.4: decide what happens to games that wait to be sent when someone leaves. After joining again,
+  the server answers 403 for games that this phone sent before. They are in the group already, so
+  this is not an error for the people who use the app.
 - In 8.4: the server knows the version of the saved records as a number of its own, in
   `server/src/sentGame.ts`. No test notices if it differs from `RECORD_VERSION` of the app.
 - In 8.5: the server also accepts games of more than 5000 events, if they fit in 1.5 MB.
@@ -109,7 +132,11 @@ The plan is in `docs/backend.md`. Each task gets its acceptance criteria when it
 
 The game night with the group is still open. Problems with saving come first.
 
-None is being built. Next is 8.3, for Mat. Its acceptance criteria are still to be written.
+None is being built. Next is 8.3b, for Mat. Its acceptance criteria are still to be written. The screens
+to build are in `docs/design/groups.html` (8.3a).
+
+The branch `preview/group-mockup` on GitHub holds only pictures of them for the owner's phone. It is
+never merged, and can be deleted with his approval.
 
 ## Waiting for the owner
 
@@ -196,6 +223,8 @@ Found in reviews. None blocks other work.
   `.who-goes-first::after` becomes visible or loses its bold text, or if the message no longer
   covers the whole box. The app is correct today.
 
+- On some phones, a strip of about one pixel of the list shows below the bottom panel, for example on
+  the past games, mostly when a message is visible. Cosmetic. The mock-up of 8.3a hides it with a shadow.
 - Server, found in the review of 8.2a:
   - `npm audit` shows 3 high findings, all from `ws`, which comes with Wrangler. They can stop the local
     server, and are not in the app. Wait for a new Wrangler: `npm audit fix --force` would install an

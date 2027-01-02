@@ -40,7 +40,7 @@ server recognises it by its phone key.
 All three are long random values. The server stores only a hash of them, a fingerprint that cannot
 be turned back into the key. They are never sent in an address, because addresses end up in logs.
 
-People join with a link or QR code, or by pasting the code. The link has the code after `#`,
+People join with a link, or by pasting the code. A QR code can come later. The link has the code after `#`,
 a part that browsers do not send to the server. Pasting is needed because on an iPhone a link may
 open in Safari, which does not share its storage with the installed app (decision 27).
 
@@ -200,3 +200,20 @@ Given on 1 January 2027:
    take the place of a lost one.
 7. When someone leaves, the games they sent stay in the group, because others played in them too.
 8. When a group was deleted, the other phones say so, remove the group's games and keep their own.
+
+Given on 2 January 2027, with the first mock-up of the screens:
+
+9. The phone that makes a group is also asked whether to send its older games.
+10. Who said no can send them later, with a button on the group page.
+11. If the code gets into the wrong hands, the app says to delete the old group and then to make a new
+    one. The old code works until then, and a phone is in only one group. If nobody can manage the
+    group any more, all leave and make a new one. The old games stay readable with the old code.
+12. The recovery code and the group code are copied together, with one button, because a new phone
+    needs both.
+
+13. A phone that leaves forgets its phone key. If it joins again, it is a new phone for the group: it
+    cannot change or delete the games that it sent before, and does not manage the group any more.
+    The phone that manages the group can still delete those games.
+
+Deleting a group can lose games for good: those of a phone that is lost, or that no longer has them,
+exist only in the group. The app must say so before.
