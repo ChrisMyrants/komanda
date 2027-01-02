@@ -1,8 +1,8 @@
 # Backend: shared history for a group
 
-Status: plan. So far the server can make and delete groups, and runs only on one computer (8.2b). The owner
+Status: plan. So far the server has groups and games, and runs only on one computer (8.2c). The owner
 agreed on the goal on 1 January 2027.
-The hosting is a proposal until the owner signs up for it. Open questions are at the end.
+The hosting is a proposal until the owner signs up for it. The answers of the owner are at the end.
 
 ## Goal
 
@@ -68,14 +68,17 @@ adding, changing and deleting also need the phone key.
   code is sent only in the body of `POST /groups` and `PUT /group/maker`.
 - **Sending a game:** `{ "revision": 1, "version": 1, "game": {…}, "note": "…" }`. `version` is that of
   the saved records (decision 5). The game must be finished, and its ID the same as in the address.
+  An ID has at most 100 characters; the app uses 32. An empty note counts as no note.
 - **Getting changes:** at most 20 and 3 MB per answer, as `{ "changes": […], "last": 42, "more": true }`. The
-  next request asks with `after=42`. Each change is a game or the marker of a deleted one.
-- **Size:** a request has at most 1.5 MB. A game of 5000 events (decision 22) should be about 1.1 MB,
-  and one row of the database holds 2 MB. Task 8.2c checks this.
+  next request asks with `after=42`, and the first one with `after=0`. A change is a game,
+  `{ "id", "change", "revision", "version", "game", "note" }`, without `note` if there is none, or the
+  marker of a deleted one, `{ "id", "change", "deleted": true }`. 3 MB are 3,000,000 bytes, not letters.
+- **Size:** a request has at most 1.5 MB. A game of 5000 events (decision 22) has about 1 MB,
+  one of 200 events 31 KB, and one row of the database holds 2 MB.
 - **Other sites:** browsers may call the API only from the address of the app, and from
   `localhost` during development. This does not stop programs outside a browser.
-- **Success** is `200 { "ok": true }` for the requests about groups, also when they are repeated. Only a
-  repeated `DELETE /group` gets 410, which the phone takes as done.
+- **Success** is `200 { "ok": true }` for every request that changes something, also when it is repeated.
+  Only a repeated `DELETE /group` gets 410, which the phone takes as done.
 - **Errors** are `{ "error": "<code>" }`, without keys, names or notes:
 
 | Status | Meaning | The phone |
@@ -118,7 +121,7 @@ adding, changing and deleting also need the phone key.
 | Table | Fields |
 |---|---|
 | `groups` | id, hash of the code, hash of the phone key of its maker, hash of the recovery code, time made, last change number, which 8.2c adds (all empty after deletion, except the id and the hash of the code) |
-| `games` | group, game ID, hash of the phone key, revision, change number, format version, game as JSON (empty after deletion) |
+| `games` | group, game ID, hash of the phone key, revision, change number, format version, game as JSON, note (after deletion only group, ID and change number) |
 
 The game stays one piece of JSON. Splitting it into tables would repeat the rules of
 `src/game/` in SQL, and the server never searches inside a game.
@@ -169,7 +172,9 @@ Limits of the free plan, read on Cloudflare's site on 1 January 2027:
 | Going back to an earlier state | 7 days |
 
 One group is far below the daily limits. The 10 ms matter: the server should check one game per
-request, and send stored games on without reading them. Task 8.2c measures this with a long game.
+request, and send stored games on without reading them. Measured on the owner's
+computer in 8.2c: less than 1 ms to send or get one usual game, 4.5 to 6.4 ms to send one of 5000
+events, and 6 to 9 ms for a full answer of 3 MB. Cloudflare may be slower, so 8.6 measures it there.
 When a daily limit is reached, requests fail, and the app must keep them waiting.
 
 ## Privacy and misuse

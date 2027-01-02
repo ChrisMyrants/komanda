@@ -87,18 +87,20 @@ The plan is in `docs/backend.md`. Each task gets its acceptance criteria when it
 | 8.1 | Settle the last questions, and fix the details of the API | done |
 | 8.2a | Wrangler and an empty server, only on the owner's computer, with tests | done |
 | 8.2b | Groups in the API and the database, only on the owner's computer, with tests | done |
-| 8.2c | Games in the API and the database, only on the owner's computer, with tests | doing |
+| 8.2c | Games in the API and the database, only on the owner's computer, with tests | review |
 | 8.3 | Make, join and leave a group | todo |
 | 8.4 | Send finished games, their changes and deletions, also after being offline | todo |
 | 8.5 | Show the group's games in the history and the statistics | todo |
 | 8.6 | Put the server online, with limits against misuse, and release the app | todo |
 
 - Carl builds 8.2a to 8.2c and the server part of 8.6. Mat builds 8.3 to 8.5 and the app part of 8.6.
-- In 8.2c: a request that is too large is read to its end before the answer. Otherwise the connection
-  breaks, and the phone would try forever. Sending a game needs a limit of its own.
+- In 8.4: the server knows the version of the saved records as a number of its own, in
+  `server/src/sentGame.ts`. No test notices if it differs from `RECORD_VERSION` of the app.
+- In 8.5: the server also accepts games of more than 5000 events, if they fit in 1.5 MB.
 - In 8.6: check whether Cloudflare's own logs store the headers with the keys. Limit what someone
   without a key can send: today the server reads any body to its end before it checks the keys, and a
-  body that never ends keeps its connection open.
+  body that never ends keeps its connection open. Measure the computing time of the longest game and
+  of a full answer on Cloudflare, and make the answers smaller if needed.
 - Before 8.4: the real game night, because sending builds on saving.
 - Before 8.6: the owner approves the hosting and signs up himself.
 - Until 8.6, a version that goes online must not show anything about groups.
