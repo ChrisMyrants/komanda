@@ -1,0 +1,404 @@
+<!doctype html>
+<!--
+  A clickable mock-up of the group screens (task 8.3a).
+  It is not part of the app and shares no code with it. The styles of the app are copied from
+  src/ui/styles.css. All codes are made up. Nothing is saved, sent or copied.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- The browser itself refuses to load or send anything. -->
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:" />
+<link rel="icon" href="data:," />
+<title>komanda: mock-up of the group screens</title>
+<style>
+  /* Around the phone */
+  * { box-sizing: border-box; }
+  :root { color-scheme: dark; --fade: 48px; }
+  body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: #000; color: #fff;
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%; font: 16px/1.3 system-ui, sans-serif; }
+  #controls { padding: 6px 6px 0; background: #444; font-size: 14px; }
+  #controls > div { display: flex; align-items: center; gap: 6px; }
+  #controls select { flex: 1; min-width: 0; height: 44px; padding: 0 8px; border: 1px solid #aaa; border-radius: 6px;
+    background: #111; color: #fff; font: inherit; font-size: 16px; }
+  #controls p { flex: 1; }
+  #controls label { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+  #controls input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; }
+  #phone { position: relative; flex: 1; min-height: 0; background: #181818; overflow: hidden; }
+  #screen { height: 100%; overflow: hidden auto; overscroll-behavior: contain; }
+  @media (min-width: 600px) {
+    #controls { width: 406px; margin: 16px auto 0; border-radius: 10px 10px 0 0; }
+    #phone { flex: 0 1 760px; width: 390px; margin: 8px auto 24px; outline: 8px solid #444; border-radius: 4px; }
+  }
+
+  /* From the app */
+  main { display: flex; flex-direction: column; gap: 10px; max-width: 480px; min-height: 100%; margin: 0 auto; padding: 14px; }
+  h1, h2, h3, p, ul { margin: 0; }
+  h1, h2 { font-size: 22px; }
+  h3 { font-size: 14px; }
+  button, input, textarea { min-height: 44px; border-radius: 8px; font: inherit; color: inherit; }
+  button { min-width: 44px; padding: 0 12px; border: 1px solid transparent; border-radius: 10px; background: #ffffff24;
+    touch-action: manipulation; }
+  button:disabled { border: 1px dashed #ffffff80; background: none; }
+  button[aria-pressed="true"], .main-action { background: #f2c14e; color: #111; }
+  .main-action { min-height: 52px; font-weight: 700; }
+  input, textarea { flex: 1; width: 100%; min-width: 0; padding: 0 10px; border: 1px solid #ffffff80; background: #0006; }
+  input::placeholder { color: #ddd; opacity: 1; }
+  [aria-invalid="true"] { border: 3px solid #fff; }
+  :focus-visible { outline: 3px solid #8ecbff; outline-offset: 2px; }
+  .sign { font-size: 24px; line-height: 1; }
+  .line { display: flex; align-items: center; gap: 6px; }
+  .line > button { flex: none; }
+  .line.equal > button { flex: 1; }
+  .error { padding: 6px 10px; border-radius: 8px; background: #fff; color: #a01020; font-weight: 600; }
+  .notice { padding: 4px 4px 4px 10px; border-radius: 8px; background: #fff; color: #a01020; font-size: 14px;
+    font-weight: 600; line-height: 1.2; }
+  .notice p { flex: 1; min-width: 0; padding: 6px 0; }
+  .notice button { background: #a01020; color: #fff; }
+
+  .app-name { font-size: 16px; color: #ccc; }
+  /* Shares the room by the length of the words, so that "Past games" stays on one line. */
+  .setup-top > button { flex: 1 1 auto; }
+  .starting-life, .box { padding: 10px; border-radius: 12px; background: #2a2a2a; }
+  .starting-life { padding: 8px; }
+  .starting-life label { flex: 1; }
+  .starting-life input { flex: none; width: calc(7ch + 14px); padding: 0 4px; text-align: center; font-size: 20px; font-weight: 700; }
+  .player { display: grid; gap: 6px; padding: 8px; border-radius: 12px; }
+  .choice { width: 88px; padding: 0 4px; }
+  .color-1 { background: #8c2f39; } .color-2 { background: #1f5f8b; }
+  .color-3 { background: #2f6b3c; } .color-4 { background: #6a4391; }
+  .who-goes-first { padding: 6px 10px; border-radius: 8px; background: #2a2a2a; }
+  .unofficial { margin-top: 14px; color: #ccc; font-size: 13px; line-height: 1.5; }
+  .version { align-self: center; color: #ccc; font-size: 14px; }
+
+  .page { padding-bottom: 0; overflow-wrap: anywhere; }
+  .page h1 { margin: 10px 0; text-align: center; font-size: 26px; }
+  .panel-bottom { position: sticky; bottom: 0; margin: auto -14px 0; padding: 10px 14px 14px; background: #181818; }
+  .panel-bottom::before { content: ""; position: absolute; right: 0; bottom: calc(100% - 1px); left: 0; height: var(--fade);
+    background: linear-gradient(#18181800, #181818e0 60%, #181818); pointer-events: none; }
+  .panel-bottom button { min-height: 52px; }
+  .panel-bottom .notice { margin-bottom: 8px; }
+  .status:not(:empty) { margin-bottom: 8px; padding: 8px 10px; border-radius: 8px; background: #2a2a2a; }
+
+  .ask { position: absolute; inset: 0; display: grid; place-items: center; overflow: auto; background: #000a; }
+  .question { width: min(400px, 100% - 28px); margin: 14px 0; padding: 16px; border: 1px solid #ffffff80; border-radius: 14px;
+    background: #2a2a2a; overflow-wrap: anywhere; }
+  .explanation { margin: 8px 0 16px; }
+  .explanation p { margin-top: 10px; }
+  .question button { min-height: 52px; }
+
+  /* New for the groups */
+  .box { display: grid; gap: 10px; }
+  .box h2, .box label { font-size: 18px; font-weight: 700; }
+  .box ul { display: grid; gap: 4px; padding-left: 20px; }
+  .code { padding: 10px; border-radius: 8px; background: #181818; font: 18px/1.4 ui-monospace, Menlo, monospace;
+    word-break: break-all; -webkit-user-select: all; user-select: all; }
+  .box textarea { padding: 10px; resize: none; font: 16px/1.4 ui-monospace, Menlo, monospace; word-break: break-all; }
+  .apart { margin-top: 22px; }
+  .end { height: var(--fade); flex: none; }
+  /* What the phone shows, not the app. */
+  .from-phone { border: 2px dashed #fff; }
+</style>
+</head>
+<body>
+<div id="controls">
+  <div>
+    <button id="previous" aria-label="Previous screen">‹</button>
+    <select id="list" aria-label="Screen"></select>
+    <button id="next" aria-label="Next screen">›</button>
+  </div>
+  <div>
+    <p id="hint" role="status"></p>
+    <label><input type="checkbox" id="offline" /> No connection</label>
+  </div>
+</div>
+<div id="phone"></div>
+<script>
+  // Made up, with the 43 characters of a real code.
+  const GROUP = "This-is-a-made-up-group-code_0123456789-ABC";
+  const RECOVERY = "Made-up-recovery-code_not-real_9876543210-X";
+  const UNKNOWN = "Nobody-has-this-made-up-code_0123456789-ABC";
+  const DELETED = "This-made-up-group-was-deleted_012345678-AB";
+  const LINK = `https://komanda.example/#group=${GROUP}`;
+  const MOCKUP = "Mock-up: nothing is saved, sent or copied.";
+
+  const $ = (id) => document.getElementById(id);
+  const phone = $("phone"), list = $("list"), offline = $("offline"), hint = $("hint");
+
+  // What is on the screen: its name in `screens`, and what was added to it.
+  let now, extra = {};
+  // "none", "member", or "maker" for the phone that manages the group.
+  let role = "none";
+
+  /* Parts of the screens */
+
+  const button = (words, action, more = "") => `<button type="button" data-do="${action}" ${more}>${words}</button>`;
+  const main = (words, action) => button(words, action, 'class="main-action"');
+  const notice = (words, more = "") => `<div role="alert" class="notice line"><p>${words}</p>${more}</div>`;
+  const code = (value) => `<p class="code">${value}</p>`;
+  const page = (title, content, buttons) => `<main class="page"><h1 tabindex="-1">${title}</h1>${content}
+    <div class="end"></div>
+    <div class="panel-bottom">${extra.problem ? notice(extra.problem) : ""}
+      <p role="status" class="status">${extra.message ?? ""}</p>
+      <div class="line equal">${buttons}</div></div></main>`;
+  const field = (label) => `<div class="box"><label for="code">${label}</label>
+    <textarea id="code" rows="2" autocapitalize="off" autocomplete="off" spellcheck="false"
+      ${extra.error ? 'aria-invalid="true" aria-describedby="error"' : ""}></textarea>
+    ${extra.error ? `<p id="error" class="error">${extra.error}</p>` : ""}
+    ${button("Paste", "paste")}</div>`;
+  const shared = `<section class="box"><h2>What is shared</h2>
+    <ul><li>Finished games, from start to end</li><li>Names of the players</li><li>Commanders</li><li>Notes</li></ul>
+    <p>Whoever has the group code can see all of this.</p></section>`;
+  const question = (title, lines, no, yes) => `<div class="ask"><div class="question" role="dialog" aria-modal="true"
+      aria-labelledby="question" aria-describedby="explanation"><h2 id="question">${title}</h2>
+    <div class="explanation" id="explanation">${lines.map((line) => `<p>${line}</p>`).join("")}</div>
+    <div class="line equal">${no}${yes}</div></div></div>`;
+
+  /* The screens */
+
+  const player = (number) => `<div class="player color-${number}" role="group" aria-label="Player ${number}"><h3>Player ${number}</h3>
+    <div class="line"><input placeholder="Name" aria-label="Name of player ${number}" autocomplete="off" />
+      ${button("First?", "other", `class="choice" aria-pressed="false" aria-label="Player ${number} goes first"`)}
+      ${button("×", "other", `class="sign" aria-label="Remove player ${number}"`)}</div>
+    <div class="line"><input placeholder="Commander" aria-label="Commander of player ${number}" autocomplete="off" />
+      ${button("+ Partner", "other", `aria-label="Add partner: second commander of player ${number}"`)}</div></div>`;
+
+  const setup = () => `<main><h1 class="app-name">komanda</h1>
+    <h2 tabindex="-1">New game</h2>
+    <div class="line setup-top">${button("Past games", "other")}${button("Statistics", "other")}
+      ${role === "none" ? button("Group", "group") : button("Group ✓", "group", 'aria-label="Group: this phone is in one"')}</div>
+    ${extra.problem ? notice(extra.problem, button("OK", "setup")) : ""}
+    <div class="starting-life line"><label for="life">Starting life</label>
+      ${button("−", "other", 'class="sign" aria-label="Lower starting life"')}
+      <input id="life" value="40" inputmode="numeric" autocomplete="off" />
+      ${button("+", "other", 'class="sign" aria-label="Raise starting life"')}</div>
+    ${[1, 2, 3, 4].map(player).join("")}
+    <div class="line equal">${button("+ Add player", "other")}${button("Random first", "other")}</div>
+    <p class="who-goes-first">Nobody is chosen to go first yet</p>
+    ${main("Start game", "other")}
+    <p class="unofficial">komanda is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by
+      Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+    ${button("Version 1.1.2", "other", 'class="version"')}</main>`;
+
+  const noGroup = () => page("Group", `
+    <p>In a group, everyone sees the same past games and statistics on their own phone. There is no login.</p>
+    ${shared}
+    <p>Without a group, nothing is sent.</p>
+    <p class="apart">One of you makes the group. The others join it.</p>
+    <div class="line equal">${button("Make a group", "make")}${button("Join a group", "join")}</div>`,
+    button("Back", "setup"));
+
+  const recovery = () => page("Recovery code", `
+    <p><strong>Keep this code in a safe place outside this app.</strong> It is shown only now.</p>
+    <div class="box">${code(RECOVERY)}${main("Copy the recovery code", "copyRecovery")}</div>
+    <p>This phone manages the group: it can delete any game in it, and the group itself.</p>
+    <p>If you lose this phone or leave the group, only this code lets you manage the group again, from a phone that is
+      in the group.</p>
+    <p>A password manager or a piece of paper is a good place. Do not send it to the group.</p>`,
+    button("Done", "askKept"));
+
+  const inGroup = () => page("Group", `
+    <p>This phone is in a group${role === "maker" ? " and manages it: it can delete any game in it, and the group itself" : ""}.</p>
+    <p>Finished games are shared when there is a connection. Playing never needs one.</p>
+    ${main("Invite", "invite")}
+    ${role === "maker" ? "" : `<section class="box apart"><h2>Did you make this group?</h2>
+      <p>With the recovery code, this phone can manage it.</p>${button("Use the recovery code", "takeOver")}</section>`}
+    <div class="line equal apart">${button("Leave group", "askLeave")}
+      ${role === "maker" ? button("Delete group", "askDelete") : ""}</div>`,
+    button("Back", "setup"));
+
+  const invite = () => page("Invite", `
+    <p>Send the link to your friends. They open it to join.</p>
+    ${main("Share the link", "share")}
+    <section class="box apart"><h2>Or send the code</h2>${code(GROUP)}${button("Copy the code", "copyGroup")}</section>
+    <p>Whoever has the link or the code can see everything in the group. If it gets into the wrong hands, make a new
+      group.</p>`,
+    button("Back", "group"));
+
+  const join = () => page("Join a group", `
+    <p>Ask someone in the group for the code, and paste it here.</p>${field("Group code")}`,
+    button("Back", "group") + main("Join", "tryJoin"));
+
+  const opened = () => page("You are invited", `
+    <p>Join this group to see the same past games and statistics as your friends.</p>
+    ${shared}
+    <section class="box"><h2>Is komanda on your home screen?</h2>
+      <p>On an iPhone, joining here does not count there. Copy the code, open komanda from the home screen, and tap “Group”,
+        then “Join a group”.</p>
+      ${button("Copy the code", "copyGroup")}</section>`,
+    button("Not now", "setup") + main("Join here", "joinHere"));
+
+  const takeOver = () => page("Use the recovery code", `
+    <p>This phone will manage the group: it can delete any game in it, and the group itself. The phone that manages it now
+      no longer can.</p>${field("Recovery code")}`,
+    button("Back", "group") + main("Manage group", "tryTakeOver"));
+
+  const older = () => question("Send your older games, too?", [
+    "This phone has 12 finished games from before. The group would see them with all names and notes, also after you leave.",
+    "If not, they stay only on this phone. The app asks this only once.",
+  ], button("No, keep here", "keepOlder"), main("Yes, send", "sendOlder"));
+
+  const kept = () => question("Is the code in a safe place?", ["The app cannot show it again."],
+    button("No, go back", "recovery"), main("Yes, it is safe", "kept"));
+
+  const leave = () => question("Leave the group?", [
+    "Games from other phones disappear from this phone. Games played on this phone stay here.",
+    "The games that this phone sent stay in the group.",
+    ...(role === "maker" ? ["<strong>This phone manages the group.</strong> After you leave, only the recovery code lets a phone manage it again."] : []),
+  ], button("No, stay", "group"), main("Yes, leave", "left"));
+
+  const remove = () => question("Delete the group?", [
+    "The group is gone for everyone, with the games in it. You cannot get it back.",
+    "Every phone keeps the games that were played on it.",
+  ], button("No, keep", "group"), main("Yes, delete", "tryDelete"));
+
+  const sheet = () => `<div class="ask"><div class="question from-phone" role="dialog" aria-modal="true" aria-labelledby="question">
+    <h2 id="question">The phone’s own share menu</h2>
+    <div class="explanation"><p>Here the phone shows your apps for messages. They get this text:</p>
+      <p>Join our group in komanda: ${LINK}</p></div>
+    <div class="line equal">${button("Close", "invite")}${button("Open it as a friend", "friend")}</div></div></div>`;
+
+  /* The list: part, name, page, and what belongs to it */
+
+  const INCOMPLETE = "This code is not complete. A code has 43 characters. Copy all of it and paste it again.";
+  const NO_GROUP = "There is no group with this code. Check it, or ask for it again.";
+  const WAS_DELETED = "This group was deleted. Ask your friends for the code of a new one.";
+  const NOT_RECOVERY = "This is not the recovery code of this group. It is a different code from the one for inviting.";
+  const noConnection = (what) => `No connection. ${what} Try again later. You can still play.`;
+  const NOT_MADE = noConnection("The group could not be made.");
+
+  const screens = {
+    setupNone: ["Setup", "Setup, without a group", setup, { role: "none" }],
+    setupIn: ["Setup", "Setup, in a group", setup, { role: "member" }],
+    none: ["Make a group", "No group yet", noGroup, { role: "none" }],
+    recovery: ["Make a group", "Recovery code", recovery, { role: "maker" }],
+    askKept: ["Make a group", "Question: is the code safe?", recovery, { role: "maker", ask: kept }],
+    olderMaker: ["Make a group", "Question: older games, after making", inGroup, { role: "maker", ask: older }],
+    maker: ["In a group", "Group, on the phone that made it", inGroup, { role: "maker" }],
+    member: ["In a group", "Group, on the other phones", inGroup, { role: "member" }],
+    invite: ["In a group", "Invite", invite, {}],
+    share: ["In a group", "Invite: share the link", invite, { ask: sheet }],
+    join: ["Join a group", "Join with the code", join, { role: "none" }],
+    opened: ["Join a group", "A link was opened", opened, { role: "none" }],
+    olderMember: ["Join a group", "Question: older games, after joining", inGroup, { role: "member", ask: older }],
+    takeOver: ["Manage a group again", "Use the recovery code", takeOver, { role: "member" }],
+    leaveMember: ["Leave or delete", "Question: leave", inGroup, { role: "member", ask: leave }],
+    leaveMaker: ["Leave or delete", "Question: leave, on the phone that made it", inGroup, { role: "maker", ask: leave }],
+    askDelete: ["Leave or delete", "Question: delete the group", inGroup, { role: "maker", ask: remove }],
+    offline: ["Messages", "No connection", noGroup, { role: "none" }, { problem: NOT_MADE }],
+    incomplete: ["Messages", "Wrong code: not complete", join, { role: "none" }, { value: GROUP.slice(0, 30), error: INCOMPLETE }],
+    unknown: ["Messages", "Wrong code: no such group", join, { role: "none" }, { value: UNKNOWN, error: NO_GROUP }],
+    notRecovery: ["Messages", "Wrong recovery code", takeOver, { role: "member" }, { value: GROUP, error: NOT_RECOVERY }],
+    deleted: ["Messages", "The group was deleted", setup, { role: "none" },
+      { problem: "Your group was deleted. Its games are gone from this phone. Games played on this phone are still here." }],
+    joinDeleted: ["Messages", "Joining a group that was deleted", join, { role: "none" }, { value: DELETED, error: WAS_DELETED }],
+  };
+
+  function go(name, added, takesFocus = true) {
+    const [, , draw, settings, own] = screens[name];
+    now = name;
+    extra = added ?? own ?? {};
+    role = settings.role ?? (role === "none" ? "maker" : role);
+    list.value = name;
+    hint.textContent = MOCKUP;
+
+    const ask = settings.ask?.() ?? "";
+    phone.innerHTML = `<div id="screen" ${ask && "inert"}>${draw()}</div>${ask}`;
+    if (extra.value && $("code")) $("code").value = extra.value;
+    // Someone who uses the list stays in the list.
+    if (!takesFocus) return;
+    const target = phone.querySelector(".ask button") ?? phone.querySelector("[aria-invalid]") ?? phone.querySelector("[tabindex]");
+    target.focus({ preventScroll: true });
+  }
+
+  /* What the buttons do */
+
+  const typed = () => $("code").value;
+  // People may paste the whole link, or a space too many.
+  const readCode = (text) => text.replace(/\s/g, "").split(/[#=]/).pop();
+  const isCode = (text) => /^[\w-]{43}$/.test(text);
+  const stay = (added) => go(now, { value: $("code") ? typed() : undefined, ...added });
+  const home = () => (role === "none" ? "none" : role);
+
+  const actions = {
+    other: () => { hint.textContent = "This button does nothing in the mock-up."; },
+    setup: () => go(role === "none" ? "setupNone" : "setupIn"),
+    group: () => go(home()),
+    join: () => go("join"),
+    invite: () => go("invite"),
+    share: () => go("share"),
+    friend: () => go("opened"),
+    recovery: () => go("recovery"),
+    askKept: () => go("askKept"),
+    askLeave: () => go(role === "maker" ? "leaveMaker" : "leaveMember"),
+    askDelete: () => go("askDelete"),
+    takeOver: () => go("takeOver"),
+    paste: () => go(now, { value: now === "takeOver" || now === "notRecovery" ? RECOVERY : GROUP }),
+
+    make: () => (offline.checked ? stay({ problem: NOT_MADE }) : go("recovery")),
+    copyRecovery: () => stay({ message: "Copied. Now paste it in a safe place." }),
+    copyGroup: () => stay({ message: now === "opened" ? "Copied. Now open komanda from your home screen." : "Copied. Now paste it in a message." }),
+    kept: () => go("olderMaker"),
+    sendOlder: () => go(role, { message: joined("Your older games are sent when there is a connection.") }),
+    keepOlder: () => go(role, { message: joined("Your older games stay only on this phone.") }),
+
+    joinHere: () => (offline.checked ? stay({ problem: noConnection("You have not joined.") }) : go("olderMember")),
+    tryJoin() {
+      const value = readCode(typed());
+      if (!isCode(value)) stay({ error: value ? INCOMPLETE : "Paste the group code first." });
+      else if (offline.checked) stay({ problem: noConnection("You have not joined.") });
+      else if (value === UNKNOWN) stay({ error: NO_GROUP });
+      else if (value === DELETED) stay({ error: WAS_DELETED });
+      else go("olderMember");
+    },
+    tryTakeOver() {
+      const value = readCode(typed());
+      if (!isCode(value)) stay({ error: value ? INCOMPLETE : "Paste the recovery code first." });
+      else if (offline.checked) stay({ problem: noConnection("This phone does not manage the group yet.") });
+      else if (value !== RECOVERY) stay({ error: NOT_RECOVERY });
+      else go("maker", { message: "This phone now manages the group. Keep the recovery code: it still works." });
+    },
+    left: () => go("none", { message: "You left the group." }),
+    tryDelete: () => (offline.checked
+      ? go("maker", { problem: noConnection("The group could not be deleted.") })
+      : go("none", { message: "The group is deleted." })),
+  };
+  const joined = (games) => `${role === "maker" ? "The group is ready. Invite your friends." : "You are in the group."} ${games}`;
+
+  phone.addEventListener("click", (event) => {
+    const pressed = event.target.closest("[data-do]");
+    if (pressed) actions[pressed.dataset.do]();
+  });
+  // As in the app, closing a question means "No".
+  addEventListener("keydown", (event) => {
+    if (event.key === "Escape") phone.querySelector(".ask button")?.click();
+  });
+
+  /* The list */
+
+  function jump(name) {
+    offline.checked = name === "offline";
+    go(name, undefined, false);
+  }
+  for (const [name, [part, title]] of Object.entries(screens)) {
+    let group = [...list.children].find(({ label }) => label === part);
+    if (!group) {
+      group = document.createElement("optgroup");
+      group.label = part;
+      list.append(group);
+    }
+    group.append(new Option(title, name));
+  }
+  function step(by) {
+    const names = Object.keys(screens);
+    jump(names[(names.indexOf(now) + by + names.length) % names.length]);
+  }
+  list.addEventListener("change", () => jump(list.value));
+  $("previous").addEventListener("click", () => step(-1));
+  $("next").addEventListener("click", () => step(1));
+  jump("setupNone");
+</script>
+</body>
+</html>
