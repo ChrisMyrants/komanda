@@ -158,7 +158,7 @@
     ${button("Paste", "paste")}</div>`;
   const shared = `<section class="box"><h2>What is shared</h2>
     <ul><li>Finished games, from start to end</li><li>Names of the players</li><li>Commanders</li><li>Notes</li></ul>
-    <p>Whoever has the group code can see all of this.</p></section>`;
+    <p>Whoever has the group code can see all of this, and add games.</p></section>`;
   const question = (title, lines, no, yes) => `<div class="ask"><div class="question" role="dialog" aria-modal="true"
       aria-labelledby="question" aria-describedby="explanation"><h2 id="question">${title}</h2>
     <div class="explanation" id="explanation">${lines.map((line) => `<p>${line}</p>`).join("")}</div>
@@ -221,13 +221,14 @@
       ${role === "maker" ? button("Delete group", "askDelete") : ""}</div>`,
     button("Back", "setup"));
 
-  const ends = "The group ends for everyone. Every phone keeps the games that were played on it.";
-  const again = "Everyone can send their games to the new group.";
+  const lost = "Games that are only in the group are lost for good: those of a lost phone, or of one whose data was cleared.";
+  const ends = `The group ends for everyone. ${lost}`;
+  const again = "Each phone can send the games that it still has.";
   const invite = () => page("Invite", `
     <p>Send the link to your friends. They open it to join.</p>
     ${main("Share the link", "share")}
     <section class="box apart"><h2>Or send the code</h2>${code(GROUP)}${button("Copy the code", "copyGroup")}</section>
-    <p>Whoever has the link or the code can see everything in the group.</p>
+    <p>Whoever has the link or the code can see everything in the group, and add games.</p>
     <section class="box"><h2>Is the code in the wrong hands?</h2>
       ${role === "maker" ? `<p>It works until this group is deleted. Only this phone can delete it, because it manages the group.</p>
       <ol><li>Tap “Delete group” on the group page. ${ends}</li>
@@ -235,7 +236,9 @@
       <p>A phone can be in only one group, so delete the old one first.</p>`
     : `<p>It works until this group is deleted. This phone cannot delete it.</p>
       <ol><li>Ask whoever manages the group to delete it. ${ends}</li>
-        <li>Then one of you makes a new group, and the others join it with the new code. ${again}</li></ol>`}</section>`,
+        <li>Then one of you makes a new group, and the others join it with the new code. ${again}</li></ol>
+      <p>Can nobody manage the group any more, even with the recovery code? Then all of you leave, and one of you makes a
+        new group. Whoever has the old code can still see the old games.</p>`}</section>`,
     button("Back", "group"));
 
   const join = () => page("Join a group", `
@@ -252,8 +255,9 @@
     button("Not now", "setup") + main("Join here", "joinHere"));
 
   const takeOver = () => page("Use the recovery code", `
-    <p>This phone will manage the group: it can delete any game in it, and the group itself. The phone that manages it now
-      no longer can.</p>${field("Recovery code")}`,
+    <p>This phone will manage the group: it can delete any game in it, and the group itself.</p>
+    <p>The phone that manages it now no longer can, but it stays in the group: whoever has it can still see everything. To
+      stop that, delete the group and make a new one.</p>${field("Recovery code")}`,
     button("Back", "group") + main("Manage group", "tryTakeOver"));
 
   const older = () => question("Send your older games, too?", [
@@ -271,13 +275,14 @@
 
   const leave = () => question("Leave the group?", [
     "Games from other phones disappear from this phone. Games played on this phone stay here.",
-    "The games that this phone sent stay in the group.",
+    "The games that this phone sent stay in the group, but this phone can no longer change or delete them there.",
     ...(role === "maker" ? ["<strong>This phone manages the group.</strong> After you leave, only the recovery code lets a phone manage it again. To come back, you also need the group code."] : []),
   ], button("No, stay", "group"), main("Yes, leave", "left"));
 
   const remove = () => question("Delete the group?", [
-    "The group is gone for everyone, with the games in it. You cannot get it back.",
-    "Every phone keeps the games that were played on it.",
+    "The group is gone for everyone. You cannot get it back.",
+    `<strong>${lost}</strong>`,
+    "Each phone keeps the games that were played on it, if it still has them.",
   ], button("No, keep", "group"), main("Yes, delete", "tryDelete"));
 
   const sheet = () => `<div class="ask"><div class="question from-phone" role="dialog" aria-modal="true" aria-labelledby="question">
