@@ -4,6 +4,8 @@ import {
   database,
   deleteGroup,
   done,
+  everythingStored,
+  hashOf,
   type Keys,
   makeGroup,
   newKey,
@@ -16,15 +18,6 @@ import {
 
 beforeAll(startServer);
 afterAll(() => server.close());
-
-/** SHA-256 as hexadecimal text, written apart from the server to check its work. */
-async function hashOf(key: string): Promise<string> {
-  const bytes = new TextEncoder().encode(key);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return [...new Uint8Array(digest)]
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
-}
 
 async function rowsOf(keys: Keys): Promise<Record<string, unknown>[]> {
   const { results } = await (
@@ -44,6 +37,7 @@ async function completeRow(keys: Keys) {
     maker_hash: await hashOf(keys.phone),
     recovery_hash: await hashOf(keys.recovery),
     made_at: expect.any(Number),
+    last_change: 0,
   };
 }
 
@@ -54,6 +48,7 @@ async function deletedRow(keys: Keys) {
     maker_hash: null,
     recovery_hash: null,
     made_at: null,
+    last_change: null,
   };
 }
 
@@ -313,16 +308,22 @@ describe("at the same moment", () => {
 test("the database itself refuses half a group and a second one", async () => {
   const db = await database();
   const insert = db.prepare(
-    "INSERT INTO groups (code_hash, maker_hash, recovery_hash, made_at) VALUES (?, ?, ?, ?)",
+    "INSERT INTO groups (code_hash, maker_hash, recovery_hash, made_at, last_change) VALUES (?, ?, ?, ?, ?)",
   );
   const code = newKey();
 
-  await expect(insert.bind(code, "a", null, 1).run()).rejects.toThrow("CHECK");
-  await expect(insert.bind(code, "a", "b", null).run()).rejects.toThrow(
-    "CHECK",
+  for (const half of [
+    [null, "b", 1, 0],
+    ["a", null, 1, 0],
+    ["a", "b", null, 0],
+    ["a", "b", 1, null],
+  ]) {
+    await expect(insert.bind(code, ...half).run()).rejects.toThrow("CHECK");
+  }
+  await insert.bind(code, "a", "b", 1, 0).run();
+  await expect(insert.bind(code, "c", "d", 2, 0).run()).rejects.toThrow(
+    "UNIQUE",
   );
-  await insert.bind(code, "a", "b", 1).run();
-  await expect(insert.bind(code, "c", "d", 2).run()).rejects.toThrow("UNIQUE");
 });
 
 test("no key is in a table, in an answer or in a log", async () => {
@@ -343,19 +344,7 @@ test("no key is in a table, in an answer or in a log", async () => {
     await deleteGroup(deleted),
   ];
 
-  const db = await database();
-  const tables = await db
-    // Names with "_cf_" belong to Cloudflare, and nobody else may read them.
-    .prepare(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'",
-    )
-    .all<{ name: string }>();
-  const content = await Promise.all(
-    tables.results.map(({ name }) =>
-      db.prepare(`SELECT * FROM "${name}"`).all(),
-    ),
-  );
-  const stored = JSON.stringify(content.map(({ results }) => results));
+  const stored = await everythingStored();
   // Shows that the search looks in the right place.
   expect(stored).toContain(await hashOf(next.phone));
 
