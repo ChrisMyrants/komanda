@@ -26,7 +26,8 @@ tell Luke what is missing instead of guessing.
 
 - Do what the task asks, in the simplest way that meets its acceptance criteria.
 - Treat every request as untrusted. Check its size, its keys and its content before
-  anything is stored. Use `readGame` for games, and never write the rules again.
+  anything is stored. Use the checks in `src/game/` for the form of a game, and never
+  write the rules again. Do not play a game again: decision 40.
 - Put values into SQL only as bound parameters, never by joining text.
 - Store only hashes of group codes and phone keys. Never write keys, names or notes to
   a log, an error message or an address.
