@@ -72,6 +72,8 @@ const requests = [
   ["GET", "/health", 200],
   ["DELETE", "/group", 401],
   ["POST", "/groups", 400],
+  ["GET", "/games?after=0", 401],
+  ["DELETE", "/games/game-1", 401],
   ["GET", "/nothing", 404],
 ] as const;
 
