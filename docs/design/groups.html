@@ -256,8 +256,8 @@
 
   const takeOver = () => page("Use the recovery code", `
     <p>This phone will manage the group: it can delete any game in it, and the group itself.</p>
-    <p>The phone that manages it now no longer can, but it stays in the group: whoever has it can still see everything. To
-      stop that, delete the group and make a new one.</p>${field("Recovery code")}`,
+    <p>If another phone manages the group now, it no longer can. But it stays in the group, and whoever has it can still see
+      everything. If that phone is lost, delete the group and make a new one.</p>${field("Recovery code")}`,
     button("Back", "group") + main("Manage group", "tryTakeOver"));
 
   const older = () => question("Send your older games, too?", [
