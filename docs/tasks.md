@@ -105,6 +105,8 @@ The plan is in `docs/backend.md`. Each task gets its acceptance criteria when it
   - The app is closed before the recovery code is kept: show it again until "Done".
   - The recovery code is pasted into "Join a group", or the whole copied text into either field.
   - No older games: no question and no box. One game needs its own wording.
+  - A phone joins the same group again: games that it sent before are in the group already, so they do
+    not count as older games.
   - The group is deleted while a page or question about it is open, or during a game.
   - The browser refuses to copy, paste or share, or cannot do it.
   - Test data: the last character of a code is one of only 16. The codes of the mock-up are not valid.
