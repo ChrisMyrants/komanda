@@ -211,5 +211,9 @@ Given on 2 January 2027, with the first mock-up of the screens:
 12. The recovery code and the group code are copied together, with one button, because a new phone
     needs both.
 
+13. A phone that leaves forgets its phone key. If it joins again, it is a new phone for the group: it
+    cannot change or delete the games that it sent before, and does not manage the group any more.
+    The phone that manages the group can still delete those games.
+
 Deleting a group can lose games for good: those of a phone that is lost, or that no longer has them,
 exist only in the group. The app must say so before.

@@ -96,9 +96,8 @@ The plan is in `docs/backend.md`. Each task gets its acceptance criteria when it
 
 - Carl builds 8.2a to 8.2c and the server part of 8.6. Mat builds 8.3a to 8.5 and the app part of 8.6.
 - In 8.3b, cases from the reviews of 8.3a that no screen shows:
-  - Decide first: leaving is not a request to the server, which still knows the old phone key. If the
-    app forgets the key, this phone can no longer change its games after joining again (403). If it
-    keeps the key, a maker who left still manages the group, unlike the mock-up says.
+  - Leaving is not a request to the server. The app forgets the phone key (answer 13), and makes a new
+    one for the next group, also when it is the same group again.
   - Another phone took over: the old one gets 403, and must say so and change its page.
   - A link is opened while the phone is already in a group, or during a game.
   - Waiting for the server, an answer that got lost, and 429, 5xx and 409. For 409, make new keys
@@ -111,7 +110,9 @@ The plan is in `docs/backend.md`. Each task gets its acceptance criteria when it
   - Test data: the last character of a code is one of only 16. The codes of the mock-up are not valid.
   - Do not copy two things from the mock-up: where the focus goes after a question, and the jump to
     the top after a tap.
-- In 8.4: decide what happens to games that wait to be sent when someone leaves.
+- In 8.4: decide what happens to games that wait to be sent when someone leaves. After joining again,
+  the server answers 403 for games that this phone sent before. They are in the group already, so
+  this is not an error for the people who use the app.
 - In 8.4: the server knows the version of the saved records as a number of its own, in
   `server/src/sentGame.ts`. No test notices if it differs from `RECORD_VERSION` of the app.
 - In 8.5: the server also accepts games of more than 5000 events, if they fit in 1.5 MB.
